@@ -35,6 +35,13 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="TradeHelper API", lifespan=lifespan)
 
+
+@app.get("/api/health", tags=["health"])
+def health() -> dict[str, str]:
+    """Liveness probe for the keep-alive ping. Touches no database or provider, so pinging it
+    keeps the Render instance awake without waking Neon or spending API quotas."""
+    return {"status": "ok"}
+
 for module in (
     search,
     instruments,
