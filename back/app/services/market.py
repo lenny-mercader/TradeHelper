@@ -66,13 +66,14 @@ def refresh_snapshot(
     day, bars = found
 
     current = session.scalar(select(func.max(UsSnapshot.date)))
-    if current is None:
-        # First run: load the previous session too, so daily changes exist right away.
+    if current != day:
+        # prev_close must be the session right before `day`. On the first run, or after missed
+        # nights (failed or skipped runs), the stored snapshot is older than that: store the
+        # previous session first, or the "daily" change would span every missed day.
         previous = _last_trading_day(massive, day - dt.timedelta(days=1))
-        if previous:
+        if previous and previous[0] != current:
             _store_snapshot(session, previous[1])
             current = previous[0]
-    if current != day:
         _store_snapshot(session, bars)
 
     # Splits since the previous session (at least those executed on the session day itself):
