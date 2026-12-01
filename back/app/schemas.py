@@ -1,6 +1,8 @@
 """API models. Every amount named `close`/`high_52w`... is in EUR; `*_local` is in `currency`."""
 
 import datetime as dt
+from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -190,3 +192,83 @@ class InstrumentProfile(BaseModel):
     # Marché
     transactions_today: int | None = None  # US only (Massive); null otherwise
     vix: Vix | None = None
+
+
+# --- Paper trading (amounts in EUR, `price`/`fill_price`/`*_local` in the instrument's currency)
+
+
+class OrderIn(BaseModel):
+    symbol: str
+    side: Literal["buy", "sell"]
+    type: Literal["market", "limit", "stop"]
+    quantity: int
+    # Limit price or stop trigger; ignored for market orders.
+    price: Decimal | None = None
+
+
+class OrderOut(BaseModel):
+    id: int
+    symbol: str
+    name: str | None
+    currency: str | None
+    side: str
+    type: str
+    quantity: int
+    price: float | None
+    status: str
+    placed_at: dt.datetime
+    placed_on: dt.date
+    reserved: float | None
+    filled_on: dt.date | None
+    fill_price: float | None
+    fill_amount: float | None
+    closed_at: dt.datetime | None
+    reason: str | None
+
+
+class PositionOut(BaseModel):
+    symbol: str
+    name: str | None
+    currency: str | None
+    quantity: float
+    average_cost: float
+    cost: float
+    close: float | None
+    close_local: float | None
+    date: dt.date | None
+    value: float | None
+    pnl: float | None
+    pnl_percent: float | None
+    weight: float | None
+    sector: str
+    country: str
+
+
+class AllocationSlice(BaseModel):
+    label: str
+    percent: float
+
+
+class PortfolioOut(BaseModel):
+    initial_cash: float
+    cash: float
+    # Cash set aside by pending buy orders; `available` = cash - reserved.
+    reserved: float
+    available: float
+    positions_value: float
+    total: float
+    pnl: float
+    pnl_percent: float
+    realized: float
+    started_on: dt.date
+    # S&P 500 change (EUR) over the same period, for comparison.
+    benchmark_percent: float | None
+    positions: list[PositionOut]
+    allocation: dict[str, list[AllocationSlice]]
+
+
+class PortfolioHistory(BaseModel):
+    dates: list[dt.date]
+    values: list[float]
+    # Value the initial cash would have if put in the S&P 500 on the start day.
+    benchmark: list[float | None]

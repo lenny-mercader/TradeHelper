@@ -13,7 +13,7 @@ from app.config import Settings
 from app.models import Instrument
 from app.providers.common import ProviderError, redact
 from app.providers.massive import MassiveClient
-from app.services import fx, instruments, market
+from app.services import fx, instruments, market, trading
 from app.services.catalog import refresh_catalog
 
 
@@ -70,6 +70,12 @@ def daily_refresh(session: Session, settings: Settings) -> dict[str, str]:
         results["fx"] = fx.refresh_all(session)
 
     guard("fx", rates)
+
+    def orders() -> None:
+        # Last: needs today's bars and exchange rates, both refreshed above.
+        results["orders"] = trading.process_all(session)
+
+    guard("orders", orders)
     return results
 
 

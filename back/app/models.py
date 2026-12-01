@@ -56,6 +56,62 @@ class WatchlistItem(Base):
     favorited_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+MONEY = Numeric(18, 2)
+
+
+class Portfolio(Base):
+    """One user's paper-trading account (fictitious money, EUR). `user_id` is the Clerk user id."""
+
+    __tablename__ = "portfolios"
+
+    user_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    initial_cash: Mapped[Decimal] = mapped_column(MONEY)
+    # Settled cash: pending buy orders don't reduce it, they reserve part of it (Order.reserved).
+    cash: Mapped[Decimal] = mapped_column(MONEY)
+    # Creation or last reset: performance and the value chart start that day.
+    started_on: Mapped[dt.date] = mapped_column(Date)
+    created_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class Order(Base):
+    """A paper-trading order. Prices are in the instrument's currency, amounts in EUR.
+
+    Only sessions strictly after `placed_on` can fill it (no trading on a price already known).
+    `ref_close` is the stored close of the fill day at fill time: if a split later rescales the
+    split-adjusted history, comparing it with the new close of that day gives the split ratio.
+    """
+
+    __tablename__ = "orders"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("portfolios.user_id", ondelete="CASCADE"), index=True
+    )
+    symbol: Mapped[str] = mapped_column(String(32), ForeignKey("instruments.symbol"))
+    side: Mapped[str] = mapped_column(String(4))  # buy | sell
+    type: Mapped[str] = mapped_column(String(8))  # market | limit | stop (stop: sell only)
+    quantity: Mapped[int] = mapped_column(BigInteger)
+    # Limit price (limit orders) or trigger price (stop orders); null for market orders.
+    price: Mapped[Decimal | None] = mapped_column(PRICE)
+    status: Mapped[str] = mapped_column(String(10), index=True)  # pending|filled|cancelled|rejected
+    placed_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    placed_on: Mapped[dt.date] = mapped_column(Date)
+    # Buy orders: cash set aside while pending (estimated cost in EUR).
+    reserved: Mapped[Decimal | None] = mapped_column(MONEY)
+    filled_on: Mapped[dt.date | None] = mapped_column(Date)
+    fill_price: Mapped[Decimal | None] = mapped_column(PRICE)
+    # Total amount in EUR at the fill day's exchange rate.
+    fill_amount: Mapped[Decimal | None] = mapped_column(MONEY)
+    ref_close: Mapped[Decimal | None] = mapped_column(PRICE)
+    closed_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    # Why it was rejected (or cancelled by the system), shown to the user.
+    reason: Mapped[str | None] = mapped_column(String(160))
+
+
 class DailyPrice(Base):
     """End-of-day bar in the instrument's currency, split-adjusted (not dividend-adjusted).
 

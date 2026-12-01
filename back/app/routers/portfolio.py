@@ -1,0 +1,117 @@
+"""Paper trading (fictitious money). Every route requires a Clerk session."""
+
+from dataclasses import asdict
+
+from fastapi import APIRouter, HTTPException, status
+from sqlalchemy import select
+
+from app.auth import CurrentUser
+from app.models import Instrument, Order
+from app.routers.deps import SessionDep, SettingsDep, load_instrument
+from app.schemas import (
+    AllocationSlice,
+    OrderIn,
+    OrderOut,
+    PortfolioHistory,
+    PortfolioOut,
+    PositionOut,
+)
+from app.services import portfolio as portfolio_service
+from app.services import trading
+
+router = APIRouter(prefix="/portfolio", tags=["portfolio"])
+
+ORDER_HISTORY_LIMIT = 200
+
+
+def _order_out(order: Order, instrument: Instrument | None) -> OrderOut:
+    def num(value):
+        return float(value) if value is not None else None
+
+    return OrderOut(
+        id=order.id,
+        symbol=order.symbol,
+        name=instrument.name if instrument else None,
+        currency=instrument.currency if instrument else None,
+        side=order.side,
+        type=order.type,
+        quantity=order.quantity,
+        price=num(order.price),
+        status=order.status,
+        placed_at=order.placed_at,
+        placed_on=order.placed_on,
+        reserved=num(order.reserved),
+        filled_on=order.filled_on,
+        fill_price=num(order.fill_price),
+        fill_amount=num(order.fill_amount),
+        closed_at=order.closed_at,
+        reason=order.reason,
+    )
+
+
+@router.get("")
+def get_portfolio(session: SessionDep, settings: SettingsDep, user_id: CurrentUser) -> PortfolioOut:
+    """Summary, positions and allocation. Fills pending orders first (against new sessions)."""
+    portfolio = portfolio_service.refresh(session, settings, user_id)
+    s = portfolio_service.summary(session, portfolio)
+    data = asdict(s)
+    data["positions"] = [PositionOut(**p) for p in data["positions"]]
+    data["allocation"] = {
+        dim: [AllocationSlice(label=label, percent=pct) for label, pct in slices]
+        for dim, slices in s.allocation.items()
+    }
+    return PortfolioOut(**data)
+
+
+@router.get("/history")
+def get_history(session: SessionDep, user_id: CurrentUser) -> PortfolioHistory:
+    """Daily value since the start (or last reset), next to the S&P 500. Call after GET /portfolio."""
+    portfolio = trading.get_portfolio(session, user_id)
+    h = portfolio_service.history(session, portfolio)
+    session.commit()  # the portfolio may have just been created
+    return PortfolioHistory(dates=h.dates, values=h.values, benchmark=h.benchmark)
+
+
+@router.get("/orders")
+def list_orders(session: SessionDep, user_id: CurrentUser) -> list[OrderOut]:
+    """Pending orders first, then the most recent ones."""
+    rows = session.execute(
+        select(Order, Instrument)
+        .join(Instrument, Instrument.symbol == Order.symbol)
+        .where(Order.user_id == user_id)
+        .order_by((Order.status != "pending"), Order.placed_at.desc(), Order.id.desc())
+        .limit(ORDER_HISTORY_LIMIT)
+    ).all()
+    return [_order_out(o, i) for o, i in rows]
+
+
+@router.post("/orders", status_code=status.HTTP_201_CREATED)
+def place_order(
+    body: OrderIn, session: SessionDep, settings: SettingsDep, user_id: CurrentUser
+) -> OrderOut:
+    instrument = load_instrument(session, settings, body.symbol)
+    try:
+        order = trading.place_order(
+            session, user_id, instrument, body.side, body.type, body.quantity, body.price
+        )
+    except trading.OrderError as exc:
+        session.rollback()
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from None
+    return _order_out(order, instrument)
+
+
+@router.delete("/orders/{order_id}")
+def cancel_order(order_id: int, session: SessionDep, user_id: CurrentUser) -> OrderOut:
+    try:
+        order = trading.cancel_order(session, user_id, order_id)
+    except trading.OrderError as exc:
+        session.rollback()
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from None
+    return _order_out(order, session.get(Instrument, order.symbol))
+
+
+@router.post("/reset")
+def reset(session: SessionDep, settings: SettingsDep, user_id: CurrentUser) -> PortfolioOut:
+    """Delete every order and start again with the initial cash."""
+    trading.reset_portfolio(session, user_id)
+    return get_portfolio(session, settings, user_id)

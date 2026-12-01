@@ -1,0 +1,439 @@
+"""Paper trading: orders on fictitious money, filled against daily bars (no real-time data).
+
+Rules (see also models.Order):
+- An order can only fill on a session strictly after the day it was placed, so nobody can trade
+  on a price that is already known. Market orders fill at that session's open.
+- Limit buy: fills at the open if it is at or below the limit, else at the limit if the day's low
+  reaches it. Limit sell and stop sell mirror that on the high / low.
+- Whole shares only, no short selling, no leverage, no fees. Amounts are in EUR, converted at the
+  fill day's rate; prices stay in the instrument's currency.
+- Pending buys reserve cash, pending sells reserve shares. A buy that no longer fits the cash
+  when it fills (the price moved up) is rejected, never partially filled.
+"""
+
+import datetime as dt
+import math
+from dataclasses import dataclass, field
+from decimal import ROUND_HALF_UP, Decimal
+
+from sqlalchemy import delete, select, tuple_
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from app.models import DailyPrice, Instrument, Order, Portfolio
+from app.services import fx
+
+INITIAL_CASH = Decimal("10000.00")
+MAX_PENDING_ORDERS = 50
+MAX_QUANTITY = 1_000_000
+CENT = Decimal("0.01")
+
+SIDES = ("buy", "sell")
+TYPES = ("market", "limit", "stop")
+
+
+class OrderError(ValueError):
+    """The order is refused; the message is shown to the user (French)."""
+
+
+def money(value: Decimal | float) -> Decimal:
+    return Decimal(str(value)).quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def eur(value: Decimal) -> str:
+    """French formatting for messages: 12 345,67 €."""
+    return f"{value:,.2f}".replace(",", " ").replace(".", ",") + " €"
+
+
+# --- Pure logic (unit tested) ------------------------------------------------------------
+
+
+def fill_price(
+    type_: str,
+    side: str,
+    price: Decimal | None,
+    bar_open: Decimal,
+    bar_low: Decimal,
+    bar_high: Decimal,
+) -> Decimal | None:
+    """Price at which the order fills on this daily bar, or None if it doesn't fill."""
+    if type_ == "market":
+        return bar_open
+    assert price is not None
+    if type_ == "limit" and side == "buy":
+        if bar_open <= price:
+            return bar_open  # opened below the limit: better price
+        return price if bar_low <= price else None
+    if type_ == "limit" and side == "sell":
+        if bar_open >= price:
+            return bar_open
+        return price if bar_high >= price else None
+    if type_ == "stop" and side == "sell":
+        if bar_open <= price:
+            return bar_open  # gapped below the stop: sold at the open, worse than the stop
+        return price if bar_low <= price else None
+    raise ValueError(f"unsupported order: {type_} {side}")
+
+
+def split_factor(ref_close: Decimal | None, current_close: Decimal | None) -> Decimal:
+    """How much the split-adjusted history rescaled the fill day's price since the fill.
+
+    0.5 after a 2-for-1 split (each share bought is now 2 shares at half the price). Small gaps
+    are not splits but a source switch (Yahoo vs Massive rounding): treated as 1.
+    """
+    if not ref_close or not current_close:
+        return Decimal(1)
+    factor = current_close / ref_close
+    return Decimal(1) if abs(factor - 1) < Decimal("0.02") else factor
+
+
+def _snap(quantity: Decimal) -> Decimal:
+    """Whole shares stay whole after a split adjustment despite price rounding."""
+    nearest = quantity.to_integral_value()
+    return nearest if abs(quantity - nearest) < Decimal("0.001") else quantity
+
+
+@dataclass
+class Fill:
+    symbol: str
+    side: str
+    quantity: int
+    amount: Decimal  # EUR
+    filled_on: dt.date
+    factor: Decimal = Decimal(1)  # see split_factor
+
+    @property
+    def shares(self) -> Decimal:
+        """Quantity on today's (split-adjusted) scale."""
+        return _snap(Decimal(self.quantity) / self.factor)
+
+
+@dataclass
+class Position:
+    symbol: str
+    quantity: Decimal = Decimal(0)
+    cost: Decimal = Decimal(0)  # EUR paid for the shares still held (average cost method)
+
+    @property
+    def sellable(self) -> int:
+        return math.floor(self.quantity)
+
+
+@dataclass
+class Book:
+    positions: dict[str, Position] = field(default_factory=dict)
+    realized: Decimal = Decimal(0)  # EUR, on sells
+    cash_flow: Decimal = Decimal(0)  # EUR: sells minus buys
+
+
+def build_book(fills: list[Fill]) -> Book:
+    """Positions and realized P&L from fills in chronological order."""
+    book = Book()
+    for f in fills:
+        pos = book.positions.setdefault(f.symbol, Position(f.symbol))
+        shares = f.shares
+        if f.side == "buy":
+            pos.quantity += shares
+            pos.cost += f.amount
+            book.cash_flow -= f.amount
+            continue
+        shares = min(shares, pos.quantity)
+        cost_out = pos.cost * shares / pos.quantity if pos.quantity else Decimal(0)
+        book.realized += f.amount - cost_out
+        book.cash_flow += f.amount
+        pos.quantity -= shares
+        pos.cost -= cost_out
+        if pos.quantity <= Decimal("0.0001"):
+            del book.positions[f.symbol]
+    return book
+
+
+# --- Database ------------------------------------------------------------------------------
+
+
+def get_portfolio(session: Session, user_id: str, *, lock: bool = False) -> Portfolio:
+    """The user's portfolio, created with INITIAL_CASH on first use.
+
+    `lock` takes a row lock until commit: every write path locks it, so two requests of the same
+    user (or a request and the nightly job) never fill or reserve against the same cash twice.
+    """
+    stmt = select(Portfolio).where(Portfolio.user_id == user_id)
+    if lock:
+        stmt = stmt.with_for_update()
+    portfolio = session.scalar(stmt)
+    if portfolio is None:
+        # ON CONFLICT: two first requests of the same user at once must not both fail.
+        session.execute(
+            insert(Portfolio)
+            .values(
+                user_id=user_id,
+                initial_cash=INITIAL_CASH,
+                cash=INITIAL_CASH,
+                started_on=dt.date.today(),
+            )
+            .on_conflict_do_nothing(index_elements=["user_id"])
+        )
+        portfolio = session.scalar(stmt)
+        assert portfolio is not None
+    return portfolio
+
+
+def fills(session: Session, user_id: str) -> list[Fill]:
+    rows = session.scalars(
+        select(Order)
+        .where(Order.user_id == user_id, Order.status == "filled")
+        .order_by(Order.filled_on, Order.closed_at, Order.id)
+    ).all()
+    keys = {(o.symbol, o.filled_on) for o in rows}
+    current = (
+        dict(
+            ((s, d), c)
+            for s, d, c in session.execute(
+                select(DailyPrice.symbol, DailyPrice.date, DailyPrice.close).where(
+                    tuple_(DailyPrice.symbol, DailyPrice.date).in_(keys)
+                )
+            )
+        )
+        if keys
+        else {}
+    )
+    return [
+        Fill(
+            symbol=o.symbol,
+            side=o.side,
+            quantity=o.quantity,
+            amount=o.fill_amount or Decimal(0),
+            filled_on=o.filled_on,  # type: ignore[arg-type]
+            factor=split_factor(o.ref_close, current.get((o.symbol, o.filled_on))),
+        )
+        for o in rows
+    ]
+
+
+def pending_orders(session: Session, user_id: str) -> list[Order]:
+    return list(
+        session.scalars(
+            select(Order)
+            .where(Order.user_id == user_id, Order.status == "pending")
+            .order_by(Order.placed_at, Order.id)
+        )
+    )
+
+
+def reserved_cash(pending: list[Order], exclude: Order | None = None) -> Decimal:
+    return sum(
+        (o.reserved or Decimal(0) for o in pending if o.side == "buy" and o is not exclude),
+        Decimal(0),
+    )
+
+
+def last_close(session: Session, symbol: str) -> DailyPrice | None:
+    return session.scalar(
+        select(DailyPrice).where(DailyPrice.symbol == symbol).order_by(DailyPrice.date.desc()).limit(1)
+    )
+
+
+def place_order(
+    session: Session,
+    user_id: str,
+    instrument: Instrument,
+    side: str,
+    type_: str,
+    quantity: int,
+    price: Decimal | None,
+) -> Order:
+    """Validate and record a pending order. `instrument` must have its history loaded."""
+    if side not in SIDES or type_ not in TYPES:
+        raise OrderError("Type d'ordre inconnu")
+    if type_ == "stop" and side != "sell":
+        raise OrderError("Les ordres stop servent uniquement à vendre (stop-loss)")
+    if not 1 <= quantity <= MAX_QUANTITY:
+        raise OrderError(f"La quantité doit être un nombre entier entre 1 et {MAX_QUANTITY:,}")
+    if type_ == "market":
+        price = None
+    elif price is None or price <= 0:
+        raise OrderError("Indique un prix supérieur à 0")
+
+    portfolio = get_portfolio(session, user_id, lock=True)
+    pending = pending_orders(session, user_id)
+    if len(pending) >= MAX_PENDING_ORDERS:
+        raise OrderError(f"Maximum {MAX_PENDING_ORDERS} ordres en attente : annules-en d'abord")
+
+    latest = last_close(session, instrument.symbol)
+    if latest is None:
+        raise OrderError("Pas encore de cours pour cette action")
+    today = dt.date.today()
+    reserved: Decimal | None = None
+
+    if side == "buy":
+        unit = price if price is not None else latest.close
+        estimate = fx.Converter(session, instrument.currency).to_eur(float(unit) * quantity, today)
+        if estimate is None:
+            raise OrderError("Taux de change indisponible pour cette devise")
+        reserved = money(estimate)
+        available = portfolio.cash - reserved_cash(pending)
+        if reserved > available:
+            raise OrderError(
+                f"Fonds insuffisants : environ {eur(reserved)} nécessaires, "
+                f"{eur(available)} disponibles"
+            )
+    else:
+        book = build_book(fills(session, user_id))
+        held = book.positions.get(instrument.symbol)
+        engaged = sum(o.quantity for o in pending if o.side == "sell" and o.symbol == instrument.symbol)
+        sellable = (held.sellable if held else 0) - engaged
+        if quantity > sellable:
+            raise OrderError(
+                f"Tu peux vendre au plus {max(sellable, 0)} action(s) de {instrument.symbol}"
+                + (f" ({engaged} déjà engagée(s) dans un ordre en attente)" if engaged else "")
+            )
+
+    order = Order(
+        user_id=user_id,
+        symbol=instrument.symbol,
+        side=side,
+        type=type_,
+        quantity=quantity,
+        price=price,
+        status="pending",
+        placed_on=today,
+        reserved=reserved,
+    )
+    session.add(order)
+    session.commit()
+    return order
+
+
+def cancel_order(session: Session, user_id: str, order_id: int) -> Order:
+    get_portfolio(session, user_id, lock=True)
+    order = session.get(Order, order_id)
+    if order is None or order.user_id != user_id:
+        raise OrderError("Ordre introuvable")
+    if order.status != "pending":
+        raise OrderError("Cet ordre n'est plus en attente")
+    order.status = "cancelled"
+    order.reserved = None
+    order.closed_at = dt.datetime.now(dt.UTC)
+    session.commit()
+    return order
+
+
+def reset_portfolio(session: Session, user_id: str) -> Portfolio:
+    portfolio = get_portfolio(session, user_id, lock=True)
+    session.execute(delete(Order).where(Order.user_id == user_id))
+    portfolio.initial_cash = INITIAL_CASH
+    portfolio.cash = INITIAL_CASH
+    portfolio.started_on = dt.date.today()
+    session.commit()
+    return portfolio
+
+
+def _reject(order: Order, reason: str) -> None:
+    order.status = "rejected"
+    order.reason = reason[:160]
+    order.reserved = None
+    order.closed_at = dt.datetime.now(dt.UTC)
+
+
+def process_user(session: Session, user_id: str) -> tuple[int, int]:
+    """Fill (or reject) the user's pending orders against the bars stored since they were placed.
+
+    Orders are applied in the order they would have happened: by fill day, sells before buys on
+    the same day (their cash is available at the open), then by placement time.
+    Returns (filled, rejected).
+    """
+    portfolio = get_portfolio(session, user_id, lock=True)
+    pending = pending_orders(session, user_id)
+    if not pending:
+        session.commit()
+        return 0, 0
+
+    candidates: list[tuple[dt.date, int, dt.datetime, int, Order, DailyPrice, Decimal]] = []
+    for order in pending:
+        bars = session.scalars(
+            select(DailyPrice)
+            .where(DailyPrice.symbol == order.symbol, DailyPrice.date > order.placed_on)
+            .order_by(DailyPrice.date)
+        )
+        for bar in bars:
+            price = fill_price(order.type, order.side, order.price, bar.open, bar.low, bar.high)
+            if price is not None:
+                side_rank = 0 if order.side == "sell" else 1
+                candidates.append(
+                    (bar.date, side_rank, order.placed_at, order.id, order, bar, price)
+                )
+                break
+    candidates.sort(key=lambda c: c[:4])
+
+    currencies = dict(
+        session.execute(
+            select(Instrument.symbol, Instrument.currency).where(
+                Instrument.symbol.in_({o.symbol for o in pending})
+            )
+        ).all()
+    )
+    converters: dict[str | None, fx.Converter] = {}
+    filled = rejected = 0
+    for day, _, _, _, order, bar, price in candidates:
+        currency = currencies.get(order.symbol)
+        converter = converters.setdefault(currency, fx.Converter(session, currency))
+        eur = converter.to_eur(float(price) * order.quantity, day)
+        if eur is None:
+            continue  # no exchange rate yet: retried on the next run
+        amount = money(eur)
+
+        if order.side == "buy":
+            still_pending = [o for o in pending if o.status == "pending"]
+            available = portfolio.cash - reserved_cash(still_pending, exclude=order)
+            if amount > available:
+                _reject(
+                    order,
+                    f"Fonds insuffisants le {day:%d/%m/%Y} : {eur(amount)} nécessaires, "
+                    f"{eur(available)} disponibles",
+                )
+                rejected += 1
+                continue
+            portfolio.cash -= amount
+        else:
+            session.flush()
+            held = build_book(fills(session, user_id)).positions.get(order.symbol)
+            if order.quantity > (held.sellable if held else 0):
+                _reject(order, "Plus assez d'actions en portefeuille à l'exécution")
+                rejected += 1
+                continue
+            portfolio.cash += amount
+
+        order.status = "filled"
+        order.filled_on = day
+        order.fill_price = price
+        order.fill_amount = amount
+        order.ref_close = bar.close
+        order.reserved = None
+        order.closed_at = dt.datetime.now(dt.UTC)
+        filled += 1
+        session.flush()
+
+    session.commit()
+    return filled, rejected
+
+
+def process_all(session: Session) -> str:
+    """Nightly job step: every user with pending orders."""
+    users = session.scalars(select(Order.user_id).where(Order.status == "pending").distinct()).all()
+    filled = rejected = 0
+    for user_id in users:
+        f, r = process_user(session, user_id)
+        filled += f
+        rejected += r
+    return f"ok: {len(users)} portfolios, {filled} filled, {rejected} rejected"
+
+
+def held_symbols(session: Session, user_id: str) -> set[str]:
+    """Symbols the user holds or has pending orders on (to refresh before valuing them)."""
+    return set(
+        session.scalars(
+            select(Order.symbol)
+            .where(Order.user_id == user_id, Order.status.in_(("pending", "filled")))
+            .distinct()
+        )
+    )
