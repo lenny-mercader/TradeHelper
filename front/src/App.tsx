@@ -1,6 +1,8 @@
 import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/react'
 import { Link, NavLink, Route, Routes, useNavigate } from 'react-router'
 import { SearchBox } from './components/SearchBox'
+import { ServerWakeNotice } from './components/ServerWakeNotice'
+import { useServerWake } from './hooks/useServerWake'
 import { CatalogPage } from './pages/CatalogPage'
 import { ComparePage } from './pages/ComparePage'
 import { MarketPage } from './pages/MarketPage'
@@ -10,6 +12,8 @@ import { WatchlistPage } from './pages/WatchlistPage'
 
 function App() {
   const navigate = useNavigate()
+  // Checked once per page load: the free-tier API may be asleep (see useServerWake).
+  const server = useServerWake()
 
   return (
     <>
@@ -45,22 +49,26 @@ function App() {
       </header>
 
       <main>
-        <Routes>
-          <Route path="/" element={<MarketPage />} />
-          <Route path="/watchlist" element={<WatchlistPage />} />
-          <Route path="/stock/:symbol" element={<StockPage />} />
-          <Route path="/compare" element={<ComparePage />} />
-          <Route path="/catalog" element={<CatalogPage />} />
-          <Route path="/news" element={<NewsPage />} />
-          <Route
-            path="*"
-            element={
-              <p>
-                Page introuvable. <Link to="/">Retour au marché</Link>
-              </p>
-            }
-          />
-        </Routes>
+        {server.state === 'ready' ? (
+          <Routes>
+            <Route path="/" element={<MarketPage />} />
+            <Route path="/watchlist" element={<WatchlistPage />} />
+            <Route path="/stock/:symbol" element={<StockPage />} />
+            <Route path="/compare" element={<ComparePage />} />
+            <Route path="/catalog" element={<CatalogPage />} />
+            <Route path="/news" element={<NewsPage />} />
+            <Route
+              path="*"
+              element={
+                <p>
+                  Page introuvable. <Link to="/">Retour au marché</Link>
+                </p>
+              }
+            />
+          </Routes>
+        ) : (
+          <ServerWakeNotice state={server.state} onRetry={server.retry} />
+        )}
       </main>
     </>
   )
