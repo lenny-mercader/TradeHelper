@@ -11,6 +11,10 @@ class NotFoundError(ProviderError):
     """The provider does not know this symbol."""
 
 
+class NotAvailableYetError(ProviderError):
+    """The data exists but the plan does not serve it yet (e.g. today's session on a free tier)."""
+
+
 class Bar(TypedDict):
     symbol: str
     date: dt.date

@@ -74,7 +74,8 @@ Modèle « à la demande » : on ne stocke pas tout le marché mondial.
 - **Vercel** : variable `VITE_CLERK_PUBLISHABLE_KEY`.
 - **GitHub Actions** exécute les jobs (`python -m app.jobs`, connexion directe à Neon, pas de limite
   de durée Render). Secrets requis : `DATABASE_URL`, `MASSIVE_API_KEY`.
-  - `daily-refresh.yml` : à 22:30 UTC du lundi au vendredi ;
+  - `daily-refresh.yml` : à 07:00 UTC du mardi au samedi (après minuit à New York : l'offre
+    gratuite de Massive ne sert une séance qu'une fois sa journée terminée) ;
   - `weekly-catalog.yml` : le dimanche à 06:00 UTC.
   Les deux se lancent aussi à la main (onglet Actions, « Run workflow »).
 - Limite connue : Yahoo bloque parfois les IP de serveurs cloud. Dans ce cas les actions US

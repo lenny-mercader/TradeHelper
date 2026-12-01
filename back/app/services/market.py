@@ -7,7 +7,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.models import DailyPrice, Instrument, UsSnapshot
-from app.providers.common import Bar
+from app.providers.common import Bar, NotAvailableYetError
 from app.providers.massive import MassiveClient
 from app.services import fx
 from app.services.instruments import save_bars
@@ -29,7 +29,10 @@ def _last_trading_day(massive: MassiveClient, before: dt.date) -> tuple[dt.date,
         day = before - dt.timedelta(days=back)
         if day.weekday() >= 5:
             continue
-        bars = massive.grouped_daily(day)
+        try:
+            bars = massive.grouped_daily(day)
+        except NotAvailableYetError:
+            continue  # today's session before midnight New York time: try the previous one
         if bars:
             return day, bars
     return None

@@ -2,8 +2,11 @@ name: Daily market data refresh
 
 on:
   schedule:
-    # 22:30 UTC, Monday to Friday: after the US close (16:00 ET) in both summer and winter time.
-    - cron: "30 22 * * 1-5"
+    # 07:00 UTC, Tuesday to Saturday (02:00-03:00 New York time). Massive's free plan only serves
+    # a session once its day is over in New York, so running after midnight there fetches the
+    # session that just ended (earlier runs fall back to the one before, a day behind).
+    # Tokyo has closed by then (06:30 UTC) and Europe has not opened yet.
+    - cron: "0 7 * * 2-6"
   workflow_dispatch:
 
 jobs:

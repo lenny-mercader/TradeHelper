@@ -9,7 +9,14 @@ from typing import Any
 
 import httpx
 
-from app.providers.common import Bar, NotFoundError, ProviderError, redact, to_decimal
+from app.providers.common import (
+    Bar,
+    NotAvailableYetError,
+    NotFoundError,
+    ProviderError,
+    redact,
+    to_decimal,
+)
 
 BASE_URL = "https://api.massive.com"
 CALLS_PER_MINUTE = 5
@@ -81,8 +88,12 @@ class MassiveClient:
             data = {}
         if response.status_code == 404:
             raise NotFoundError("Massive: not found")
+        detail = str(data.get("message") or data.get("error") or "") if isinstance(data, dict) else ""
+        if response.status_code == 403 and "before end of day" in detail:
+            # Free tier: a session is only served once its day is over (after midnight New York
+            # time), even long after the 16:00 close.
+            raise NotAvailableYetError("Massive: session not available yet on the free plan")
         if response.status_code != 200:
-            detail = data.get("message") or data.get("error") or ""
             raise ProviderError(redact(f"Massive HTTP {response.status_code} {detail}", self.api_key))
         return data
 
