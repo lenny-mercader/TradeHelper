@@ -130,7 +130,9 @@ export function StockPage() {
           <TradePanel quote={q} />
 
           <Status loading={history.loading} error={history.error} />
-          {history.data && <PriceChart history={history.data} />}
+          {history.data && (
+            <PriceChart symbol={q.symbol} currency={q.currency} history={history.data} live={lq} />
+          )}
 
           <ProfileTabs symbol={q.symbol} currency={q.currency} />
         </>

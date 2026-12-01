@@ -189,6 +189,51 @@ def fetch_intraday(symbol: str) -> Intraday:
     )
 
 
+@dataclass
+class Series:
+    """Bars of one chart range (intraday or weekly), closes in the major currency unit."""
+
+    points: list[tuple[dt.datetime, Decimal, int]]  # (UTC time, close, volume)
+    currency: str | None
+    exchange_tz: str | None
+    previous_close: Decimal | None  # close before the range (the previous session for "1d")
+
+
+def fetch_series(symbol: str, period: str, interval: str) -> Series:
+    ticker = yf.Ticker(symbol)
+    df = _call(
+        ticker.history,
+        period=period,
+        interval=interval,
+        auto_adjust=False,
+        prepost=False,
+        raise_errors=True,
+    )
+    meta = ticker.history_metadata or {}
+    currency, divisor = normalize_currency(meta.get("currency"))
+    points: list[tuple[dt.datetime, Decimal, int]] = []
+    for ts, row in df.iterrows():
+        close, volume = row.get("Close"), row.get("Volume")
+        if close is None or math.isnan(close):
+            continue
+        points.append(
+            (
+                ts.to_pydatetime().astimezone(dt.UTC),
+                to_decimal(close) / divisor,
+                0 if volume is None or math.isnan(volume) else int(volume),
+            )
+        )
+    if not points:
+        raise NotFoundError(f"Yahoo: no {period} data for {symbol}")
+    previous = meta.get("chartPreviousClose")
+    return Series(
+        points=points,
+        currency=currency,
+        exchange_tz=meta.get("exchangeTimezoneName"),
+        previous_close=to_decimal(previous) / divisor if previous else None,
+    )
+
+
 def fetch_vix() -> float | None:
     """Latest CBOE Volatility Index close (market-wide, not per-symbol; cached by the caller)."""
     df = _call(yf.Ticker("^VIX").history, period="5d", raise_errors=True)

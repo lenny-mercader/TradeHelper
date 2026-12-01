@@ -278,6 +278,26 @@ class PortfolioHistory(BaseModel):
     benchmark: list[float | None]
 
 
+class ChartPoint(BaseModel):
+    time: dt.datetime
+    close: float | None  # EUR; null on the MAX range (see Chart.in_eur)
+    close_local: float
+    volume: int
+
+
+class Chart(BaseModel):
+    """Intraday (1D, 5D) or weekly (MAX) bars for the stock page chart."""
+
+    symbol: str
+    range: str
+    currency: str | None
+    # False for MAX: values are in `currency` (no EUR rate for decades-old closes).
+    in_eur: bool
+    points: list[ChartPoint]
+    previous_close: float | None  # same unit as the points: the 1D chart's reference line
+    previous_close_local: float | None
+
+
 class LiveQuote(BaseModel):
     """Current price, delayed up to ~15 minutes (Yahoo); only for a session not stored yet."""
 

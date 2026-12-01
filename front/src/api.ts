@@ -21,6 +21,21 @@ export type HistoryPoint = {
   volume: number
 }
 
+/** Ranges served by Yahoo (intraday, weekly); the others come from the daily history. */
+export type ChartRange = '1D' | '5D' | 'MAX'
+
+export type Chart = {
+  symbol: string
+  range: ChartRange
+  currency: string | null
+  /** False for MAX: values are in `currency` (no EUR rate for decades-old closes). */
+  in_eur: boolean
+  points: { time: string; close: number | null; close_local: number; volume: number }[]
+  /** Same unit as the points: the 1D chart's reference line. */
+  previous_close: number | null
+  previous_close_local: number | null
+}
+
 export type SearchResult = {
   symbol: string
   name: string | null
@@ -300,6 +315,8 @@ export const api = {
   instrument: (symbol: string) => request<Quote>(`/api/instruments/${enc(symbol)}`),
   history: (symbol: string) => request<HistoryPoint[]>(`/api/instruments/${enc(symbol)}/history`),
   live: (symbol: string) => request<LiveQuote | null>(`/api/instruments/${enc(symbol)}/live`),
+  chart: (symbol: string, range: ChartRange) =>
+    request<Chart>(`/api/instruments/${enc(symbol)}/chart?range=${range}`),
   profile: (symbol: string) =>
     request<InstrumentProfile>(`/api/instruments/${enc(symbol)}/profile`),
   watchlist: () => request<Quote[]>('/api/watchlist'),

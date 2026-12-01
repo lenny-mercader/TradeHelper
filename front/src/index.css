@@ -1347,3 +1347,21 @@ button.link:hover {
 .live-note {
   margin: -8px 0 16px;
 }
+
+/* Stock page chart (components/PriceChart.tsx) */
+.price-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.price-chart-head h2 {
+  margin-bottom: 4px;
+}
+
+.range-picker button {
+  padding: 6px 10px;
+}

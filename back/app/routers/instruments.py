@@ -1,9 +1,12 @@
-from fastapi import APIRouter, HTTPException, status
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, HTTPException, Query, status
 
 from app.auth import OptionalUser
 from app.models import Instrument
 from app.routers.deps import SessionDep, SettingsDep, load_instrument, provider_errors
-from app.schemas import HistoryPoint, InstrumentProfile, LiveQuote, Quote
+from app.schemas import Chart, ChartPoint, HistoryPoint, InstrumentProfile, LiveQuote, Quote
+from app.services import chart as chart_service
 from app.services import fx, instruments, live, market, vix as vix_service
 from app.services.instruments import normalize_symbol
 from app.services.quotes import build_quote, watchlist_flags
@@ -71,4 +74,28 @@ def get_live(symbol: str, session: SessionDep) -> LiveQuote | None:
         as_of=q.as_of,
         session_date=q.session_date,
         recent=q.is_recent,
+    )
+
+
+@router.get("/{symbol}/chart")
+def get_chart(
+    symbol: str,
+    session: SessionDep,
+    range_: Annotated[Literal["1D", "5D", "MAX"], Query(alias="range")] = "1D",
+) -> Chart:
+    """Chart ranges beyond the stored daily history: intraday (1D, 5D) and weekly since the
+    listing (MAX). Cached a few minutes (1D) to hours (MAX). 1M to 5Y: use /history."""
+    with provider_errors():
+        instrument = session.get(Instrument, normalize_symbol(symbol))
+        if instrument is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown symbol")
+        c = chart_service.chart(session, instrument, range_)
+    return Chart(
+        symbol=instrument.symbol,
+        range=c.range,
+        currency=c.currency,
+        in_eur=c.in_eur,
+        points=[ChartPoint(**vars(p)) for p in c.points],
+        previous_close=c.previous_close,
+        previous_close_local=c.previous_close_local,
     )
