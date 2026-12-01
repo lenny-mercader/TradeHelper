@@ -136,8 +136,7 @@ function TradePanel({ quote }: { quote: Quote }) {
           {portfolio.data && (
             <>
               <p className="muted order-help">
-                Liquidités disponibles : {formatEur(portfolio.data.available)}
-                {held > 0 && <> · Tu détiens {Math.floor(held)} action(s)</>} ·{' '}
+                Liquidités disponibles : {formatEur(portfolio.data.available)} ·{' '}
                 <Link to="/portfolio">Voir mon portefeuille</Link>
               </p>
               <OrderForm quote={quote} held={Math.floor(held)} />

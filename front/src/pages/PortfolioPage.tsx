@@ -124,8 +124,9 @@ function Summary({ p }: { p: Portfolio }) {
         <strong className={trendClass(p.benchmark_percent)}>{formatPercent(p.benchmark_percent)}</strong>
         {beat != null && (
           <span className={`muted small ${trendClass(beat)}`}>
-            {beat >= 0 ? 'Tu fais mieux de ' : 'Tu fais moins bien de '}
-            {formatRatio(Math.abs(beat))}
+            {Math.abs(beat) < 0.005
+              ? 'À égalité avec l’indice'
+              : `${beat > 0 ? 'Tu fais mieux de ' : 'Tu fais moins bien de '}${formatRatio(Math.abs(beat))}`}
           </span>
         )}
       </div>
@@ -137,7 +138,7 @@ function Summary({ p }: { p: Portfolio }) {
         )}
       </div>
       <div>
-        <span className="muted">Investi</span>
+        <span className="muted">Valeur des positions</span>
         <strong>{formatEur(p.positions_value)}</strong>
       </div>
       <div>

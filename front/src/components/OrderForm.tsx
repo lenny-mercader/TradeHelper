@@ -53,7 +53,7 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
       })
       setDone(
         `Ordre enregistré : ${side === 'buy' ? 'achat' : 'vente'} de ${qty} ${quote.symbol}. ` +
-          'Il sera exécuté sur une prochaine séance (voir la page Portefeuille).',
+          'Il s’exécutera sur une prochaine séance : retrouve-le dans tes ordres en attente.',
       )
       onPlaced?.()
     } catch (err) {
