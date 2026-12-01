@@ -177,6 +177,89 @@ export type CatalogFilters = {
   page: number
 }
 
+// Paper trading: amounts in EUR, `price` / `fill_price` / `close_local` in the stock's currency.
+
+export type OrderSide = 'buy' | 'sell'
+export type OrderType = 'market' | 'limit' | 'stop'
+export type OrderStatus = 'pending' | 'filled' | 'cancelled' | 'rejected'
+
+export type OrderInput = {
+  symbol: string
+  side: OrderSide
+  type: OrderType
+  quantity: number
+  price?: number | null
+}
+
+export type Order = {
+  id: number
+  symbol: string
+  name: string | null
+  currency: string | null
+  side: OrderSide
+  type: OrderType
+  quantity: number
+  price: number | null
+  status: OrderStatus
+  placed_at: string
+  placed_on: string
+  reserved: number | null
+  filled_on: string | null
+  fill_price: number | null
+  fill_amount: number | null
+  closed_at: string | null
+  reason: string | null
+}
+
+export type Position = {
+  symbol: string
+  name: string | null
+  currency: string | null
+  quantity: number
+  average_cost: number
+  cost: number
+  close: number | null
+  close_local: number | null
+  date: string | null
+  value: number | null
+  pnl: number | null
+  pnl_percent: number | null
+  weight: number | null
+  sector: string
+  country: string
+}
+
+export type AllocationSlice = { label: string; percent: number }
+
+export type Portfolio = {
+  initial_cash: number
+  cash: number
+  reserved: number
+  available: number
+  positions_value: number
+  total: number
+  pnl: number
+  pnl_percent: number
+  realized: number
+  started_on: string
+  benchmark_percent: number | null
+  positions: Position[]
+  allocation: Record<'sector' | 'country' | 'currency', AllocationSlice[]>
+}
+
+export type PortfolioHistory = {
+  dates: string[]
+  values: number[]
+  /** The initial cash put in the S&P 500 on the start day. */
+  benchmark: (number | null)[]
+}
+
+const json = (body: unknown): RequestInit => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(path, init)
   if (!res.ok) {
@@ -216,6 +299,12 @@ export const api = {
   performance: (symbols: string[], period: Period) =>
     request<Performance>(`/api/performance?symbols=${enc(symbols.join(','))}&period=${period}`),
   news: (limit: number) => request<NewsFeed[]>(`/api/news?limit=${limit}`),
+  portfolio: () => request<Portfolio>('/api/portfolio'),
+  portfolioHistory: () => request<PortfolioHistory>('/api/portfolio/history'),
+  orders: () => request<Order[]>('/api/portfolio/orders'),
+  placeOrder: (order: OrderInput) => request<Order>('/api/portfolio/orders', json(order)),
+  cancelOrder: (id: number) => request<Order>(`/api/portfolio/orders/${id}`, { method: 'DELETE' }),
+  resetPortfolio: () => request<Portfolio>('/api/portfolio/reset', { method: 'POST' }),
   catalogFacets: () => request<CatalogFacets>('/api/catalog/facets'),
   catalog: (filters: CatalogFilters) => {
     const params = new URLSearchParams()

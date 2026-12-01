@@ -1,12 +1,14 @@
-import { useAuth, useClerk } from '@clerk/react'
+import { SignInButton, useAuth, useClerk } from '@clerk/react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { api } from '../api'
+import { api, type Quote } from '../api'
+import { OrderForm } from '../components/OrderForm'
 import { PriceChart } from '../components/PriceChart'
 import { ProfileTabs } from '../components/ProfileTabs'
 import { Status } from '../components/Status'
 import { formatDate, formatEur, formatLocal, formatPercent, formatVolume, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
+import { DISCLAIMER } from '../trading'
 
 export function StockPage() {
   const symbol = (useParams().symbol ?? '').toUpperCase()
@@ -90,6 +92,8 @@ export function StockPage() {
             </div>
           </div>
 
+          <TradePanel quote={q} />
+
           <Status loading={history.loading} error={history.error} />
           {history.data && <PriceChart history={history.data} />}
 
@@ -97,5 +101,51 @@ export function StockPage() {
         </>
       )}
     </>
+  )
+}
+
+/** Paper trading on this stock (signed-in users), with the shares already held. */
+function TradePanel({ quote }: { quote: Quote }) {
+  const { isSignedIn, userId } = useAuth()
+  const [open, setOpen] = useState(false)
+  // Loaded once when opened: after an order, the form keeps its confirmation on screen.
+  const portfolio = useApi(open && isSignedIn ? `${userId}` : null, () => api.portfolio())
+  const held = portfolio.data?.positions.find((p) => p.symbol === quote.symbol)?.quantity ?? 0
+
+  return (
+    <section className="panel order-panel">
+      <div className="page-head">
+        <h2>Trader {quote.symbol} (argent fictif)</h2>
+        {isSignedIn && (
+          <button type="button" className="secondary" onClick={() => setOpen((o) => !o)}>
+            {open ? 'Fermer' : 'Acheter / vendre'}
+          </button>
+        )}
+      </div>
+      {!isSignedIn && (
+        <div className="signin-prompt">
+          <p className="muted">Connectez-vous pour trader cette action avec 10 000 € fictifs.</p>
+          <SignInButton mode="modal">
+            <button type="button">Se connecter</button>
+          </SignInButton>
+        </div>
+      )}
+      {open && isSignedIn && (
+        <>
+          <Status loading={portfolio.loading} error={portfolio.error} loadingText="Chargement du portefeuille…" />
+          {portfolio.data && (
+            <>
+              <p className="muted order-help">
+                Liquidités disponibles : {formatEur(portfolio.data.available)}
+                {held > 0 && <> · Tu détiens {Math.floor(held)} action(s)</>} ·{' '}
+                <Link to="/portfolio">Voir mon portefeuille</Link>
+              </p>
+              <OrderForm quote={quote} held={Math.floor(held)} />
+            </>
+          )}
+          <p className="muted small">{DISCLAIMER}</p>
+        </>
+      )}
+    </section>
   )
 }

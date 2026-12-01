@@ -4,9 +4,13 @@ type State<T> = { key: string; data?: T; error?: string }
 
 /**
  * Loads `fetcher()` whenever `key` changes. Results of a previous key are never shown
- * for the current one. `reload()` fetches the same key again.
+ * for the current one, unless `keepPrevious` is set. `reload()` fetches the same key again.
  */
-export function useApi<T>(key: string | null, fetcher: () => Promise<T>) {
+export function useApi<T>(
+  key: string | null,
+  fetcher: () => Promise<T>,
+  { keepPrevious = false }: { keepPrevious?: boolean } = {},
+) {
   const [state, setState] = useState<State<T> | null>(null)
   const [version, setVersion] = useState(0)
 
@@ -30,7 +34,8 @@ export function useApi<T>(key: string | null, fetcher: () => Promise<T>) {
   const reload = useCallback(() => setVersion((v) => v + 1), [])
   const current = state && state.key === key ? state : null
   return {
-    data: current?.data,
+    // keepPrevious: the last result stays on screen while the next key loads (no flash).
+    data: current?.data ?? (keepPrevious ? state?.data : undefined),
     error: current?.error,
     loading: key !== null && current === null,
     reload,

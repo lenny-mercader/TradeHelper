@@ -7,6 +7,7 @@ import { CatalogPage } from './pages/CatalogPage'
 import { ComparePage } from './pages/ComparePage'
 import { MarketPage } from './pages/MarketPage'
 import { NewsPage } from './pages/NewsPage'
+import { PortfolioPage } from './pages/PortfolioPage'
 import { StockPage } from './pages/StockPage'
 import { WatchlistPage } from './pages/WatchlistPage'
 
@@ -26,6 +27,7 @@ function App() {
             Marché
           </NavLink>
           <NavLink to="/watchlist">Suivies</NavLink>
+          <NavLink to="/portfolio">Portefeuille</NavLink>
           <NavLink to="/compare">Comparer</NavLink>
           <NavLink to="/catalog">Catalogue</NavLink>
           <NavLink to="/news">Actualité</NavLink>
@@ -53,6 +55,7 @@ function App() {
           <Routes>
             <Route path="/" element={<MarketPage />} />
             <Route path="/watchlist" element={<WatchlistPage />} />
+            <Route path="/portfolio" element={<PortfolioPage />} />
             <Route path="/stock/:symbol" element={<StockPage />} />
             <Route path="/compare" element={<ComparePage />} />
             <Route path="/catalog" element={<CatalogPage />} />

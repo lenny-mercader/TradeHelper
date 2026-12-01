@@ -1205,3 +1205,117 @@ button.link:hover {
     animation-duration: 3s;
   }
 }
+
+/* Paper trading (pages/PortfolioPage.tsx, components/OrderForm.tsx) */
+.data th.left,
+.data td.left {
+  text-align: left;
+}
+
+.small {
+  font-size: 0.8rem;
+}
+
+.wrap {
+  white-space: normal;
+  max-width: 320px;
+}
+
+.order-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.order-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.order-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.order-form input {
+  width: 160px;
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--grid);
+  border-radius: 6px;
+}
+
+.order-help {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.order-title {
+  margin: 16px 0 8px;
+}
+
+.order-panel h2 {
+  margin-bottom: 8px;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+}
+
+.allocation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.allocation-grid .panel {
+  margin: 0;
+}
+
+.allocation-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 56px;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+  font-size: 0.9rem;
+}
+
+.allocation-row > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.allocation-bar {
+  height: 8px;
+  background: var(--grid);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.allocation-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.allocation-value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats .small {
+  font-weight: 400;
+}
