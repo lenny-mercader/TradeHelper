@@ -227,6 +227,8 @@ export type Position = {
   weight: number | null
   sector: string
   country: string
+  /** Set when `close` is an intraday price (delayed up to ~15 min) rather than a daily close. */
+  live_as_of: string | null
 }
 
 export type AllocationSlice = { label: string; percent: number }
@@ -245,6 +247,21 @@ export type Portfolio = {
   benchmark_percent: number | null
   positions: Position[]
   allocation: Record<'sector' | 'country' | 'currency', AllocationSlice[]>
+  /** Latest intraday price used in the valuation, if any. */
+  live_as_of: string | null
+}
+
+/** Current price, delayed up to ~15 minutes (Yahoo). `price` in EUR. */
+export type LiveQuote = {
+  symbol: string
+  price: number | null
+  price_local: number
+  currency: string | null
+  change_percent: number | null
+  as_of: string
+  session_date: string
+  /** Traded within ~20 minutes: the market is open (or just closed). */
+  recent: boolean
 }
 
 export type PortfolioHistory = {
@@ -282,6 +299,7 @@ export const api = {
     request<SearchResult[]>(`/api/search?q=${enc(q)}`, { signal }),
   instrument: (symbol: string) => request<Quote>(`/api/instruments/${enc(symbol)}`),
   history: (symbol: string) => request<HistoryPoint[]>(`/api/instruments/${enc(symbol)}/history`),
+  live: (symbol: string) => request<LiveQuote | null>(`/api/instruments/${enc(symbol)}/live`),
   profile: (symbol: string) =>
     request<InstrumentProfile>(`/api/instruments/${enc(symbol)}/profile`),
   watchlist: () => request<Quote[]>('/api/watchlist'),

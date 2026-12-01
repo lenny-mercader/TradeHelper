@@ -7,8 +7,17 @@ import { PortfolioChart } from '../components/PortfolioChart'
 import { SearchBox } from '../components/SearchBox'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
-import { formatDate, formatEur, formatLocal, formatPercent, formatRatio, trendClass } from '../format'
+import {
+  formatDate,
+  formatEur,
+  formatLocal,
+  formatPercent,
+  formatRatio,
+  formatTime,
+  trendClass,
+} from '../format'
 import { useApi } from '../hooks/useApi'
+import { usePolling } from '../hooks/usePolling'
 import { DISCLAIMER, SIDE_LABEL, STATUS_LABEL, TYPE_LABEL } from '../trading'
 
 const number = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 })
@@ -21,7 +30,9 @@ export function PortfolioPage() {
 
   // keepPrevious: after an action the page stays on screen (and the order form keeps its
   // confirmation) while it reloads.
-  const key = isLoaded && isSignedIn ? `${userId}:${version}` : null
+  // Re-valued every 3 minutes while visible: positions use intraday prices during sessions.
+  const tick = usePolling(180_000, isLoaded && isSignedIn === true)
+  const key = isLoaded && isSignedIn ? `${userId}:${version}:${tick}` : null
   const portfolio = useApi(key, () => api.portfolio(), { keepPrevious: true })
   // History and orders wait for the summary, which fills pending orders first.
   const ready = portfolio.loading ? null : key
@@ -71,6 +82,12 @@ export function PortfolioPage() {
       {p && (
         <>
           <Summary p={p} />
+          {p.live_as_of && (
+            <p className="muted small live-note">
+              Valorisé avec les cours de {formatTime(p.live_as_of)} (Yahoo, différé jusqu’à 15 min),
+              actualisé toutes les 3 minutes.
+            </p>
+          )}
 
           <h2 className="section-title">Performance depuis le {formatDate(p.started_on)}</h2>
           <div className="panel">
@@ -176,7 +193,8 @@ function Positions({ p }: { p: Portfolio }) {
               </td>
               <td>{number.format(pos.quantity)}</td>
               <td>{formatEur(pos.average_cost)}</td>
-              <td title={formatDate(pos.date)}>
+              <td title={pos.live_as_of ? `Cours de ${formatTime(pos.live_as_of)}` : formatDate(pos.date)}>
+                {pos.live_as_of && <span className="live-dot" aria-hidden="true" />}
                 {formatEur(pos.close)}
                 {pos.currency !== 'EUR' && (
                   <div className="muted small">{formatLocal(pos.close_local, pos.currency)}</div>

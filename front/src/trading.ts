@@ -24,5 +24,6 @@ export const TYPE_HELP: Record<OrderType, string> = {
 }
 
 export const DISCLAIMER =
-  'Simulation avec de l’argent fictif : pas un conseil en investissement. Cours de clôture ' +
-  'journaliers (pas de temps réel), dividendes non comptés.'
+  'Simulation avec de l’argent fictif : pas un conseil en investissement. Valorisation aux ' +
+  'cours différés jusqu’à 15 min pendant les séances, ordres exécutés sur les cours ' +
+  'journaliers, dividendes non comptés.'

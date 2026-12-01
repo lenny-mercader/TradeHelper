@@ -1319,3 +1319,31 @@ button.link:hover {
 .stats .small {
   font-weight: 400;
 }
+
+/* Intraday prices (Yahoo, delayed up to ~15 min) */
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--up);
+  vertical-align: middle;
+  animation: live-pulse 2s ease-in-out infinite;
+}
+
+@keyframes live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+}
+
+.live-note {
+  margin: -8px 0 16px;
+}

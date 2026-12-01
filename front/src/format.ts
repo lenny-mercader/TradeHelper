@@ -63,3 +63,8 @@ export function formatRelativeDate(iso: string) {
   if (diff < DAY) return relative.format(-Math.round(diff / HOUR), 'hour')
   return relative.format(-Math.round(diff / DAY), 'day')
 }
+
+const time = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
+
+/** Local time of a timestamp ("15:42"), in the viewer's time zone. */
+export const formatTime = (iso: string | null | undefined) => (iso ? time.format(new Date(iso)) : DASH)

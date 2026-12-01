@@ -1,13 +1,22 @@
 import { SignInButton, useAuth, useClerk } from '@clerk/react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { api, type Quote } from '../api'
+import { api, type LiveQuote, type Quote } from '../api'
 import { OrderForm } from '../components/OrderForm'
 import { PriceChart } from '../components/PriceChart'
 import { ProfileTabs } from '../components/ProfileTabs'
 import { Status } from '../components/Status'
-import { formatDate, formatEur, formatLocal, formatPercent, formatVolume, trendClass } from '../format'
+import {
+  formatDate,
+  formatEur,
+  formatLocal,
+  formatPercent,
+  formatTime,
+  formatVolume,
+  trendClass,
+} from '../format'
 import { useApi } from '../hooks/useApi'
+import { usePolling } from '../hooks/usePolling'
 import { DISCLAIMER } from '../trading'
 
 export function StockPage() {
@@ -20,6 +29,11 @@ export function StockPage() {
   )
   // Wait for the quote: it triggers the first load of the history on the server.
   const history = useApi(quote.data ? symbol : null, () => api.history(symbol))
+  // Intraday price, refetched every minute while the tab is visible (the server caches ~3 min).
+  const tick = usePolling(60_000, quote.data !== undefined)
+  const live = useApi(quote.data ? `${symbol}:${tick}` : null, () => api.live(symbol), {
+    keepPrevious: true,
+  })
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -41,7 +55,9 @@ export function StockPage() {
     }
   }
 
-  const q = quote.data
+  // keepPrevious may still hold the previous stock's price right after navigating.
+  const lq = live.data && live.data.symbol === quote.data?.symbol ? live.data : null
+  const q = quote.data && lq ? withLive(quote.data, lq) : quote.data
   return (
     <>
       <Status
@@ -71,8 +87,21 @@ export function StockPage() {
 
           <div className="stats">
             <div>
-              <span className="muted">Clôture</span>
+              <span className="muted">
+                {lq ? (
+                  lq.recent ? (
+                    <>
+                      <span className="live-dot" aria-hidden="true" /> En direct
+                    </>
+                  ) : (
+                    'Dernier cours'
+                  )
+                ) : (
+                  'Clôture'
+                )}
+              </span>
               <strong>{formatEur(q.close)}</strong>
+              {lq && <span className="muted small">à {formatTime(lq.as_of)}</span>}
             </div>
             <div>
               <span className="muted">Variation</span>
@@ -91,6 +120,12 @@ export function StockPage() {
               <strong>{formatDate(q.date)}</strong>
             </div>
           </div>
+          {lq && (
+            <p className="muted small live-note">
+              Cours Yahoo différé jusqu’à 15 min, actualisé chaque minute. Les ordres du
+              portefeuille s’exécutent toujours sur les séances journalières.
+            </p>
+          )}
 
           <TradePanel quote={q} />
 
@@ -147,4 +182,15 @@ function TradePanel({ quote }: { quote: Quote }) {
       )}
     </section>
   )
+}
+
+/** The stored quote with the intraday price in place of the last close. */
+function withLive(quote: Quote, live: LiveQuote): Quote {
+  return {
+    ...quote,
+    close: live.price,
+    close_local: live.price_local,
+    change_percent: live.change_percent,
+    date: live.session_date,
+  }
 }

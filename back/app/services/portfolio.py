@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.models import DailyPrice, Instrument, Portfolio
 from app.providers.common import ProviderError
-from app.services import fx, instruments, trading
+from app.services import fx, instruments, live, trading
 
 BENCHMARK = "SPY"  # S&P 500 ETF, converted to EUR like everything else
 UNKNOWN = "Inconnu"
@@ -62,6 +62,21 @@ class _Prices:
     def last_date(self) -> dt.date | None:
         return self.dates[-1] if self.dates else None
 
+    def add_live(self, quote: live.LiveQuote | None) -> None:
+        """Use the intraday price as the last bar: it replaces a stored (possibly partial) bar of
+        the same session, or is appended after the stored ones."""
+        if quote is None or quote.price_eur is None:
+            return
+        if self.dates and quote.session_date < self.dates[-1]:
+            return
+        if self.dates and quote.session_date == self.dates[-1]:
+            self.eur[-1] = quote.price_eur
+            self.local[-1] = quote.price_local
+            return
+        self.dates.append(quote.session_date)
+        self.eur.append(quote.price_eur)
+        self.local.append(quote.price_local)
+
 
 @dataclass
 class PositionView:
@@ -80,6 +95,8 @@ class PositionView:
     weight: float | None  # % of the total portfolio value
     sector: str
     country: str
+    # Set when `close` is an intraday price (delayed up to ~15 min) rather than a daily close.
+    live_as_of: dt.datetime | None = None
 
 
 @dataclass
@@ -97,6 +114,16 @@ class Summary:
     benchmark_percent: float | None
     positions: list[PositionView]
     allocation: dict[str, list[tuple[str, float]]]  # dimension -> [(label, % of positions)]
+    # Latest intraday price used in the valuation, if any.
+    live_as_of: dt.datetime | None = None
+
+
+def _live(session: Session, instruments: list[Instrument]) -> dict[str, live.LiveQuote]:
+    """Intraday prices of these instruments and the benchmark (cached; empty if Yahoo fails)."""
+    wanted = list(instruments)
+    if all(i.symbol != BENCHMARK for i in wanted) and (spy := session.get(Instrument, BENCHMARK)):
+        wanted.append(spy)
+    return live.quotes(session, wanted)
 
 
 def _allocation(positions: list[PositionView], attr: str) -> list[tuple[str, float]]:
@@ -110,8 +137,10 @@ def _allocation(positions: list[PositionView], attr: str) -> list[tuple[str, flo
     return sorted(((k, v / total * 100) for k, v in buckets.items()), key=lambda kv: -kv[1])
 
 
-def benchmark_percent(session: Session, started_on: dt.date) -> float | None:
-    """S&P 500 change in EUR since the portfolio start.
+def benchmark_percent(
+    session: Session, started_on: dt.date, live_quote: live.LiveQuote | None = None
+) -> float | None:
+    """S&P 500 change in EUR since the portfolio start (up to its intraday price, if any).
 
     Base: the close of the start day (or the last one before it). Orders placed that day can
     only fill on later sessions, so the start day's own move belongs to neither side.
@@ -120,6 +149,7 @@ def benchmark_percent(session: Session, started_on: dt.date) -> float | None:
     if spy is None:
         return None
     prices = _Prices(session, spy, since=started_on)
+    prices.add_live(live_quote)
     base = prices.at(started_on)
     if not base or not prices.eur:
         return None
@@ -134,10 +164,13 @@ def summary(session: Session, portfolio: Portfolio) -> Summary:
         select(Instrument).where(Instrument.symbol.in_(book.positions))
     ).all()
 
+    live_quotes = _live(session, list(held))
     views: list[PositionView] = []
     for instrument in held:
         pos = book.positions[instrument.symbol]
         prices = _Prices(session, instrument, since=dt.date.today() - dt.timedelta(days=30))
+        live_quote = live_quotes.get(instrument.symbol)
+        prices.add_live(live_quote)
         qty = float(pos.quantity)
         cost = float(pos.cost)
         close = prices.eur[-1] if prices.eur else None
@@ -160,6 +193,11 @@ def summary(session: Session, portfolio: Portfolio) -> Summary:
                 weight=None,
                 sector=profile.get("sector") or ("ETF" if instrument.type == "ETF" else UNKNOWN),
                 country=("United States" if instrument.is_us else profile.get("country")) or UNKNOWN,
+                live_as_of=(
+                    live_quote.as_of
+                    if live_quote and prices.last_date == live_quote.session_date
+                    else None
+                ),
             )
         )
 
@@ -183,13 +221,16 @@ def summary(session: Session, portfolio: Portfolio) -> Summary:
         pnl_percent=(total / initial - 1) * 100 if initial else 0,
         realized=float(book.realized),
         started_on=portfolio.started_on,
-        benchmark_percent=benchmark_percent(session, portfolio.started_on),
+        benchmark_percent=benchmark_percent(
+            session, portfolio.started_on, live_quotes.get(BENCHMARK)
+        ),
         positions=views,
         allocation={
             "sector": _allocation(views, "sector"),
             "country": _allocation(views, "country"),
             "currency": _allocation(views, "currency"),
         },
+        live_as_of=max((v.live_as_of for v in views if v.live_as_of), default=None),
     )
 
 
@@ -210,6 +251,10 @@ def history(session: Session, portfolio: Portfolio) -> History:
         i.symbol: i for i in session.scalars(select(Instrument).where(Instrument.symbol.in_(symbols)))
     }
     prices = {s: _Prices(session, i, since=start) for s, i in instruments_by_symbol.items()}
+    # Today's intraday prices become a provisional last point (cached, shared with summary()).
+    for symbol, quote in _live(session, list(instruments_by_symbol.values())).items():
+        if symbol in prices:
+            prices[symbol].add_live(quote)
 
     axis = sorted(
         {d for p in prices.values() for d in p.dates if d >= start} | {start}

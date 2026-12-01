@@ -242,6 +242,8 @@ class PositionOut(BaseModel):
     weight: float | None
     sector: str
     country: str
+    # Set when `close` is an intraday price (delayed up to ~15 min), not a daily close.
+    live_as_of: dt.datetime | None = None
 
 
 class AllocationSlice(BaseModel):
@@ -265,6 +267,8 @@ class PortfolioOut(BaseModel):
     benchmark_percent: float | None
     positions: list[PositionOut]
     allocation: dict[str, list[AllocationSlice]]
+    # Latest intraday price used in the valuation, if any.
+    live_as_of: dt.datetime | None = None
 
 
 class PortfolioHistory(BaseModel):
@@ -272,3 +276,17 @@ class PortfolioHistory(BaseModel):
     values: list[float]
     # Value the initial cash would have if put in the S&P 500 on the start day.
     benchmark: list[float | None]
+
+
+class LiveQuote(BaseModel):
+    """Current price, delayed up to ~15 minutes (Yahoo); only for a session not stored yet."""
+
+    symbol: str
+    price: float | None  # EUR
+    price_local: float
+    currency: str | None
+    change_percent: float | None
+    as_of: dt.datetime
+    session_date: dt.date
+    # Traded within ~20 minutes: the market is open (or just closed).
+    recent: bool

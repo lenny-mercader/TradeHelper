@@ -69,7 +69,10 @@ def test_stop_buy_is_not_supported():
 def test_split_factor():
     assert split_factor(D("100"), D("50")) == D("0.5")  # 2-for-1
     assert split_factor(D("10"), D("100")) == D("10")  # 1-for-10 reverse split
+    assert split_factor(D("100"), D("125")) == D("1.25")  # 4-for-5 reverse split
+    assert split_factor(D("100"), D("80")) == D("0.8")  # 5-for-4, the smallest common split
     assert split_factor(D("100"), D("100.5")) == 1  # rounding between sources, not a split
+    assert split_factor(D("100"), D("85")) == 1  # a partial bar's close moved: not a split
     assert split_factor(None, D("50")) == 1  # unknown: leave the quantity alone
     assert split_factor(D("100"), None) == 1
 

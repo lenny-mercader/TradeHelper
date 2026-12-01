@@ -27,6 +27,7 @@ INITIAL_CASH = Decimal("10000.00")
 MAX_PENDING_ORDERS = 50
 MAX_QUANTITY = 1_000_000
 CENT = Decimal("0.01")
+SPLIT_THRESHOLD = Decimal("0.2")
 
 SIDES = ("buy", "sell")
 TYPES = ("market", "limit", "stop")
@@ -75,16 +76,17 @@ def fill_price(
     raise ValueError(f"unsupported order: {type_} {side}")
 
 
-def split_factor(ref_close: Decimal | None, current_close: Decimal | None) -> Decimal:
-    """How much the split-adjusted history rescaled the fill day's price since the fill.
+def split_factor(ref_price: Decimal | None, current_price: Decimal | None) -> Decimal:
+    """How much the split-adjusted history rescaled the fill day's open since the fill.
 
-    0.5 after a 2-for-1 split (each share bought is now 2 shares at half the price). Small gaps
-    are not splits but a source switch (Yahoo vs Massive rounding): treated as 1.
+    0.5 after a 2-for-1 split (each share bought is now 2 shares at half the price). Anything
+    within 20 % is not a split (the smallest common one, 5-for-4, is -20 %) but a source switch
+    (Yahoo vs Massive rounding) or a bar that was still partial at fill time: treated as 1.
     """
-    if not ref_close or not current_close:
+    if not ref_price or not current_price:
         return Decimal(1)
-    factor = current_close / ref_close
-    return Decimal(1) if abs(factor - 1) < Decimal("0.02") else factor
+    factor = current_price / ref_price
+    return Decimal(1) if abs(factor - 1) < SPLIT_THRESHOLD else factor
 
 
 def _snap(quantity: Decimal) -> Decimal:
@@ -189,7 +191,7 @@ def fills(session: Session, user_id: str) -> list[Fill]:
         dict(
             ((s, d), c)
             for s, d, c in session.execute(
-                select(DailyPrice.symbol, DailyPrice.date, DailyPrice.close).where(
+                select(DailyPrice.symbol, DailyPrice.date, DailyPrice.open).where(
                     tuple_(DailyPrice.symbol, DailyPrice.date).in_(keys)
                 )
             )
@@ -204,7 +206,7 @@ def fills(session: Session, user_id: str) -> list[Fill]:
             quantity=o.quantity,
             amount=o.fill_amount or Decimal(0),
             filled_on=o.filled_on,  # type: ignore[arg-type]
-            factor=split_factor(o.ref_close, current.get((o.symbol, o.filled_on))),
+            factor=split_factor(o.ref_open, current.get((o.symbol, o.filled_on))),
         )
         for o in rows
     ]
@@ -407,7 +409,9 @@ def process_user(session: Session, user_id: str) -> tuple[int, int]:
         order.filled_on = day
         order.fill_price = price
         order.fill_amount = amount
-        order.ref_close = bar.close
+        # The open, not the close: it is final once the session has started, while the stored
+        # bar of a session in progress (Yahoo) has a provisional close.
+        order.ref_open = bar.open
         order.reserved = None
         order.closed_at = dt.datetime.now(dt.UTC)
         filled += 1

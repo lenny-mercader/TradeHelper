@@ -3,7 +3,9 @@
 import datetime as dt
 import math
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import yfinance as yf
 from yfinance import exceptions as yf_exc
@@ -144,6 +146,47 @@ def fetch_profile(symbol: str) -> dict[str, Any]:
         # retried on a later view instead of being cached as permanently empty.
         raise ProviderError("Yahoo: empty profile")
     return curated
+
+
+@dataclass
+class Intraday:
+    """Latest trade of the current (or last) session, usually delayed up to ~15 minutes."""
+
+    price: Decimal  # major currency unit
+    as_of: dt.datetime  # UTC
+    session_date: dt.date  # in the exchange's time zone
+    previous_close: Decimal | None  # previous session's close, major currency unit
+    currency: str | None
+
+
+def _as_datetime(value: Any, tz_name: str | None) -> dt.datetime | None:
+    """Yahoo gives epoch seconds; some yfinance versions already turn them into datetimes."""
+    tz = ZoneInfo(tz_name) if tz_name else dt.UTC
+    if isinstance(value, dt.datetime):
+        return value if value.tzinfo else value.replace(tzinfo=tz)
+    if isinstance(value, (int, float)):
+        return dt.datetime.fromtimestamp(value, tz)
+    return None
+
+
+def fetch_intraday(symbol: str) -> Intraday:
+    """Current price from the chart metadata (one light call; the official close once closed)."""
+    ticker = yf.Ticker(symbol)
+    _call(ticker.history, period="1d", interval="1d", auto_adjust=False, raise_errors=True)
+    meta = ticker.history_metadata or {}
+    price = meta.get("regularMarketPrice")
+    when = _as_datetime(meta.get("regularMarketTime"), meta.get("exchangeTimezoneName"))
+    if price is None or when is None:
+        raise ProviderError("Yahoo: no current price")
+    currency, divisor = normalize_currency(meta.get("currency"))
+    previous = meta.get("chartPreviousClose") or meta.get("previousClose")
+    return Intraday(
+        price=to_decimal(price) / divisor,
+        as_of=when.astimezone(dt.UTC),
+        session_date=when.date(),
+        previous_close=to_decimal(previous) / divisor if previous else None,
+        currency=currency,
+    )
 
 
 def fetch_vix() -> float | None:

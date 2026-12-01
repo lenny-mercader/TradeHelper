@@ -79,8 +79,9 @@ class Order(Base):
     """A paper-trading order. Prices are in the instrument's currency, amounts in EUR.
 
     Only sessions strictly after `placed_on` can fill it (no trading on a price already known).
-    `ref_close` is the stored close of the fill day at fill time: if a split later rescales the
-    split-adjusted history, comparing it with the new close of that day gives the split ratio.
+    `ref_open` is the stored open of the fill day at fill time: if a split later rescales the
+    split-adjusted history, comparing it with the new open of that day gives the split ratio.
+    (The open, not the close: the stored bar of a session in progress has a provisional close.)
     """
 
     __tablename__ = "orders"
@@ -106,7 +107,7 @@ class Order(Base):
     fill_price: Mapped[Decimal | None] = mapped_column(PRICE)
     # Total amount in EUR at the fill day's exchange rate.
     fill_amount: Mapped[Decimal | None] = mapped_column(MONEY)
-    ref_close: Mapped[Decimal | None] = mapped_column(PRICE)
+    ref_open: Mapped[Decimal | None] = mapped_column(PRICE)
     closed_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     # Why it was rejected (or cancelled by the system), shown to the user.
     reason: Mapped[str | None] = mapped_column(String(160))
