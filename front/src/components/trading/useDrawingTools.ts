@@ -1,0 +1,228 @@
+import type { IChartApi, MouseEventParams, Time } from 'lightweight-charts'
+import { type RefObject, useEffect, useRef, useState } from 'react'
+import {
+  type Drawing,
+  type DrawingLayer,
+  type DrawingTool,
+  newId,
+  type Point,
+  readDrawings,
+  saveDrawings,
+  TWO_POINTS,
+} from '../../trading/drawings'
+
+export type Tool = DrawingTool | 'eraser'
+
+// Pen: a new stroke point once the pointer moved this far (px), at most this many points.
+const PEN_STEP_PX = 4
+const PEN_MAX_POINTS = 600
+
+type Options = {
+  chartRef: RefObject<IChartApi | null>
+  containerRef: RefObject<HTMLDivElement | null>
+  layer: DrawingLayer
+  /** Where the drawings are saved (a stock symbol, or the overlay chart's own key). */
+  storageKey: string
+  /** Color of new drawings; null for the default colors. */
+  color: string | null
+  /** New drawings get a group (their own id), shared by their copies on the other charts. */
+  grouped?: boolean
+  /** Called with each new drawing, after it is added (e.g. to copy it to the other charts). */
+  onCreate?: (drawing: Drawing) => void
+  /** Called before a drawing is erased (e.g. to erase its copies). */
+  onErase?: (drawing: Drawing) => void
+}
+
+/**
+ * Drawing tools of one chart: click tools (lines, shapes, text), the freehand pen, the eraser,
+ * Esc to cancel, and the drawings saved in this browser under `storageKey`.
+ */
+export function useDrawingTools({
+  chartRef,
+  containerRef,
+  layer,
+  storageKey,
+  color,
+  grouped = false,
+  onCreate,
+  onErase,
+}: Options) {
+  const [drawings, setDrawings] = useState<Drawing[]>(() => readDrawings(storageKey))
+  const drawingsRef = useRef(drawings)
+  const [tool, setTool] = useState<Tool | null>(null)
+  const pendingRef = useRef<Point | null>(null)
+  // Latest callbacks, read by the chart event handlers without resubscribing them.
+  const optionsRef = useRef({ color, grouped, onCreate, onErase })
+  useEffect(() => {
+    optionsRef.current = { color, grouped, onCreate, onErase }
+  })
+
+  useEffect(() => {
+    layer.setDrawings(drawings)
+    drawingsRef.current = drawings
+    saveDrawings(storageKey, drawings)
+  }, [drawings, layer, storageKey])
+
+  const commit = (d: Omit<Drawing, 'id' | 'group' | 'color'>) => {
+    const { color: c, grouped: g, onCreate: created } = optionsRef.current
+    const id = newId()
+    const drawing: Drawing = { ...d, id, ...(g ? { group: id } : {}), ...(c ? { color: c } : {}) }
+    setDrawings((ds) => [...ds, drawing])
+    created?.(drawing)
+  }
+  const commitRef = useRef(commit)
+  useEffect(() => {
+    commitRef.current = commit
+  })
+
+  // Click tools, eraser and the preview of a two-point drawing. Clicks are read from the DOM:
+  // the chart library drops a second click that comes within 500 ms of the first one (it waits
+  // for a double click), which happens when placing the two points of a line quickly.
+  useEffect(() => {
+    const chart = chartRef.current
+    const el = containerRef.current
+    if (!chart || !el) return
+    layer.setErasing(tool === 'eraser')
+    let downAt: { x: number; y: number } | null = null
+    const at = (e: MouseEvent) => {
+      const r = el.getBoundingClientRect()
+      return { x: e.clientX - r.left, y: e.clientY - r.top }
+    }
+    const down = (e: PointerEvent) => {
+      downAt = at(e)
+    }
+    const click = (e: MouseEvent) => {
+      if (!tool || tool === 'pen' || e.button !== 0) return
+      const { x, y } = at(e)
+      // The end of a drag (panning the chart) is not a click on a point.
+      if (downAt && Math.hypot(x - downAt.x, y - downAt.y) > 4) return
+      const size = layer.paneSize()
+      if (!size || x > size.width || y > size.height) return // price/time scales, indicator panes
+      if (tool === 'eraser') {
+        const id = layer.hit(x, y)
+        const hit = drawingsRef.current.find((d) => d.id === id)
+        if (!hit) return
+        optionsRef.current.onErase?.(hit)
+        setDrawings((ds) => ds.filter((d) => d.id !== hit.id))
+        return
+      }
+      const point = layer.pointAt(x, y)
+      if (!point) return
+      if (!TWO_POINTS.includes(tool)) {
+        const text = tool === 'text' ? window.prompt('Texte à afficher sur le graphique :')?.trim() : undefined
+        if (tool === 'text' && !text) return
+        commitRef.current({ tool, points: [point], text })
+        return
+      }
+      const first = pendingRef.current
+      if (!first) {
+        pendingRef.current = point
+        layer.setPreview({ id: 'preview', tool, points: [point, point], color: optionsRef.current.color ?? undefined })
+        return
+      }
+      pendingRef.current = null
+      layer.setPreview(null)
+      commitRef.current({ tool, points: [first, point] })
+    }
+    const move = (param: MouseEventParams<Time>) => {
+      const first = pendingRef.current
+      if (!first || !tool || tool === 'eraser' || tool === 'pen' || !param.point) return
+      const point = layer.pointAt(param.point.x, param.point.y)
+      if (point) layer.setPreview({ id: 'preview', tool, points: [first, point], color: optionsRef.current.color ?? undefined })
+    }
+    el.addEventListener('pointerdown', down, true)
+    el.addEventListener('click', click, true)
+    chart.subscribeCrosshairMove(move)
+    return () => {
+      el.removeEventListener('pointerdown', down, true)
+      el.removeEventListener('click', click, true)
+      chart.unsubscribeCrosshairMove(move)
+    }
+  }, [tool, layer, chartRef, containerRef])
+
+  // Pen: freehand strokes while the button is held. Dragging no longer pans the chart meanwhile.
+  useEffect(() => {
+    const el = containerRef.current
+    const chart = chartRef.current
+    if (tool !== 'pen' || !el || !chart) return
+    chart.applyOptions({ handleScroll: { pressedMouseMove: false }, handleScale: { axisPressedMouseMove: false } })
+    let stroke: Point[] | null = null
+    let last: { x: number; y: number } | null = null
+    const at = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect()
+      return { x: e.clientX - r.left, y: e.clientY - r.top }
+    }
+    const preview = (points: Point[]) =>
+      layer.setPreview({ id: 'preview', tool: 'pen', points, color: optionsRef.current.color ?? undefined })
+    const down = (e: PointerEvent) => {
+      const size = layer.paneSize()
+      const p = at(e)
+      if (e.button !== 0 || !size || p.x > size.width || p.y > size.height) return
+      const point = layer.pointAt(p.x, p.y)
+      if (!point) return
+      stroke = [point]
+      last = p
+      try {
+        el.setPointerCapture(e.pointerId) // keep the stroke going if the pointer leaves the chart
+      } catch {
+        // not capturable (synthetic or already released pointer): strokes still work inside
+      }
+      preview(stroke)
+    }
+    const move = (e: PointerEvent) => {
+      if (!stroke || !last) return
+      const p = at(e)
+      // One point every few pixels: smooth enough, light to save and to redraw.
+      if (Math.hypot(p.x - last.x, p.y - last.y) < PEN_STEP_PX || stroke.length >= PEN_MAX_POINTS) return
+      const point = layer.pointAt(p.x, p.y)
+      if (!point) return
+      stroke = [...stroke, point]
+      last = p
+      preview(stroke)
+    }
+    const up = () => {
+      const done = stroke
+      stroke = null
+      last = null
+      layer.setPreview(null)
+      if (done && done.length >= 2) commitRef.current({ tool: 'pen', points: done })
+    }
+    // Capture phase: the chart's own handlers must not swallow these events first.
+    el.addEventListener('pointerdown', down, true)
+    el.addEventListener('pointermove', move, true)
+    el.addEventListener('pointerup', up, true)
+    el.addEventListener('pointercancel', up, true)
+    return () => {
+      el.removeEventListener('pointerdown', down, true)
+      el.removeEventListener('pointermove', move, true)
+      el.removeEventListener('pointerup', up, true)
+      el.removeEventListener('pointercancel', up, true)
+      layer.setPreview(null)
+      chart.applyOptions({ handleScroll: { pressedMouseMove: true }, handleScale: { axisPressedMouseMove: true } })
+    }
+  }, [tool, layer, chartRef, containerRef])
+
+  // Esc cancels the drawing in progress, then the tool.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      if (pendingRef.current) {
+        pendingRef.current = null
+        layer.setPreview(null)
+      } else {
+        setTool(null)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [layer])
+
+  function pickTool(next: Tool) {
+    pendingRef.current = null
+    layer.setPreview(null)
+    setTool(tool === next ? null : next)
+  }
+
+  return { drawings, setDrawings, tool, pickTool }
+}
+

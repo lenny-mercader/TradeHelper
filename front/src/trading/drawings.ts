@@ -37,6 +37,8 @@ export type Drawing = {
   text?: string
   /** Shared by a drawing and its copies on the other charts ("draw on all"), to erase them together. */
   group?: string
+  /** Chosen color (CSS); the default colors when absent. */
+  color?: string
 }
 
 /** A position in a chart's plot area, as fractions of its width and height (0 to 1 inside it). */
@@ -159,8 +161,12 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
   private colors: DrawingColors
   private readonly views: IPrimitivePaneView[]
 
-  constructor(colors: DrawingColors) {
+  /** Prices in labels (horizontal line, Fibonacci): off where the axis is not a price (overlay in %). */
+  private priceLabels: boolean
+
+  constructor(colors: DrawingColors, { priceLabels = true }: { priceLabels?: boolean } = {}) {
     this.colors = colors
+    this.priceLabels = priceLabels
     this.views = [{ zOrder: () => 'top', renderer: () => this.renderer() }]
   }
 
@@ -304,8 +310,9 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     const c = this.colors
     ctx.save()
     ctx.lineWidth = 1.5
-    ctx.strokeStyle = c.line
-    ctx.fillStyle = c.text
+    const line = d.color ?? c.line
+    ctx.strokeStyle = line
+    ctx.fillStyle = d.color ?? c.text
     ctx.font = '11px system-ui, sans-serif'
     if (isPreview && d.tool !== 'pen') ctx.setLineDash([5, 4])
 
@@ -325,18 +332,24 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
         ctx.moveTo(a.x, a.y)
         ctx.lineTo(b.x, b.y)
         ctx.stroke()
-        this.handles(ctx, [a, b])
+        this.handles(ctx, [a, b], line)
         break
       case 'hline':
         ctx.beginPath()
         ctx.moveTo(0, a.y)
         ctx.lineTo(width, a.y)
         ctx.stroke()
-        ctx.fillText(formatPrice(d.points[0].price), 4, a.y - 4)
+        if (this.priceLabels) ctx.fillText(formatPrice(d.points[0].price), 4, a.y - 4)
         break
       case 'rect':
-        ctx.fillStyle = c.fill
+        if (d.color) {
+          ctx.globalAlpha = 0.15
+          ctx.fillStyle = d.color
+        } else {
+          ctx.fillStyle = c.fill
+        }
         ctx.fillRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y))
+        ctx.globalAlpha = 1
         ctx.strokeRect(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.abs(b.x - a.x), Math.abs(b.y - a.y))
         break
       case 'fib': {
@@ -348,13 +361,15 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
           const price = end + (start - end) * level
           const y = this.series?.priceToCoordinate(price)
           if (y == null) return
-          ctx.strokeStyle = c.fib[i % c.fib.length]
-          ctx.fillStyle = c.fib[i % c.fib.length]
+          const levelColor = d.color ?? c.fib[i % c.fib.length]
+          ctx.strokeStyle = levelColor
+          ctx.fillStyle = levelColor
           ctx.beginPath()
           ctx.moveTo(left, y)
           ctx.lineTo(width, y)
           ctx.stroke()
-          ctx.fillText(`${(level * 100).toFixed(1)} % (${formatPrice(price)})`, left + 4, y - 3)
+          const label = `${(level * 100).toFixed(1)} %`
+          ctx.fillText(this.priceLabels ? `${label} (${formatPrice(price)})` : label, left + 4, y - 3)
         })
         break
       }
@@ -366,12 +381,12 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     ctx.restore()
   }
 
-  private handles(ctx: CanvasRenderingContext2D, points: XY[]) {
+  private handles(ctx: CanvasRenderingContext2D, points: XY[], color: string) {
     ctx.setLineDash([])
     for (const p of points) {
       ctx.beginPath()
       ctx.arc(p.x, p.y, 3, 0, Math.PI * 2)
-      ctx.fillStyle = this.colors.line
+      ctx.fillStyle = color
       ctx.fill()
     }
   }

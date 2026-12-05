@@ -1642,3 +1642,46 @@ button.link:hover {
   inset: 0;
   z-index: 100;
 }
+
+/* Drawing colors (ChartGrid) */
+.draw-colors {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.color-swatch {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 2px solid var(--grid);
+  border-radius: 50%;
+}
+
+.color-swatch.default {
+  background: conic-gradient(var(--series-1), var(--series-2), var(--series-3), var(--series-4), var(--series-1));
+}
+
+.color-swatch[aria-pressed='true'] {
+  border-color: var(--text);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+/* Overlay chart (OverlayChart) */
+.overlay-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+}
+
+.overlay-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.overlay-legend .chart-add-search {
+  flex-direction: row;
+  width: min(420px, 100%);
+}

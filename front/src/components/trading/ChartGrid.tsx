@@ -1,29 +1,59 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStoredState } from '../../hooks/useStoredState'
+import type { Timeframe } from '../../trading/bars'
 import { saveDrawings } from '../../trading/drawings'
-import { SearchBox } from '../SearchBox'
-import { DrawHub, SyncHub } from './sync'
 import { type ChartSettings, DEFAULT_SETTINGS } from '../../trading/settings'
+import { SearchBox } from '../SearchBox'
+import { OVERLAY_DRAWINGS_KEY, OverlayChart } from './OverlayChart'
+import { DrawHub, SyncHub } from './sync'
 import { TradingChart } from './TradingChart'
 
 export const MAX_CHARTS = 6
 
+/** Colors offered for drawings (null: the default colors, which follow the light/dark theme). */
+const DRAW_COLORS: { value: string | null; label: string }[] = [
+  { value: null, label: 'Couleurs par défaut' },
+  { value: '#3b82f6', label: 'Bleu' },
+  { value: '#ef4444', label: 'Rouge' },
+  { value: '#22c55e', label: 'Vert' },
+  { value: '#f97316', label: 'Orange' },
+  { value: '#eab308', label: 'Jaune' },
+  { value: '#a855f7', label: 'Violet' },
+  { value: '#ec4899', label: 'Rose' },
+  { value: '#9ca3af', label: 'Gris' },
+]
+
 type GridState = {
   sync: boolean
-  /** Copy each new drawing to every chart, transposed to each stock's prices. */
+  /** Copy each new drawing to every chart, at the same place on screen. */
   drawAll: boolean
+  /** Color of new drawings; null for the default colors. */
+  drawColor: string | null
+  /** All stocks on one chart, on a percentage axis, instead of one chart each. */
+  overlay: boolean
+  overlayTimeframe: Timeframe
   /** Per stock: chart type, time frame, indicators (kept when it is removed and added back). */
   settings: Record<string, ChartSettings>
 }
 
-const DEFAULT_GRID: GridState = { sync: false, drawAll: false, settings: {} }
+const DEFAULT_GRID: GridState = {
+  sync: false,
+  drawAll: false,
+  drawColor: null,
+  overlay: false,
+  overlayTimeframe: '1Y',
+  settings: {},
+}
 
 type Props = {
   symbols: string[]
   onChange: (symbols: string[]) => void
 }
 
-/** Up to 6 trading charts side by side, with an "add" tile, full screen and synchronization. */
+/**
+ * Up to 6 trading charts side by side (or all on one chart, in %), with an "add" tile, full
+ * screen, synchronization and drawing options.
+ */
 export function ChartGrid({ symbols, onChange }: Props) {
   const [state, update] = useStoredState<GridState>('th:chart-grid', DEFAULT_GRID)
   const [expanded, setExpanded] = useState<string | null>(null)
@@ -38,7 +68,6 @@ export function ChartGrid({ symbols, onChange }: Props) {
   const shown = symbols.slice(0, MAX_CHARTS)
   const visible = expanded && shown.includes(expanded) ? [expanded] : shown
   const canAdd = shown.length < MAX_CHARTS && !expanded
-
   useEffect(() => {
     const onChangeFs = () =>
       setFullscreen((fs) =>
@@ -106,12 +135,28 @@ export function ChartGrid({ symbols, onChange }: Props) {
     drawHub.clearAll()
     // Charts hidden behind an expanded one aren't mounted: clear what they saved too.
     for (const s of shown) saveDrawings(s, [])
+    saveDrawings(OVERLAY_DRAWINGS_KEY, [])
   }
 
   function add(symbol: string) {
     setAdding(false)
     if (!symbols.includes(symbol)) onChange([...symbols.slice(0, MAX_CHARTS - 1), symbol, ...symbols.slice(MAX_CHARTS - 1)])
   }
+
+
+  const remove = (symbol: string) => {
+    if (expanded === symbol) setExpanded(null)
+    onChange(symbols.filter((s) => s !== symbol))
+  }
+
+  const addSearch = (
+    <div className="chart-add-search">
+      <SearchBox placeholder="Nom ou symbole de l’action…" onSelect={(r) => add(r.symbol)} autoFocus />
+      <button type="button" className="link" onClick={() => setAdding(false)}>
+        Annuler
+      </button>
+    </div>
+  )
 
   const count = visible.length + (canAdd ? 1 : 0)
   const layout = count <= 1 ? 'one' : count === 2 ? 'two' : count <= 4 ? 'four' : 'six'
@@ -122,22 +167,45 @@ export function ChartGrid({ symbols, onChange }: Props) {
       className={`chart-grid-root${fullscreen ? ' is-fullscreen' : ''}${fullscreen === 'window' ? ' is-window-fullscreen' : ''}`}
     >
       <div className="toolbar chart-grid-toolbar">
-        <label className="sync-toggle" title="Même unité de temps et même période sur tous les graphiques, réticule commun">
-          <input type="checkbox" checked={state.sync} onChange={toggleSync} />
-          Synchroniser les graphiques
+        <label className="sync-toggle" title="Toutes les actions sur un seul graphique, axe en % depuis le début de la zone affichée">
+          <input type="checkbox" checked={state.overlay} onChange={() => update({ overlay: !state.overlay })} />
+          Courbes superposées (%)
         </label>
-        <label
-          className="sync-toggle"
-          title="Un dessin tracé sur un graphique est recopié sur les autres, au même endroit de l’écran"
-        >
-          <input type="checkbox" checked={state.drawAll} onChange={() => update({ drawAll: !state.drawAll })} />
-          Dessiner sur tous les graphiques
-        </label>
+        {!state.overlay && (
+          <>
+            <label className="sync-toggle" title="Même unité de temps et même période sur tous les graphiques, réticule commun">
+              <input type="checkbox" checked={state.sync} onChange={toggleSync} />
+              Synchroniser les graphiques
+            </label>
+            <label
+              className="sync-toggle"
+              title="Un dessin tracé sur un graphique est recopié sur les autres, au même endroit de l’écran"
+            >
+              <input type="checkbox" checked={state.drawAll} onChange={() => update({ drawAll: !state.drawAll })} />
+              Dessiner sur tous les graphiques
+            </label>
+          </>
+        )}
+        <div className="draw-colors" role="group" aria-label="Couleur des nouveaux dessins">
+          <span className="muted small">Couleur :</span>
+          {DRAW_COLORS.map((c) => (
+            <button
+              key={c.label}
+              type="button"
+              className={`color-swatch${c.value ? '' : ' default'}`}
+              style={c.value ? { background: c.value } : undefined}
+              title={c.label}
+              aria-label={c.label}
+              aria-pressed={state.drawColor === c.value}
+              onClick={() => update({ drawColor: c.value })}
+            />
+          ))}
+        </div>
         <button type="button" className="link" onClick={clearAllDrawings}>
           Effacer tous les dessins
         </button>
         <span className="muted small">
-          {shown.length}/{MAX_CHARTS} graphiques · cours en devise de cotation · molette pour zoomer, glisser pour se déplacer
+          {shown.length}/{MAX_CHARTS} actions · molette pour zoomer, glisser pour se déplacer
         </span>
         <button type="button" className="secondary" onClick={toggleFullscreen}>
           {fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
@@ -149,44 +217,60 @@ export function ChartGrid({ symbols, onChange }: Props) {
         </p>
       )}
 
-      <div className={`chart-grid chart-grid-${layout}`}>
-        {visible.map((symbol) => (
-          <TradingChart
-            key={symbol}
-            symbol={symbol}
-            settings={settingsOf(symbol)}
-            onSettings={(patch) => patchSettings(symbol, patch)}
-            onRemove={() => {
-              if (expanded === symbol) setExpanded(null)
-              onChange(symbols.filter((s) => s !== symbol))
-            }}
-            onToggleExpand={() => setExpanded(expanded === symbol ? null : symbol)}
-            expanded={expanded === symbol}
-            sync={state.sync && !expanded ? hub : null}
+      {state.overlay ? (
+        <div className="chart-grid chart-grid-one">
+          <OverlayChart
+            symbols={shown}
+            timeframe={state.overlayTimeframe}
+            onTimeframe={(overlayTimeframe) => update({ overlayTimeframe })}
+            onRemove={remove}
+            drawColor={state.drawColor}
             drawHub={drawHub}
-            drawAll={state.drawAll && !expanded}
-          />
-        ))}
-        {canAdd && (
-          <div className="chart-add-tile">
-            {adding ? (
-              <div className="chart-add-search">
-                <SearchBox placeholder="Nom ou symbole de l’action…" onSelect={(r) => add(r.symbol)} autoFocus />
-                <button type="button" className="link" onClick={() => setAdding(false)}>
-                  Annuler
+            addSlot={
+              shown.length < MAX_CHARTS &&
+              (adding ? (
+                addSearch
+              ) : (
+                <button type="button" className="link" onClick={() => setAdding(true)}>
+                  + Ajouter une action
                 </button>
-              </div>
-            ) : (
-              <button type="button" className="chart-add-button" onClick={() => setAdding(true)}>
-                <span className="chart-add-plus" aria-hidden="true">
-                  +
-                </span>
-                Ajouter une action à afficher
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+              ))
+            }
+          />
+        </div>
+      ) : (
+        <div className={`chart-grid chart-grid-${layout}`}>
+          {visible.map((symbol) => (
+            <TradingChart
+              key={symbol}
+              symbol={symbol}
+              settings={settingsOf(symbol)}
+              onSettings={(patch) => patchSettings(symbol, patch)}
+              onRemove={() => remove(symbol)}
+              onToggleExpand={() => setExpanded(expanded === symbol ? null : symbol)}
+              expanded={expanded === symbol}
+              sync={state.sync && !expanded ? hub : null}
+              drawHub={drawHub}
+              drawAll={state.drawAll && !expanded}
+              drawColor={state.drawColor}
+            />
+          ))}
+          {canAdd && (
+            <div className="chart-add-tile">
+              {adding ? (
+                addSearch
+              ) : (
+                <button type="button" className="chart-add-button" onClick={() => setAdding(true)}>
+                  <span className="chart-add-plus" aria-hidden="true">
+                    +
+                  </span>
+                  Ajouter une action à afficher
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

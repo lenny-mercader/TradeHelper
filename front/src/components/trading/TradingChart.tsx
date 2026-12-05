@@ -20,26 +20,14 @@ import { formatLocal, formatPercent, trendClass } from '../../format'
 import { useApi } from '../../hooks/useApi'
 import { usePolling } from '../../hooks/usePolling'
 import { type BarSet, isIntraday, loadBars, TIMEFRAMES } from '../../trading/bars'
-import {
-  type Drawing,
-  DrawingLayer,
-  type DrawingTool,
-  newId,
-  type Point,
-  readDrawings,
-  saveDrawings,
-  TimeAxis,
-  TOOL_LABEL,
-  TWO_POINTS,
-} from '../../trading/drawings'
+import { DrawingLayer, TimeAxis } from '../../trading/drawings'
 import { bollinger, ema, macd, rsi, type Series, sma } from '../../trading/indicators'
 import { type ChartSettings, type ChartType, type Indicators } from '../../trading/settings'
 import { Status } from '../Status'
 import type { DrawHub, SyncHub } from './sync'
+import { DrawingHint, DrawingToolbar } from './DrawingToolbar'
+import { useDrawingTools } from './useDrawingTools'
 
-// Pen: a new stroke point once the pointer moved this far (px), at most this many points.
-const PEN_STEP_PX = 4
-const PEN_MAX_POINTS = 600
 
 type Colors = {
   text: string
@@ -78,6 +66,8 @@ type Props = {
   drawHub: DrawHub
   /** "Draw on all charts": new drawings are copied to the other charts at the same place. */
   drawAll: boolean
+  /** Color of new drawings (null: the default colors). */
+  drawColor: string | null
 }
 
 /** One stock in the trading grid: candlesticks, volume, indicators and drawings. */
@@ -91,6 +81,7 @@ export function TradingChart({
   sync,
   drawHub,
   drawAll,
+  drawColor,
 }: Props) {
   const tf = settings.timeframe
   // Today's bars follow the session: refetched every 2 minutes (the server caches as long).
@@ -116,13 +107,6 @@ export function TradingChart({
     [colors],
   )
   const axisRef = useRef(new TimeAxis([]))
-
-  const [drawings, setDrawings] = useState<Drawing[]>(() => readDrawings(symbol))
-  const drawingsRef = useRef(drawings)
-  const [tool, setTool] = useState<DrawingTool | 'eraser' | null>(null)
-  const pendingRef = useRef<Point | null>(null)
-  // Saves a new drawing (and copies it with "draw on all"); set by the tools effect below.
-  const commitRef = useRef<(d: Omit<Drawing, 'id' | 'group'>) => void>(() => {})
   const [hover, setHover] = useState<{ close: number; change: number | null } | null>(null)
 
   // Chart instance: created once, removed on unmount.
@@ -151,6 +135,23 @@ export function TradingChart({
       extraRef.current = []
     }
   }, [colors])
+
+  // Drawing tools (after the chart is created: their effects need it). With "draw on all", each
+  // new drawing is copied to the other charts, and erasing it erases its copies.
+  const { drawings, setDrawings, tool, pickTool } = useDrawingTools({
+    chartRef,
+    containerRef,
+    layer,
+    storageKey: symbol,
+    color: drawColor,
+    grouped: drawAll,
+    onCreate: (d) => {
+      if (drawAll) drawHub.broadcast(symbol, d)
+    },
+    onErase: (d) => {
+      if (drawAll && d.group) drawHub.removeGroup(symbol, d.group)
+    },
+  })
 
   // Series and indicators: rebuilt when the data or the settings change, keeping the zoom.
   useEffect(() => {
@@ -271,62 +272,11 @@ export function TradingChart({
     if (set) chartRef.current?.timeScale().fitContent()
   }, [set])
 
-  // Drawings: rendered by the layer, saved per stock in this browser.
-  useEffect(() => {
-    layer.setDrawings(drawings)
-    drawingsRef.current = drawings
-    saveDrawings(symbol, drawings)
-  }, [drawings, layer, symbol])
-
-  // Drawing tools and the price shown under the pointer.
+  // Price under the pointer, and the crosshair shared with the other charts when synchronized.
   useEffect(() => {
     const chart = chartRef.current
     if (!chart) return
-    layer.setErasing(tool === 'eraser')
-    const commit = (d: Omit<Drawing, 'id' | 'group'>) => {
-      const id = newId()
-      const drawing: Drawing = { ...d, id, group: drawAll ? id : undefined }
-      setDrawings((ds) => [...ds, drawing])
-      if (drawAll) drawHub.broadcast(symbol, drawing)
-    }
-    commitRef.current = commit
-    const click = (param: MouseEventParams<Time>) => {
-      if (!tool || !param.point) return
-      if (tool === 'pen') return // drawn with the pointer, see the pen effect
-      const { x, y } = param.point
-      if (tool === 'eraser') {
-        const id = layer.hit(x, y)
-        if (!id) return
-        // With "draw on all", its copies on the other charts go too.
-        const group = drawingsRef.current.find((d) => d.id === id)?.group
-        if (drawAll && group) drawHub.removeGroup(symbol, group)
-        setDrawings((ds) => ds.filter((d) => d.id !== id))
-        return
-      }
-      const point = layer.pointAt(x, y)
-      if (!point) return
-      if (!TWO_POINTS.includes(tool)) {
-        const text = tool === 'text' ? window.prompt('Texte à afficher sur le graphique :')?.trim() : undefined
-        if (tool === 'text' && !text) return
-        commit({ tool, points: [point], text })
-        return
-      }
-      const first = pendingRef.current
-      if (!first) {
-        pendingRef.current = point
-        layer.setPreview({ id: 'preview', tool, points: [point, point] })
-        return
-      }
-      pendingRef.current = null
-      layer.setPreview(null)
-      commit({ tool, points: [first, point] })
-    }
     const move = (param: MouseEventParams<Time>) => {
-      const first = pendingRef.current
-      if (first && tool && tool !== 'eraser' && param.point) {
-        const point = layer.pointAt(param.point.x, param.point.y)
-        if (point) layer.setPreview({ id: 'preview', tool, points: [first, point] })
-      }
       const bars = set?.bars
       if (!bars?.length) return
       if (param.time === undefined) {
@@ -338,88 +288,9 @@ export function TradingChart({
       }
       if (param.sourceEvent) sync?.crosshair(symbol, param.time === undefined ? null : (param.time as number))
     }
-    chart.subscribeClick(click)
     chart.subscribeCrosshairMove(move)
-    return () => {
-      chart.unsubscribeClick(click)
-      chart.unsubscribeCrosshairMove(move)
-    }
-  }, [tool, layer, set, sync, drawHub, drawAll, symbol])
-
-  // Pen: freehand strokes while the button is held. Dragging no longer pans the chart meanwhile.
-  useEffect(() => {
-    const el = containerRef.current
-    const chart = chartRef.current
-    if (tool !== 'pen' || !el || !chart) return
-    chart.applyOptions({ handleScroll: { pressedMouseMove: false }, handleScale: { axisPressedMouseMove: false } })
-    let stroke: Point[] | null = null
-    let last: { x: number; y: number } | null = null
-    const at = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect()
-      return { x: e.clientX - r.left, y: e.clientY - r.top }
-    }
-    const down = (e: PointerEvent) => {
-      const size = layer.paneSize()
-      const p = at(e)
-      if (e.button !== 0 || !size || p.x > size.width || p.y > size.height) return
-      const point = layer.pointAt(p.x, p.y)
-      if (!point) return
-      stroke = [point]
-      last = p
-      try {
-        el.setPointerCapture(e.pointerId) // keep the stroke going if the pointer leaves the chart
-      } catch {
-        // not capturable (synthetic or already released pointer): strokes still work inside
-      }
-      layer.setPreview({ id: 'preview', tool: 'pen', points: stroke })
-    }
-    const move = (e: PointerEvent) => {
-      if (!stroke || !last) return
-      const p = at(e)
-      // One point every few pixels: smooth enough, light to save and to redraw.
-      if (Math.hypot(p.x - last.x, p.y - last.y) < PEN_STEP_PX || stroke.length >= PEN_MAX_POINTS) return
-      const point = layer.pointAt(p.x, p.y)
-      if (!point) return
-      stroke = [...stroke, point]
-      last = p
-      layer.setPreview({ id: 'preview', tool: 'pen', points: stroke })
-    }
-    const up = () => {
-      const done = stroke
-      stroke = null
-      last = null
-      layer.setPreview(null)
-      if (done && done.length >= 2) commitRef.current({ tool: 'pen', points: done })
-    }
-    // Capture phase: the chart's own handlers must not swallow these events first.
-    el.addEventListener('pointerdown', down, true)
-    el.addEventListener('pointermove', move, true)
-    el.addEventListener('pointerup', up, true)
-    el.addEventListener('pointercancel', up, true)
-    return () => {
-      el.removeEventListener('pointerdown', down, true)
-      el.removeEventListener('pointermove', move, true)
-      el.removeEventListener('pointerup', up, true)
-      el.removeEventListener('pointercancel', up, true)
-      layer.setPreview(null)
-      chart.applyOptions({ handleScroll: { pressedMouseMove: true }, handleScale: { axisPressedMouseMove: true } })
-    }
-  }, [tool, layer])
-
-  // Esc cancels the drawing in progress, then the tool.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      if (pendingRef.current) {
-        pendingRef.current = null
-        layer.setPreview(null)
-      } else {
-        setTool(null)
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [layer])
+    return () => chart.unsubscribeCrosshairMove(move)
+  }, [set, sync, symbol])
 
   // The grid's drawings hub: copies from the other charts ("draw on all"), erase everything.
   useEffect(() => {
@@ -431,7 +302,7 @@ export function TradingChart({
       removeGroup: (group) => setDrawings((ds) => ds.filter((d) => d.group !== group)),
       clear: () => setDrawings([]),
     })
-  }, [drawHub, layer, set, symbol])
+  }, [drawHub, layer, set, symbol, setDrawings])
 
   // Synchronized grid: share the visible period and the crosshair with the other charts.
   useEffect(() => {
@@ -453,12 +324,6 @@ export function TradingChart({
       unregister()
     }
   }, [sync, set, symbol])
-
-  function pickTool(next: DrawingTool | 'eraser') {
-    pendingRef.current = null
-    layer.setPreview(null)
-    setTool(tool === next ? null : next)
-  }
 
   const bars = set?.bars ?? []
   const last = bars[bars.length - 1]
@@ -519,37 +384,15 @@ export function TradingChart({
           <option value="line">Ligne</option>
         </select>
         <IndicatorMenu value={settings.indicators} onChange={(indicators) => onSettings({ indicators })} />
-        <div className="segmented draw-tools" role="group" aria-label="Outils de dessin">
-          {(['pen', 'trend', 'hline', 'rect', 'fib', 'text'] as DrawingTool[]).map((t) => (
-            <button key={t} type="button" title={TOOL_LABEL[t]} aria-pressed={tool === t} onClick={() => pickTool(t)}>
-              {TOOL_ICON[t]}
-            </button>
-          ))}
-          <button type="button" title="Gomme : cliquer sur un dessin pour l’effacer" aria-pressed={tool === 'eraser'} onClick={() => pickTool('eraser')}>
-            ⌫
-          </button>
-          <button
-            type="button"
-            title="Effacer tous les dessins de cette action"
-            disabled={drawings.length === 0}
-            onClick={() => window.confirm(`Effacer les ${drawings.length} dessin(s) de ${symbol} ?`) && setDrawings([])}
-          >
-            🗑
-          </button>
-        </div>
+        <DrawingToolbar
+          tool={tool}
+          onPick={pickTool}
+          count={drawings.length}
+          onClear={() => setDrawings([])}
+          clearLabel={`Effacer les dessins de ${symbol}`}
+        />
       </div>
-      {tool && (
-        <p className="muted small trading-hint">
-          {tool === 'eraser'
-            ? 'Clique sur un dessin pour l’effacer.'
-            : tool === 'pen'
-              ? `${TOOL_LABEL[tool]} : maintiens le clic et dessine (le graphique ne se déplace plus à la souris tant que le crayon est actif).`
-              : TWO_POINTS.includes(tool)
-              ? `${TOOL_LABEL[tool]} : clique sur le point de départ, puis sur le point d’arrivée.`
-              : `${TOOL_LABEL[tool]} : clique à l’endroit voulu.`}{' '}
-          Échap pour annuler.
-        </p>
-      )}
+      <DrawingHint tool={tool} />
 
       <div className="trading-chart-body">
         <div ref={containerRef} className="trading-chart-canvas" />
@@ -561,15 +404,6 @@ export function TradingChart({
       </div>
     </article>
   )
-}
-
-const TOOL_ICON: Record<DrawingTool, string> = {
-  trend: '╱',
-  hline: '―',
-  rect: '▭',
-  fib: 'Fib',
-  text: 'T',
-  pen: '✎',
 }
 
 function NumberField({
