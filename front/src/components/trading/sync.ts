@@ -1,6 +1,6 @@
 import type { IChartApi, ISeriesApi, SeriesType, UTCTimestamp } from 'lightweight-charts'
 import type { Bar } from '../../trading/bars'
-import type { TimeAxis } from '../../trading/drawings'
+import { type Drawing, newId, type TimeAxis, transposeDrawing } from '../../trading/drawings'
 
 type Member = {
   chart: IChartApi
@@ -52,5 +52,41 @@ export class SyncHub {
       const bar = bars[m.axis().barIndexAt(time)]
       m.chart.setCrosshairPosition(bar.close, bar.time as UTCTimestamp, series)
     }
+  }
+}
+
+type Canvas = {
+  /** Close of this chart's bar at (or just before) a time; null without data. */
+  priceAt: (time: number) => number | null
+  add: (drawing: Drawing) => void
+  removeGroup: (group: string) => void
+}
+
+/**
+ * "Draw on all charts": a drawing made on one chart is copied to every other chart of the grid,
+ * transposed to each stock's prices (see transposeDrawing), and erased with its copies.
+ */
+export class DrawHub {
+  private canvases = new Map<string, Canvas>()
+
+  register(id: string, canvas: Canvas): () => void {
+    this.canvases.set(id, canvas)
+    return () => {
+      if (this.canvases.get(id) === canvas) this.canvases.delete(id)
+    }
+  }
+
+  broadcast(from: string, drawing: Drawing) {
+    const source = this.canvases.get(from)
+    if (!source) return
+    for (const [id, target] of this.canvases) {
+      if (id === from) continue
+      const copy = transposeDrawing(drawing, source.priceAt, target.priceAt, newId())
+      if (copy) target.add(copy)
+    }
+  }
+
+  removeGroup(from: string, group: string) {
+    for (const [id, canvas] of this.canvases) if (id !== from) canvas.removeGroup(group)
   }
 }

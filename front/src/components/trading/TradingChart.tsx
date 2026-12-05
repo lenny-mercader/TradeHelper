@@ -33,7 +33,7 @@ import {
 import { bollinger, ema, macd, rsi, type Series, sma } from '../../trading/indicators'
 import { type ChartSettings, type ChartType, type Indicators } from '../../trading/settings'
 import { Status } from '../Status'
-import type { SyncHub } from './sync'
+import type { DrawHub, SyncHub } from './sync'
 
 type Colors = {
   text: string
@@ -86,6 +86,8 @@ type Props = {
   onToggleExpand: () => void
   expanded: boolean
   sync: SyncHub | null
+  /** Set when "draw on all charts" is on: new drawings are copied to the other charts. */
+  draw: DrawHub | null
 }
 
 /** One stock in the trading grid: candlesticks, volume, indicators and drawings. */
@@ -97,6 +99,7 @@ export function TradingChart({
   onToggleExpand,
   expanded,
   sync,
+  draw,
 }: Props) {
   const tf = settings.timeframe
   // Today's bars follow the session: refetched every 2 minutes (the server caches as long).
@@ -124,6 +127,7 @@ export function TradingChart({
   const axisRef = useRef(new TimeAxis([]))
 
   const [drawings, setDrawings] = useState<Drawing[]>(() => readDrawings(symbol))
+  const drawingsRef = useRef(drawings)
   const [tool, setTool] = useState<DrawingTool | 'eraser' | null>(null)
   const pendingRef = useRef<Point | null>(null)
   const [hover, setHover] = useState<{ close: number; change: number | null } | null>(null)
@@ -277,6 +281,7 @@ export function TradingChart({
   // Drawings: rendered by the layer, saved per stock in this browser.
   useEffect(() => {
     layer.setDrawings(drawings)
+    drawingsRef.current = drawings
     saveDrawings(symbol, drawings)
   }, [drawings, layer, symbol])
 
@@ -285,12 +290,22 @@ export function TradingChart({
     const chart = chartRef.current
     if (!chart) return
     layer.setErasing(tool === 'eraser')
+    const commit = (d: Omit<Drawing, 'id' | 'group'>) => {
+      const id = newId()
+      const drawing: Drawing = { ...d, id, group: draw ? id : undefined }
+      setDrawings((ds) => [...ds, drawing])
+      draw?.broadcast(symbol, drawing)
+    }
     const click = (param: MouseEventParams<Time>) => {
       if (!tool || !param.point) return
       const { x, y } = param.point
       if (tool === 'eraser') {
         const id = layer.hit(x, y)
-        if (id) setDrawings((ds) => ds.filter((d) => d.id !== id))
+        if (!id) return
+        // With "draw on all", its copies on the other charts go too.
+        const group = drawingsRef.current.find((d) => d.id === id)?.group
+        if (draw && group) draw.removeGroup(symbol, group)
+        setDrawings((ds) => ds.filter((d) => d.id !== id))
         return
       }
       const point = layer.pointAt(x, y)
@@ -298,7 +313,7 @@ export function TradingChart({
       if (!TWO_POINTS.includes(tool)) {
         const text = tool === 'text' ? window.prompt('Texte à afficher sur le graphique :')?.trim() : undefined
         if (tool === 'text' && !text) return
-        setDrawings((ds) => [...ds, { id: newId(), tool, points: [point], text }])
+        commit({ tool, points: [point], text })
         return
       }
       const first = pendingRef.current
@@ -309,7 +324,7 @@ export function TradingChart({
       }
       pendingRef.current = null
       layer.setPreview(null)
-      setDrawings((ds) => [...ds, { id: newId(), tool, points: [first, point] }])
+      commit({ tool, points: [first, point] })
     }
     const move = (param: MouseEventParams<Time>) => {
       const first = pendingRef.current
@@ -334,7 +349,7 @@ export function TradingChart({
       chart.unsubscribeClick(click)
       chart.unsubscribeCrosshairMove(move)
     }
-  }, [tool, layer, set, sync, symbol])
+  }, [tool, layer, set, sync, draw, symbol])
 
   // Esc cancels the drawing in progress, then the tool.
   useEffect(() => {
@@ -350,6 +365,17 @@ export function TradingChart({
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [layer])
+
+  // "Draw on all charts": receive the drawings made on the other charts, transposed.
+  useEffect(() => {
+    if (!draw || !set?.bars.length) return
+    const bars = set.bars
+    return draw.register(symbol, {
+      priceAt: (time) => bars[axisRef.current.barIndexAt(time)]?.close ?? null,
+      add: (d) => setDrawings((ds) => [...ds, d]),
+      removeGroup: (group) => setDrawings((ds) => ds.filter((d) => d.group !== group)),
+    })
+  }, [draw, set, symbol])
 
   // Synchronized grid: share the visible period and the crosshair with the other charts.
   useEffect(() => {

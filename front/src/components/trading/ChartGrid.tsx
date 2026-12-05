@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStoredState } from '../../hooks/useStoredState'
 import { SearchBox } from '../SearchBox'
-import { SyncHub } from './sync'
+import { DrawHub, SyncHub } from './sync'
 import { type ChartSettings, DEFAULT_SETTINGS } from '../../trading/settings'
 import { TradingChart } from './TradingChart'
 
@@ -9,11 +9,13 @@ export const MAX_CHARTS = 6
 
 type GridState = {
   sync: boolean
+  /** Copy each new drawing to every chart, transposed to each stock's prices. */
+  drawAll: boolean
   /** Per stock: chart type, time frame, indicators (kept when it is removed and added back). */
   settings: Record<string, ChartSettings>
 }
 
-const DEFAULT_GRID: GridState = { sync: false, settings: {} }
+const DEFAULT_GRID: GridState = { sync: false, drawAll: false, settings: {} }
 
 type Props = {
   symbols: string[]
@@ -30,6 +32,7 @@ export function ChartGrid({ symbols, onChange }: Props) {
   const [fullscreen, setFullscreen] = useState<'native' | 'window' | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const hub = useMemo(() => new SyncHub(), [])
+  const drawHub = useMemo(() => new DrawHub(), [])
 
   const shown = symbols.slice(0, MAX_CHARTS)
   const visible = expanded && shown.includes(expanded) ? [expanded] : shown
@@ -115,6 +118,13 @@ export function ChartGrid({ symbols, onChange }: Props) {
           <input type="checkbox" checked={state.sync} onChange={toggleSync} />
           Synchroniser les graphiques
         </label>
+        <label
+          className="sync-toggle"
+          title="Un dessin tracé sur un graphique est recopié sur les autres, à la même date et au même écart en % du cours de chaque action"
+        >
+          <input type="checkbox" checked={state.drawAll} onChange={() => update({ drawAll: !state.drawAll })} />
+          Dessiner sur tous les graphiques
+        </label>
         <span className="muted small">
           {shown.length}/{MAX_CHARTS} graphiques · cours en devise de cotation · molette pour zoomer, glisser pour se déplacer
         </span>
@@ -142,6 +152,7 @@ export function ChartGrid({ symbols, onChange }: Props) {
             onToggleExpand={() => setExpanded(expanded === symbol ? null : symbol)}
             expanded={expanded === symbol}
             sync={state.sync && !expanded ? hub : null}
+            draw={state.drawAll && !expanded ? drawHub : null}
           />
         ))}
         {canAdd && (

@@ -29,7 +29,35 @@ export const TWO_POINTS: DrawingTool[] = ['trend', 'rect', 'fib']
 /** A point on the chart: a time (seconds, as in bars.ts) and a price in the stock's currency. */
 export type Point = { time: number; price: number }
 
-export type Drawing = { id: string; tool: DrawingTool; points: Point[]; text?: string }
+export type Drawing = {
+  id: string
+  tool: DrawingTool
+  points: Point[]
+  text?: string
+  /** Shared by a drawing and its copies on the other charts ("draw on all"), to erase them together. */
+  group?: string
+}
+
+/**
+ * A drawing carried over to another stock: same dates, and each price at the same distance in
+ * percent from that stock's close on that date (prices of different stocks aren't comparable).
+ * Null when either stock has no price to compare at one of the points.
+ */
+export function transposeDrawing(
+  drawing: Drawing,
+  sourcePriceAt: (time: number) => number | null,
+  targetPriceAt: (time: number) => number | null,
+  id: string,
+): Drawing | null {
+  const points: Point[] = []
+  for (const p of drawing.points) {
+    const from = sourcePriceAt(p.time)
+    const to = targetPriceAt(p.time)
+    if (!from || !to) return null
+    points.push({ time: p.time, price: (p.price / from) * to })
+  }
+  return { ...drawing, id, points }
+}
 
 export const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1]
 
