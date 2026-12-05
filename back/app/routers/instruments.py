@@ -38,6 +38,9 @@ def get_history(symbol: str, session: SessionDep, settings: SettingsDep) -> list
             close=converter.to_eur(float(r.close), r.date),
             close_local=float(r.close),
             volume=r.volume,
+            open_local=float(r.open),
+            high_local=float(r.high),
+            low_local=float(r.low),
         )
         for r in rows
     ]
@@ -81,10 +84,11 @@ def get_live(symbol: str, session: SessionDep) -> LiveQuote | None:
 def get_chart(
     symbol: str,
     session: SessionDep,
-    range_: Annotated[Literal["1D", "5D", "MAX"], Query(alias="range")] = "1D",
+    range_: Annotated[Literal["1D", "5D", "1M", "MAX"], Query(alias="range")] = "1D",
 ) -> Chart:
-    """Chart ranges beyond the stored daily history: intraday (1D, 5D) and weekly since the
-    listing (MAX). Cached a few minutes (1D) to hours (MAX). 1M to 5Y: use /history."""
+    """Bars beyond the stored daily history: intraday (1D: 5 min, 5D: 15 min, 1M: 1 hour) and
+    weekly since the listing (MAX), with OHLC in the stock's currency. Cached minutes (1D) to
+    hours (MAX). Daily bars: use /history."""
     with provider_errors():
         instrument = session.get(Instrument, normalize_symbol(symbol))
         if instrument is None:

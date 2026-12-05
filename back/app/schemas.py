@@ -27,6 +27,10 @@ class HistoryPoint(BaseModel):
     close: float | None
     close_local: float
     volume: int
+    # The day's bar in the stock's currency (candlestick charts are drawn in it).
+    open_local: float
+    high_local: float
+    low_local: float
 
 
 class SearchResult(BaseModel):
@@ -283,6 +287,9 @@ class ChartPoint(BaseModel):
     close: float | None  # EUR; null on the MAX range (see Chart.in_eur)
     close_local: float
     volume: int
+    open_local: float
+    high_local: float
+    low_local: float
 
 
 class Chart(BaseModel):

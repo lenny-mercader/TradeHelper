@@ -1,9 +1,12 @@
-"""Stock page chart ranges that the stored daily history can't serve (Yahoo, cached in memory).
+"""Chart ranges that the stored daily history can't serve (Yahoo, cached in memory).
 
-- 1D / 5D: intraday bars (5 / 15 minutes), in EUR like the rest of the site.
-- MAX: weekly bars since the listing, in the stock's own currency: the euro only exists since
-  1999 and the stored exchange rates go back 5 years, so older closes have no honest EUR value.
-Ranges from 1 month to 5 years come from the stored daily history (GET .../history).
+- 1D / 5D / 1M: intraday bars (5 minutes / 15 minutes / 1 hour), closes also in EUR like the
+  rest of the site.
+- MAX: weekly bars since the listing, in the stock's own currency only: the euro only exists
+  since 1999 and the stored exchange rates go back 5 years, so older closes have no honest EUR
+  value.
+Every bar also carries its open/high/low in the stock's currency, for candlestick charts.
+Daily ranges (1 month to 5 years) come from the stored history (GET .../history).
 """
 
 import datetime as dt
@@ -29,6 +32,7 @@ class RangeSpec:
 RANGES = {
     "1D": RangeSpec("1d", "5m", dt.timedelta(minutes=2), in_eur=True),
     "5D": RangeSpec("5d", "15m", dt.timedelta(minutes=10), in_eur=True),
+    "1M": RangeSpec("1mo", "60m", dt.timedelta(minutes=30), in_eur=True),
     "MAX": RangeSpec("max", "1wk", dt.timedelta(hours=12), in_eur=False),
 }
 
@@ -39,6 +43,9 @@ class ChartPoint:
     close: float | None  # EUR (None for MAX, or without an exchange rate)
     close_local: float
     volume: int
+    open_local: float
+    high_local: float
+    low_local: float
 
 
 @dataclass
@@ -69,6 +76,11 @@ def _series(symbol: str, range_: str) -> yahoo.Series:
     return series
 
 
+def _price(value: object) -> float:
+    # Yahoo sends float32-like noise (350.3215026855469): 4 decimals are plenty.
+    return round(float(value), 4)  # type: ignore[arg-type]
+
+
 def chart(session: Session, instrument: Instrument, range_: str) -> Chart:
     spec = RANGES[range_]
     series = _series(instrument.symbol, range_)
@@ -81,16 +93,18 @@ def chart(session: Session, instrument: Instrument, range_: str) -> Chart:
 
     points = [
         ChartPoint(
-            time=t,
-            close=eur(float(close), t.astimezone(tz).date()),
-            # Yahoo sends float32-like noise (350.3215026855469): 4 decimals are plenty.
-            close_local=round(float(close), 4),
-            volume=volume,
+            time=bar.time,
+            close=eur(float(bar.close), bar.time.astimezone(tz).date()),
+            close_local=_price(bar.close),
+            volume=bar.volume,
+            open_local=_price(bar.open),
+            high_local=_price(bar.high),
+            low_local=_price(bar.low),
         )
-        for t, close, volume in series.points
+        for bar in series.points
     ]
     prev_local = float(series.previous_close) if series.previous_close is not None else None
-    first_day = series.points[0][0].astimezone(tz).date()
+    first_day = series.points[0].time.astimezone(tz).date()
     prev = (
         eur(prev_local, first_day - dt.timedelta(days=1)) if prev_local is not None else None
     )

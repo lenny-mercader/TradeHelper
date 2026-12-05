@@ -190,10 +190,20 @@ def fetch_intraday(symbol: str) -> Intraday:
 
 
 @dataclass
+class SeriesBar:
+    time: dt.datetime  # UTC, start of the bar
+    open: Decimal
+    high: Decimal
+    low: Decimal
+    close: Decimal
+    volume: int
+
+
+@dataclass
 class Series:
     """Bars of one chart range (intraday or weekly), closes in the major currency unit."""
 
-    points: list[tuple[dt.datetime, Decimal, int]]  # (UTC time, close, volume)
+    points: list["SeriesBar"]
     currency: str | None
     exchange_tz: str | None
     previous_close: Decimal | None  # close before the range (the previous session for "1d")
@@ -211,16 +221,21 @@ def fetch_series(symbol: str, period: str, interval: str) -> Series:
     )
     meta = ticker.history_metadata or {}
     currency, divisor = normalize_currency(meta.get("currency"))
-    points: list[tuple[dt.datetime, Decimal, int]] = []
+    points: list[SeriesBar] = []
     for ts, row in df.iterrows():
-        close, volume = row.get("Close"), row.get("Volume")
-        if close is None or math.isnan(close):
+        values = [row.get(c) for c in ("Open", "High", "Low", "Close")]
+        if any(v is None or math.isnan(v) for v in values):
             continue
+        o, h, low, c = (to_decimal(v) / divisor for v in values)
+        volume = row.get("Volume")
         points.append(
-            (
-                ts.to_pydatetime().astimezone(dt.UTC),
-                to_decimal(close) / divisor,
-                0 if volume is None or math.isnan(volume) else int(volume),
+            SeriesBar(
+                time=ts.to_pydatetime().astimezone(dt.UTC),
+                open=o,
+                high=h,
+                low=low,
+                close=c,
+                volume=0 if volume is None or math.isnan(volume) else int(volume),
             )
         )
     if not points:
