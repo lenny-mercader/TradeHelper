@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStoredState } from '../../hooks/useStoredState'
+import { saveDrawings } from '../../trading/drawings'
 import { SearchBox } from '../SearchBox'
 import { DrawHub, SyncHub } from './sync'
 import { type ChartSettings, DEFAULT_SETTINGS } from '../../trading/settings'
@@ -100,6 +101,13 @@ export function ChartGrid({ symbols, onChange }: Props) {
     }
   }
 
+  function clearAllDrawings() {
+    if (!window.confirm('Effacer tous les dessins de tous les graphiques de la grille ? C’est définitif.')) return
+    drawHub.clearAll()
+    // Charts hidden behind an expanded one aren't mounted: clear what they saved too.
+    for (const s of shown) saveDrawings(s, [])
+  }
+
   function add(symbol: string) {
     setAdding(false)
     if (!symbols.includes(symbol)) onChange([...symbols.slice(0, MAX_CHARTS - 1), symbol, ...symbols.slice(MAX_CHARTS - 1)])
@@ -120,11 +128,14 @@ export function ChartGrid({ symbols, onChange }: Props) {
         </label>
         <label
           className="sync-toggle"
-          title="Un dessin tracé sur un graphique est recopié sur les autres, à la même date et au même écart en % du cours de chaque action"
+          title="Un dessin tracé sur un graphique est recopié sur les autres, au même endroit de l’écran"
         >
           <input type="checkbox" checked={state.drawAll} onChange={() => update({ drawAll: !state.drawAll })} />
           Dessiner sur tous les graphiques
         </label>
+        <button type="button" className="link" onClick={clearAllDrawings}>
+          Effacer tous les dessins
+        </button>
         <span className="muted small">
           {shown.length}/{MAX_CHARTS} graphiques · cours en devise de cotation · molette pour zoomer, glisser pour se déplacer
         </span>
@@ -152,7 +163,8 @@ export function ChartGrid({ symbols, onChange }: Props) {
             onToggleExpand={() => setExpanded(expanded === symbol ? null : symbol)}
             expanded={expanded === symbol}
             sync={state.sync && !expanded ? hub : null}
-            draw={state.drawAll && !expanded ? drawHub : null}
+            drawHub={drawHub}
+            drawAll={state.drawAll && !expanded}
           />
         ))}
         {canAdd && (

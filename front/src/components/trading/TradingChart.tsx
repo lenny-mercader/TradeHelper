@@ -26,6 +26,8 @@ import {
   type DrawingTool,
   newId,
   type Point,
+  readDrawings,
+  saveDrawings,
   TimeAxis,
   TOOL_LABEL,
   TWO_POINTS,
@@ -57,24 +59,6 @@ function readColors(): Colors {
   }
 }
 
-const DRAWINGS_KEY = (symbol: string) => `th:drawings:${symbol}`
-
-function readDrawings(symbol: string): Drawing[] {
-  try {
-    return JSON.parse(localStorage.getItem(DRAWINGS_KEY(symbol)) ?? '[]') as Drawing[]
-  } catch {
-    return []
-  }
-}
-
-function saveDrawings(symbol: string, drawings: Drawing[]) {
-  try {
-    localStorage.setItem(DRAWINGS_KEY(symbol), JSON.stringify(drawings))
-  } catch {
-    // storage unavailable: drawings live until the page is closed
-  }
-}
-
 const line = (bars: BarSet['bars'], values: Series) =>
   bars.flatMap((b, i) => (values[i] === null ? [] : [{ time: b.time as UTCTimestamp, value: values[i] as number }]))
 
@@ -86,8 +70,10 @@ type Props = {
   onToggleExpand: () => void
   expanded: boolean
   sync: SyncHub | null
-  /** Set when "draw on all charts" is on: new drawings are copied to the other charts. */
-  draw: DrawHub | null
+  /** The grid's drawings hub (copies, erasing everything). */
+  drawHub: DrawHub
+  /** "Draw on all charts": new drawings are copied to the other charts at the same place. */
+  drawAll: boolean
 }
 
 /** One stock in the trading grid: candlesticks, volume, indicators and drawings. */
@@ -99,7 +85,8 @@ export function TradingChart({
   onToggleExpand,
   expanded,
   sync,
-  draw,
+  drawHub,
+  drawAll,
 }: Props) {
   const tf = settings.timeframe
   // Today's bars follow the session: refetched every 2 minutes (the server caches as long).
@@ -292,9 +279,9 @@ export function TradingChart({
     layer.setErasing(tool === 'eraser')
     const commit = (d: Omit<Drawing, 'id' | 'group'>) => {
       const id = newId()
-      const drawing: Drawing = { ...d, id, group: draw ? id : undefined }
+      const drawing: Drawing = { ...d, id, group: drawAll ? id : undefined }
       setDrawings((ds) => [...ds, drawing])
-      draw?.broadcast(symbol, drawing)
+      if (drawAll) drawHub.broadcast(symbol, drawing)
     }
     const click = (param: MouseEventParams<Time>) => {
       if (!tool || !param.point) return
@@ -304,7 +291,7 @@ export function TradingChart({
         if (!id) return
         // With "draw on all", its copies on the other charts go too.
         const group = drawingsRef.current.find((d) => d.id === id)?.group
-        if (draw && group) draw.removeGroup(symbol, group)
+        if (drawAll && group) drawHub.removeGroup(symbol, group)
         setDrawings((ds) => ds.filter((d) => d.id !== id))
         return
       }
@@ -349,7 +336,7 @@ export function TradingChart({
       chart.unsubscribeClick(click)
       chart.unsubscribeCrosshairMove(move)
     }
-  }, [tool, layer, set, sync, draw, symbol])
+  }, [tool, layer, set, sync, drawHub, drawAll, symbol])
 
   // Esc cancels the drawing in progress, then the tool.
   useEffect(() => {
@@ -366,16 +353,17 @@ export function TradingChart({
     return () => window.removeEventListener('keydown', onKey)
   }, [layer])
 
-  // "Draw on all charts": receive the drawings made on the other charts, transposed.
+  // The grid's drawings hub: copies from the other charts ("draw on all"), erase everything.
   useEffect(() => {
-    if (!draw || !set?.bars.length) return
-    const bars = set.bars
-    return draw.register(symbol, {
-      priceAt: (time) => bars[axisRef.current.barIndexAt(time)]?.close ?? null,
+    if (!set?.bars.length) return
+    return drawHub.register(symbol, {
+      toFraction: (p) => layer.toFraction(p),
+      fromFraction: (f) => layer.fromFraction(f),
       add: (d) => setDrawings((ds) => [...ds, d]),
       removeGroup: (group) => setDrawings((ds) => ds.filter((d) => d.group !== group)),
+      clear: () => setDrawings([]),
     })
-  }, [draw, set, symbol])
+  }, [drawHub, layer, set, symbol])
 
   // Synchronized grid: share the visible period and the crosshair with the other charts.
   useEffect(() => {

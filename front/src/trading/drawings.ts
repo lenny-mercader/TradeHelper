@@ -38,25 +38,49 @@ export type Drawing = {
   group?: string
 }
 
+/** A position in a chart's plot area, as fractions of its width and height (0 to 1 inside it). */
+export type Fraction = { fx: number; fy: number }
+
 /**
- * A drawing carried over to another stock: same dates, and each price at the same distance in
- * percent from that stock's close on that date (prices of different stocks aren't comparable).
- * Null when either stock has no price to compare at one of the points.
+ * A drawing carried over to another chart at the same place on screen: each point goes where it
+ * sits in the source plot area (e.g. 20 % from the left, 30 % from the top), whatever the price
+ * and time scales of the target. The copy is then anchored to the target's own dates and prices.
+ * Null when a point can't be placed (a chart without data or size).
  */
 export function transposeDrawing(
   drawing: Drawing,
-  sourcePriceAt: (time: number) => number | null,
-  targetPriceAt: (time: number) => number | null,
+  toFraction: (point: Point) => Fraction | null,
+  fromFraction: (fraction: Fraction) => Point | null,
   id: string,
 ): Drawing | null {
   const points: Point[] = []
   for (const p of drawing.points) {
-    const from = sourcePriceAt(p.time)
-    const to = targetPriceAt(p.time)
-    if (!from || !to) return null
-    points.push({ time: p.time, price: (p.price / from) * to })
+    const fraction = toFraction(p)
+    const point = fraction && fromFraction(fraction)
+    if (!point) return null
+    points.push(point)
   }
   return { ...drawing, id, points }
+}
+
+/** Drawings are saved per stock in this browser. */
+export const drawingsKey = (symbol: string) => `th:drawings:${symbol}`
+
+export function readDrawings(symbol: string): Drawing[] {
+  try {
+    return JSON.parse(localStorage.getItem(drawingsKey(symbol)) ?? '[]') as Drawing[]
+  } catch {
+    return []
+  }
+}
+
+export function saveDrawings(symbol: string, drawings: Drawing[]) {
+  try {
+    if (drawings.length) localStorage.setItem(drawingsKey(symbol), JSON.stringify(drawings))
+    else localStorage.removeItem(drawingsKey(symbol))
+  } catch {
+    // storage unavailable: drawings live until the page is closed
+  }
 }
 
 export const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1]
@@ -181,6 +205,21 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     const price = this.series.coordinateToPrice(y)
     if (logical === null || price === null) return null
     return { time: this.axis.toTime(logical), price }
+  }
+
+  /** Where a point sits in the main plot area, as fractions of its size. */
+  toFraction(p: Point): Fraction | null {
+    const xy = this.xy(p)
+    const size = this.chart?.paneSize(0)
+    if (!xy || !size?.width || !size.height) return null
+    return { fx: xy.x / size.width, fy: xy.y / size.height }
+  }
+
+  /** The point at that place of the main plot area. */
+  fromFraction({ fx, fy }: Fraction): Point | null {
+    const size = this.chart?.paneSize(0)
+    if (!size?.width || !size.height) return null
+    return this.pointAt(fx * size.width, fy * size.height)
   }
 
   private xy(p: Point): XY | null {

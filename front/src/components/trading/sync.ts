@@ -1,6 +1,13 @@
 import type { IChartApi, ISeriesApi, SeriesType, UTCTimestamp } from 'lightweight-charts'
 import type { Bar } from '../../trading/bars'
-import { type Drawing, newId, type TimeAxis, transposeDrawing } from '../../trading/drawings'
+import {
+  type Drawing,
+  type Fraction,
+  newId,
+  type Point,
+  type TimeAxis,
+  transposeDrawing,
+} from '../../trading/drawings'
 
 type Member = {
   chart: IChartApi
@@ -56,15 +63,18 @@ export class SyncHub {
 }
 
 type Canvas = {
-  /** Close of this chart's bar at (or just before) a time; null without data. */
-  priceAt: (time: number) => number | null
+  /** Where a point sits in this chart's plot area, and the point at a place of it. */
+  toFraction: (point: Point) => Fraction | null
+  fromFraction: (fraction: Fraction) => Point | null
   add: (drawing: Drawing) => void
   removeGroup: (group: string) => void
+  clear: () => void
 }
 
 /**
- * "Draw on all charts": a drawing made on one chart is copied to every other chart of the grid,
- * transposed to each stock's prices (see transposeDrawing), and erased with its copies.
+ * Drawings across the grid: "draw on all charts" copies a new drawing to every other chart at
+ * the same place on screen (see transposeDrawing), erases it with its copies, and the grid can
+ * clear every chart at once.
  */
 export class DrawHub {
   private canvases = new Map<string, Canvas>()
@@ -81,12 +91,16 @@ export class DrawHub {
     if (!source) return
     for (const [id, target] of this.canvases) {
       if (id === from) continue
-      const copy = transposeDrawing(drawing, source.priceAt, target.priceAt, newId())
+      const copy = transposeDrawing(drawing, source.toFraction, target.fromFraction, newId())
       if (copy) target.add(copy)
     }
   }
 
   removeGroup(from: string, group: string) {
     for (const [id, canvas] of this.canvases) if (id !== from) canvas.removeGroup(group)
+  }
+
+  clearAll() {
+    for (const canvas of this.canvases.values()) canvas.clear()
   }
 }
