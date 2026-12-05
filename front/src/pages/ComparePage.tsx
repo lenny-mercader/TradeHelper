@@ -1,9 +1,13 @@
+import { lazy, Suspense } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, type CompareRow } from '../api'
 import { SearchBox } from '../components/SearchBox'
 import { Status } from '../components/Status'
 import { formatEur, formatPercent, formatRatio, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
+
+// The trading grid (and its chart library) is only downloaded when the Graphiques tab opens.
+const ChartGrid = lazy(() => import('../components/trading/ChartGrid').then((m) => ({ default: m.ChartGrid })))
 
 const MAX = 10
 
@@ -44,14 +48,55 @@ export function ComparePage() {
     .filter(Boolean)
     .slice(0, MAX)
   const key = symbols.join(',')
-  const data = useApi(key || null, () => api.compare(symbols))
+  const view = params.get('view') === 'charts' ? 'charts' : 'table'
+  // The comparison table is only computed when shown (it loads every stock server-side).
+  const data = useApi(view === 'table' && key ? key : null, () => api.compare(symbols))
 
-  const setSymbols = (next: string[]) => setParams(next.length ? { s: next.join(',') } : {})
+  const setSymbols = (next: string[]) => {
+    const p: Record<string, string> = {}
+    if (next.length) p.s = next.join(',')
+    if (view === 'charts') p.view = 'charts'
+    setParams(p)
+  }
+  const setView = (next: 'table' | 'charts') => {
+    const p: Record<string, string> = {}
+    if (symbols.length) p.s = symbols.join(',')
+    if (next === 'charts') p.view = 'charts'
+    setParams(p)
+  }
   const rows = data.data ?? []
+
+  const tabs = (
+    <div className="segmented compare-tabs" role="tablist" aria-label="Vue du comparateur">
+      <button type="button" role="tab" aria-selected={view === 'table'} aria-pressed={view === 'table'} onClick={() => setView('table')}>
+        Tableau
+      </button>
+      <button type="button" role="tab" aria-selected={view === 'charts'} aria-pressed={view === 'charts'} onClick={() => setView('charts')}>
+        Graphiques
+      </button>
+    </div>
+  )
+
+  if (view === 'charts') {
+    return (
+      <>
+        <div className="page-head">
+          <h1>Comparateur</h1>
+          {tabs}
+        </div>
+        <Suspense fallback={<p className="muted">Chargement des graphiques…</p>}>
+          <ChartGrid symbols={symbols} onChange={setSymbols} />
+        </Suspense>
+      </>
+    )
+  }
 
   return (
     <>
-      <h1>Comparateur</h1>
+      <div className="page-head">
+        <h1>Comparateur</h1>
+        {tabs}
+      </div>
       <p className="muted">Toutes les valeurs sont en EUR (conversion au taux BCE du jour de chaque séance).</p>
 
       <div className="toolbar">

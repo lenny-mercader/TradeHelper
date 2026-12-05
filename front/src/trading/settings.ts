@@ -1,0 +1,29 @@
+import type { Timeframe } from './bars'
+
+/** Per stock in the trading grid, saved in this browser (see ChartGrid). */
+export type ChartType = 'candles' | 'bars' | 'line'
+
+export type Indicators = {
+  volume: boolean
+  sma: { on: boolean; period: number }
+  ema: { on: boolean; period: number }
+  bollinger: { on: boolean; period: number; mult: number }
+  rsi: { on: boolean; period: number }
+  macd: { on: boolean; fast: number; slow: number; signal: number }
+}
+
+export type ChartSettings = { type: ChartType; timeframe: Timeframe; indicators: Indicators }
+
+export const DEFAULT_SETTINGS: ChartSettings = {
+  type: 'candles',
+  timeframe: '1Y',
+  indicators: {
+    volume: true,
+    sma: { on: false, period: 50 },
+    ema: { on: false, period: 20 },
+    bollinger: { on: false, period: 20, mult: 2 },
+    rsi: { on: false, period: 14 },
+    macd: { on: false, fast: 12, slow: 26, signal: 9 },
+  },
+}
+

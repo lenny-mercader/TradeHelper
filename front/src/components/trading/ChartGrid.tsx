@@ -1,0 +1,169 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useStoredState } from '../../hooks/useStoredState'
+import { SearchBox } from '../SearchBox'
+import { SyncHub } from './sync'
+import { type ChartSettings, DEFAULT_SETTINGS } from '../../trading/settings'
+import { TradingChart } from './TradingChart'
+
+export const MAX_CHARTS = 6
+
+type GridState = {
+  sync: boolean
+  /** Per stock: chart type, time frame, indicators (kept when it is removed and added back). */
+  settings: Record<string, ChartSettings>
+}
+
+const DEFAULT_GRID: GridState = { sync: false, settings: {} }
+
+type Props = {
+  symbols: string[]
+  onChange: (symbols: string[]) => void
+}
+
+/** Up to 6 trading charts side by side, with an "add" tile, full screen and synchronization. */
+export function ChartGrid({ symbols, onChange }: Props) {
+  const [state, update] = useStoredState<GridState>('th:chart-grid', DEFAULT_GRID)
+  const [expanded, setExpanded] = useState<string | null>(null)
+  const [adding, setAdding] = useState(false)
+  // 'native': the browser's full screen; 'window': the grid covers the page (when the browser
+  // refuses, e.g. inside a frame or an embedded preview).
+  const [fullscreen, setFullscreen] = useState<'native' | 'window' | null>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const hub = useMemo(() => new SyncHub(), [])
+
+  const shown = symbols.slice(0, MAX_CHARTS)
+  const visible = expanded && shown.includes(expanded) ? [expanded] : shown
+  const canAdd = shown.length < MAX_CHARTS && !expanded
+
+  useEffect(() => {
+    const onChangeFs = () =>
+      setFullscreen((fs) =>
+        document.fullscreenElement === rootRef.current ? 'native' : fs === 'native' ? null : fs,
+      )
+    document.addEventListener('fullscreenchange', onChangeFs)
+    return () => document.removeEventListener('fullscreenchange', onChangeFs)
+  }, [])
+
+  // Esc leaves the in-window full screen (the browser handles it for the native one).
+  useEffect(() => {
+    if (fullscreen !== 'window') return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFullscreen(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [fullscreen])
+
+  function settingsOf(symbol: string): ChartSettings {
+    const saved = state.settings[symbol]
+    return saved
+      ? { ...DEFAULT_SETTINGS, ...saved, indicators: { ...DEFAULT_SETTINGS.indicators, ...saved.indicators } }
+      : DEFAULT_SETTINGS
+  }
+
+  function patchSettings(symbol: string, patch: Partial<ChartSettings>) {
+    const next = { ...state.settings, [symbol]: { ...settingsOf(symbol), ...patch } }
+    // Synchronized charts share their time frame, or their dates could not line up.
+    if (state.sync && patch.timeframe) {
+      for (const s of shown) next[s] = { ...settingsOf(s), ...next[s], timeframe: patch.timeframe }
+    }
+    update({ settings: next })
+  }
+
+  function toggleSync() {
+    const sync = !state.sync
+    if (sync && shown.length) {
+      const timeframe = settingsOf(shown[0]).timeframe
+      const next = { ...state.settings }
+      for (const s of shown) next[s] = { ...settingsOf(s), timeframe }
+      update({ sync, settings: next })
+    } else {
+      update({ sync })
+    }
+  }
+
+  async function toggleFullscreen() {
+    if (fullscreen === 'window') return setFullscreen(null)
+    if (document.fullscreenElement) return void (await document.exitFullscreen().catch(() => {}))
+    try {
+      if (!rootRef.current?.requestFullscreen) throw new Error('unsupported')
+      // Some embedded browsers leave the request pending, or accept it without ever entering
+      // full screen: give up after a second and check the result.
+      await Promise.race([
+        rootRef.current.requestFullscreen(),
+        new Promise((r) => setTimeout(r, 1000)),
+      ])
+      if (document.fullscreenElement !== rootRef.current) throw new Error('ignored')
+    } catch {
+      setFullscreen('window') // refused (frame, preview, old browser): cover the window instead
+    }
+  }
+
+  function add(symbol: string) {
+    setAdding(false)
+    if (!symbols.includes(symbol)) onChange([...symbols.slice(0, MAX_CHARTS - 1), symbol, ...symbols.slice(MAX_CHARTS - 1)])
+  }
+
+  const count = visible.length + (canAdd ? 1 : 0)
+  const layout = count <= 1 ? 'one' : count === 2 ? 'two' : count <= 4 ? 'four' : 'six'
+
+  return (
+    <div
+      ref={rootRef}
+      className={`chart-grid-root${fullscreen ? ' is-fullscreen' : ''}${fullscreen === 'window' ? ' is-window-fullscreen' : ''}`}
+    >
+      <div className="toolbar chart-grid-toolbar">
+        <label className="sync-toggle" title="Même unité de temps et même période sur tous les graphiques, réticule commun">
+          <input type="checkbox" checked={state.sync} onChange={toggleSync} />
+          Synchroniser les graphiques
+        </label>
+        <span className="muted small">
+          {shown.length}/{MAX_CHARTS} graphiques · cours en devise de cotation · molette pour zoomer, glisser pour se déplacer
+        </span>
+        <button type="button" className="secondary" onClick={toggleFullscreen}>
+          {fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
+        </button>
+      </div>
+      {symbols.length > MAX_CHARTS && (
+        <p className="muted small">
+          Seules les {MAX_CHARTS} premières actions du comparateur sont affichées en graphique.
+        </p>
+      )}
+
+      <div className={`chart-grid chart-grid-${layout}`}>
+        {visible.map((symbol) => (
+          <TradingChart
+            key={symbol}
+            symbol={symbol}
+            settings={settingsOf(symbol)}
+            onSettings={(patch) => patchSettings(symbol, patch)}
+            onRemove={() => {
+              if (expanded === symbol) setExpanded(null)
+              onChange(symbols.filter((s) => s !== symbol))
+            }}
+            onToggleExpand={() => setExpanded(expanded === symbol ? null : symbol)}
+            expanded={expanded === symbol}
+            sync={state.sync && !expanded ? hub : null}
+          />
+        ))}
+        {canAdd && (
+          <div className="chart-add-tile">
+            {adding ? (
+              <div className="chart-add-search">
+                <SearchBox placeholder="Nom ou symbole de l’action…" onSelect={(r) => add(r.symbol)} autoFocus />
+                <button type="button" className="link" onClick={() => setAdding(false)}>
+                  Annuler
+                </button>
+              </div>
+            ) : (
+              <button type="button" className="chart-add-button" onClick={() => setAdding(true)}>
+                <span className="chart-add-plus" aria-hidden="true">
+                  +
+                </span>
+                Ajouter une action à afficher
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

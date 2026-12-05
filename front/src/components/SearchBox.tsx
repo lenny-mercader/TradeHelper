@@ -4,11 +4,17 @@ import { api, type SearchResult } from '../api'
 type Props = {
   placeholder?: string
   onSelect: (result: SearchResult) => void
+  /** Focus the field when it appears (e.g. right after clicking "add"). */
+  autoFocus?: boolean
 }
 
 const DEBOUNCE_MS = 300
 
-export function SearchBox({ placeholder = 'Rechercher une action (nom ou symbole)…', onSelect }: Props) {
+export function SearchBox({
+  placeholder = 'Rechercher une action (nom ou symbole)…',
+  onSelect,
+  autoFocus = false,
+}: Props) {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<{ query: string; items: SearchResult[] } | null>(null)
   const [open, setOpen] = useState(false)
@@ -44,6 +50,8 @@ export function SearchBox({ placeholder = 'Rechercher une action (nom ou symbole
     <div className="search">
       <input
         type="search"
+        // oxlint-disable-next-line jsx-a11y/no-autofocus -- only when the user just asked to add one
+        autoFocus={autoFocus}
         value={query}
         placeholder={placeholder}
         onChange={(e) => {

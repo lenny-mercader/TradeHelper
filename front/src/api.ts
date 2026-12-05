@@ -14,15 +14,19 @@ export type Quote = {
   favorite: boolean
 }
 
+/** The day's bar in the stock's currency (`*_local`), and its close in EUR. */
 export type HistoryPoint = {
   date: string
   close: number | null
   close_local: number
   volume: number
+  open_local: number
+  high_local: number
+  low_local: number
 }
 
 /** Ranges served by Yahoo (intraday, weekly); the others come from the daily history. */
-export type ChartRange = '1D' | '5D' | 'MAX'
+export type ChartRange = '1D' | '5D' | '1M' | 'MAX'
 
 export type Chart = {
   symbol: string
@@ -30,7 +34,15 @@ export type Chart = {
   currency: string | null
   /** False for MAX: values are in `currency` (no EUR rate for decades-old closes). */
   in_eur: boolean
-  points: { time: string; close: number | null; close_local: number; volume: number }[]
+  points: {
+    time: string
+    close: number | null
+    close_local: number
+    volume: number
+    open_local: number
+    high_local: number
+    low_local: number
+  }[]
   /** Same unit as the points: the 1D chart's reference line. */
   previous_close: number | null
   previous_close_local: number | null
