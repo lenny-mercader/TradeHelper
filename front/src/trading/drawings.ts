@@ -13,7 +13,7 @@ import type {
 } from 'lightweight-charts'
 import { type Bar, barSpacing } from './bars'
 
-export type DrawingTool = 'trend' | 'hline' | 'rect' | 'fib' | 'text'
+export type DrawingTool = 'trend' | 'hline' | 'rect' | 'fib' | 'text' | 'pen'
 
 export const TOOL_LABEL: Record<DrawingTool, string> = {
   trend: 'Ligne de tendance',
@@ -21,6 +21,7 @@ export const TOOL_LABEL: Record<DrawingTool, string> = {
   rect: 'Rectangle',
   fib: 'Retracement de Fibonacci',
   text: 'Texte',
+  pen: 'Crayon (dessin à main levée)',
 }
 
 /** Tools placed with two clicks (the others with one). */
@@ -198,6 +199,11 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     this.requestUpdate?.()
   }
 
+  /** Size of the main plot area (where the price series and the drawings are). */
+  paneSize(): { width: number; height: number } | null {
+    return this.chart?.paneSize(0) ?? null
+  }
+
   /** Chart pixel position -> point (time, price). Null outside the price scale. */
   pointAt(x: number, y: number): Point | null {
     if (!this.chart || !this.series) return null
@@ -263,6 +269,10 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
         return Math.abs(p.y - a.y) <= HIT_TOLERANCE
       case 'trend':
         return distanceToSegment(p, a, b) <= HIT_TOLERANCE
+      case 'pen': {
+        const xy = pts as XY[]
+        return xy.some((q, i) => i > 0 && distanceToSegment(p, xy[i - 1], q) <= HIT_TOLERANCE)
+      }
       case 'text':
         return p.x >= a.x - 4 && p.x <= a.x + 8 * (d.text?.length ?? 1) + 4 && Math.abs(p.y - a.y) <= 12
       case 'rect':
@@ -297,9 +307,19 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     ctx.strokeStyle = c.line
     ctx.fillStyle = c.text
     ctx.font = '11px system-ui, sans-serif'
-    if (isPreview) ctx.setLineDash([5, 4])
+    if (isPreview && d.tool !== 'pen') ctx.setLineDash([5, 4])
 
     switch (d.tool) {
+      case 'pen': {
+        const xy = pts as XY[]
+        ctx.lineWidth = 2
+        ctx.lineJoin = 'round'
+        ctx.lineCap = 'round'
+        ctx.beginPath()
+        xy.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)))
+        ctx.stroke()
+        break
+      }
       case 'trend':
         ctx.beginPath()
         ctx.moveTo(a.x, a.y)

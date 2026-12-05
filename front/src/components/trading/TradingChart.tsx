@@ -37,6 +37,10 @@ import { type ChartSettings, type ChartType, type Indicators } from '../../tradi
 import { Status } from '../Status'
 import type { DrawHub, SyncHub } from './sync'
 
+// Pen: a new stroke point once the pointer moved this far (px), at most this many points.
+const PEN_STEP_PX = 4
+const PEN_MAX_POINTS = 600
+
 type Colors = {
   text: string
   grid: string
@@ -117,6 +121,8 @@ export function TradingChart({
   const drawingsRef = useRef(drawings)
   const [tool, setTool] = useState<DrawingTool | 'eraser' | null>(null)
   const pendingRef = useRef<Point | null>(null)
+  // Saves a new drawing (and copies it with "draw on all"); set by the tools effect below.
+  const commitRef = useRef<(d: Omit<Drawing, 'id' | 'group'>) => void>(() => {})
   const [hover, setHover] = useState<{ close: number; change: number | null } | null>(null)
 
   // Chart instance: created once, removed on unmount.
@@ -283,8 +289,10 @@ export function TradingChart({
       setDrawings((ds) => [...ds, drawing])
       if (drawAll) drawHub.broadcast(symbol, drawing)
     }
+    commitRef.current = commit
     const click = (param: MouseEventParams<Time>) => {
       if (!tool || !param.point) return
+      if (tool === 'pen') return // drawn with the pointer, see the pen effect
       const { x, y } = param.point
       if (tool === 'eraser') {
         const id = layer.hit(x, y)
@@ -337,6 +345,66 @@ export function TradingChart({
       chart.unsubscribeCrosshairMove(move)
     }
   }, [tool, layer, set, sync, drawHub, drawAll, symbol])
+
+  // Pen: freehand strokes while the button is held. Dragging no longer pans the chart meanwhile.
+  useEffect(() => {
+    const el = containerRef.current
+    const chart = chartRef.current
+    if (tool !== 'pen' || !el || !chart) return
+    chart.applyOptions({ handleScroll: { pressedMouseMove: false }, handleScale: { axisPressedMouseMove: false } })
+    let stroke: Point[] | null = null
+    let last: { x: number; y: number } | null = null
+    const at = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect()
+      return { x: e.clientX - r.left, y: e.clientY - r.top }
+    }
+    const down = (e: PointerEvent) => {
+      const size = layer.paneSize()
+      const p = at(e)
+      if (e.button !== 0 || !size || p.x > size.width || p.y > size.height) return
+      const point = layer.pointAt(p.x, p.y)
+      if (!point) return
+      stroke = [point]
+      last = p
+      try {
+        el.setPointerCapture(e.pointerId) // keep the stroke going if the pointer leaves the chart
+      } catch {
+        // not capturable (synthetic or already released pointer): strokes still work inside
+      }
+      layer.setPreview({ id: 'preview', tool: 'pen', points: stroke })
+    }
+    const move = (e: PointerEvent) => {
+      if (!stroke || !last) return
+      const p = at(e)
+      // One point every few pixels: smooth enough, light to save and to redraw.
+      if (Math.hypot(p.x - last.x, p.y - last.y) < PEN_STEP_PX || stroke.length >= PEN_MAX_POINTS) return
+      const point = layer.pointAt(p.x, p.y)
+      if (!point) return
+      stroke = [...stroke, point]
+      last = p
+      layer.setPreview({ id: 'preview', tool: 'pen', points: stroke })
+    }
+    const up = () => {
+      const done = stroke
+      stroke = null
+      last = null
+      layer.setPreview(null)
+      if (done && done.length >= 2) commitRef.current({ tool: 'pen', points: done })
+    }
+    // Capture phase: the chart's own handlers must not swallow these events first.
+    el.addEventListener('pointerdown', down, true)
+    el.addEventListener('pointermove', move, true)
+    el.addEventListener('pointerup', up, true)
+    el.addEventListener('pointercancel', up, true)
+    return () => {
+      el.removeEventListener('pointerdown', down, true)
+      el.removeEventListener('pointermove', move, true)
+      el.removeEventListener('pointerup', up, true)
+      el.removeEventListener('pointercancel', up, true)
+      layer.setPreview(null)
+      chart.applyOptions({ handleScroll: { pressedMouseMove: true }, handleScale: { axisPressedMouseMove: true } })
+    }
+  }, [tool, layer])
 
   // Esc cancels the drawing in progress, then the tool.
   useEffect(() => {
@@ -452,7 +520,7 @@ export function TradingChart({
         </select>
         <IndicatorMenu value={settings.indicators} onChange={(indicators) => onSettings({ indicators })} />
         <div className="segmented draw-tools" role="group" aria-label="Outils de dessin">
-          {(['trend', 'hline', 'rect', 'fib', 'text'] as DrawingTool[]).map((t) => (
+          {(['pen', 'trend', 'hline', 'rect', 'fib', 'text'] as DrawingTool[]).map((t) => (
             <button key={t} type="button" title={TOOL_LABEL[t]} aria-pressed={tool === t} onClick={() => pickTool(t)}>
               {TOOL_ICON[t]}
             </button>
@@ -474,7 +542,9 @@ export function TradingChart({
         <p className="muted small trading-hint">
           {tool === 'eraser'
             ? 'Clique sur un dessin pour l’effacer.'
-            : TWO_POINTS.includes(tool)
+            : tool === 'pen'
+              ? `${TOOL_LABEL[tool]} : maintiens le clic et dessine (le graphique ne se déplace plus à la souris tant que le crayon est actif).`
+              : TWO_POINTS.includes(tool)
               ? `${TOOL_LABEL[tool]} : clique sur le point de départ, puis sur le point d’arrivée.`
               : `${TOOL_LABEL[tool]} : clique à l’endroit voulu.`}{' '}
           Échap pour annuler.
@@ -499,6 +569,7 @@ const TOOL_ICON: Record<DrawingTool, string> = {
   rect: '▭',
   fib: 'Fib',
   text: 'T',
+  pen: '✎',
 }
 
 function NumberField({
