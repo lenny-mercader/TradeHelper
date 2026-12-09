@@ -11,7 +11,7 @@ Modèle « à la demande » : on ne stocke pas tout le marché mondial.
 | Source | Usage |
 | --- | --- |
 | **Massive** (ex-Polygon, gratuit : 5 appels/min) | Catalogue des ~11 000 actions/ETF US (recherche), clôture de **tout** le marché US en 1 appel par soir (top hausses/baisses), splits, secours historique US (2 ans) |
-| **Yahoo Finance** (yfinance, non officiel) | Toutes les bourses mondiales : recherche, historique 5 ans chargé à la 1re ouverture d'une action |
+| **Yahoo Finance** (yfinance, non officiel) | Toutes les bourses mondiales : recherche, historique 5 ans chargé à la 1re ouverture d'une action, cours intraday et profils (secteur, capitalisation). Son *screener* liste chaque jour les actions de plus de 500 M€ de 25 places (Europe, Asie, Canada, Australie) pour le catalogue, une cotation par entreprise |
 | **BCE** (API Frankfurter, sans clé) | Taux de change EUR quotidiens (~30 devises) ; Yahoo pour les autres |
 
 - Les prix sont stockés **dans la devise locale** (pence/cents convertis en GBP/ZAR/ILS) et
@@ -47,6 +47,7 @@ Modèle « à la demande » : on ne stocke pas tout le marché mondial.
    ```bash
    docker compose exec back python -m app.jobs catalog
    docker compose exec back python -m app.jobs daily
+   docker compose exec back python -m app.jobs world   # actions hors US (~1 min)
    ```
 
 - Front : http://localhost:5173

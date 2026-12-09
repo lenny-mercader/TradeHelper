@@ -116,8 +116,8 @@ export function CatalogPage() {
     <>
       <h1>Catalogue des actions</h1>
       <p className="muted">
-        Tout le catalogue américain (capitalisation/secteur se complètent progressivement), plus
-        les actions internationales déjà consultées.
+        Toutes les actions américaines, plus celles de plus de 500 M€ en Europe, en Asie, au
+        Canada et en Australie. Les secteurs se complètent progressivement.
       </p>
 
       <div className="catalog-layout">

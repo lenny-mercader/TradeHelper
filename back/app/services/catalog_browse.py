@@ -1,16 +1,18 @@
-"""Browsing/searching the known instruments: US catalog (full) + international (already opened).
+"""Browsing/searching the known stocks: the US catalogue (Massive), stocks outside the US above
+500 M EUR (Yahoo screener, see services/world.py), and any other stock someone has opened.
 
-Market cap and sector come from `Instrument.profile` (Yahoo, loaded lazily — see
-services/instruments.py and the `profiles` backfill job), so they read "—" until populated.
+Sector comes from `Instrument.profile` (Yahoo, loaded lazily — see services/instruments.py and
+the `profiles` backfill job), so it reads "—" until populated. So does the market cap of US
+stocks; for the others, the world snapshot has it.
 """
 
 from dataclasses import dataclass
 from typing import Literal
 
-from sqlalchemy import Float, case, func, select
+from sqlalchemy import Float, case, exists, func, select
 from sqlalchemy.orm import Session
 
-from app.models import DailyPrice, FxRate, Instrument, UsSnapshot
+from app.models import DailyPrice, FxRate, Instrument, UsSnapshot, WorldSnapshot
 from app.services import fx
 
 PAGE_SIZE = 50
@@ -20,7 +22,11 @@ US_STOCK_TYPES = ("CS", "ADRC")
 INTL_STOCK_TYPES = ("EQUITY",)
 
 SECTOR = Instrument.profile["sector"].astext
-COUNTRY = case((Instrument.is_us, "United States"), else_=Instrument.profile["country"].astext)
+# Outside the US: the listing's country (world job), else the profile's.
+COUNTRY = case(
+    (Instrument.is_us, "United States"),
+    else_=func.coalesce(Instrument.country, Instrument.profile["country"].astext),
+)
 
 _MARKET_CAP_LOCAL = Instrument.profile["marketCap"].astext.cast(Float)
 # A company's own currency, not the trading day: the latest known rate is accurate enough for a
@@ -87,9 +93,40 @@ def _us_rows():
     )
 
 
+def _world_rows():
+    """Stocks outside the US from the screener: the world snapshot has their last session and
+    market cap (in their currency), whether or not anyone has opened them."""
+    change = case(
+        (
+            WorldSnapshot.prev_close > 0,
+            (WorldSnapshot.close - WorldSnapshot.prev_close) / WorldSnapshot.prev_close * 100,
+        ),
+        else_=None,
+    )
+    cap = WorldSnapshot.market_cap.cast(Float)
+    cap_eur = case((Instrument.currency == "EUR", cap), else_=cap / _LATEST_FX_RATE)
+    return (
+        select(
+            Instrument.symbol,
+            Instrument.name,
+            COUNTRY.label("country"),
+            SECTOR.label("sector"),
+            Instrument.currency,
+            WorldSnapshot.close.label("close_local"),
+            WorldSnapshot.date,
+            change.label("change_percent"),
+            func.coalesce(cap_eur, MARKET_CAP_EUR).label("market_cap"),
+        )
+        .select_from(Instrument)
+        .join(WorldSnapshot, WorldSnapshot.symbol == Instrument.symbol)
+        .where(~Instrument.is_us)
+    )
+
+
 def _international_rows():
-    """The handful of non-US instruments someone has opened: latest two DailyPrice rows give
-    today's close/change, the same way the stock page itself does."""
+    """Other stocks outside the US that someone has opened (below the screener's threshold, or
+    on an exchange it doesn't cover): the latest two DailyPrice rows give the close/change, the
+    same way the stock page itself does."""
     ranked = (
         select(
             DailyPrice.symbol,
@@ -100,7 +137,11 @@ def _international_rows():
             .label("rank"),
         )
         .join(Instrument, Instrument.symbol == DailyPrice.symbol)
-        .where(~Instrument.is_us, Instrument.type.in_(INTL_STOCK_TYPES))
+        .where(
+            ~Instrument.is_us,
+            Instrument.type.in_(INTL_STOCK_TYPES),
+            ~exists().where(WorldSnapshot.symbol == Instrument.symbol),
+        )
         .subquery()
     )
     latest = ranked.alias("latest")
@@ -139,7 +180,7 @@ def search(
     descending: bool = True,
     page: int = 1,
 ) -> CatalogPage:
-    union = _us_rows().union_all(_international_rows()).subquery()
+    union = _us_rows().union_all(_world_rows(), _international_rows()).subquery()
     stmt = select(union)
 
     if q:
@@ -191,7 +232,7 @@ def search(
 
 def facets(session: Session) -> dict[str, list[str]]:
     """Countries and sectors actually present, for the filter checkboxes/dropdown."""
-    union = _us_rows().union_all(_international_rows()).subquery()
+    union = _us_rows().union_all(_world_rows(), _international_rows()).subquery()
     countries = session.scalars(
         select(union.c.country).where(union.c.country.is_not(None)).distinct().order_by(union.c.country)
     ).all()

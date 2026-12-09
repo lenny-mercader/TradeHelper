@@ -249,6 +249,32 @@ def fetch_series(symbol: str, period: str, interval: str) -> Series:
     )
 
 
+SCREEN_PAGE = 250  # the screener's maximum page size
+
+
+def screen_exchange(exchange: str, min_market_cap: float, max_results: int = 5000) -> list[dict[str, Any]]:
+    """Raw screener quotes of one exchange above a market cap (in the exchange's currency),
+    largest first. One call per 250 quotes."""
+    query = yf.EquityQuery(
+        "and",
+        [
+            yf.EquityQuery("eq", ["exchange", exchange]),
+            yf.EquityQuery("gt", ["intradaymarketcap", min_market_cap]),
+        ],
+    )
+    quotes: list[dict[str, Any]] = []
+    offset = 0
+    while offset < max_results:
+        page = _call(
+            yf.screen, query, offset=offset, size=SCREEN_PAGE, sortField="intradaymarketcap", sortAsc=False
+        )
+        quotes += page.get("quotes") or []
+        offset += SCREEN_PAGE
+        if offset >= (page.get("total") or 0):
+            break
+    return quotes
+
+
 def fetch_vix() -> float | None:
     """Latest CBOE Volatility Index close (market-wide, not per-symbol; cached by the caller)."""
     df = _call(yf.Ticker("^VIX").history, period="5d", raise_errors=True)

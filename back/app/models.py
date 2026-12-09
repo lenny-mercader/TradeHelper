@@ -37,6 +37,9 @@ class Instrument(Base):
     # Loaded once and never auto-refreshed (fundamentals change slowly; see services/instruments).
     profile: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     profile_loaded_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    # Country of the listing (English names, like Yahoo profiles), set by the world job for
+    # stocks outside the US.
+    country: Mapped[str | None] = mapped_column(String(64))
 
 
 class WatchlistItem(Base):
@@ -147,6 +150,24 @@ class UsSnapshot(Base):
     split: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     # Trades that day (Massive's `n`), shown on the stock page; US only, null elsewhere.
     transactions: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class WorldSnapshot(Base):
+    """Latest session of each stock outside the US (Yahoo screener), replaced by the world job.
+
+    Prices in the instrument's currency (major unit), market cap too.
+    """
+
+    __tablename__ = "world_snapshot"
+
+    symbol: Mapped[str] = mapped_column(
+        String(32), ForeignKey("instruments.symbol", ondelete="CASCADE"), primary_key=True
+    )
+    date: Mapped[dt.date] = mapped_column(Date)
+    close: Mapped[Decimal] = mapped_column(PRICE)
+    prev_close: Mapped[Decimal | None] = mapped_column(PRICE)
+    volume: Mapped[int | None] = mapped_column(BigInteger)
+    market_cap: Mapped[Decimal | None] = mapped_column(Numeric(24, 2))
 
 
 class FxRate(Base):

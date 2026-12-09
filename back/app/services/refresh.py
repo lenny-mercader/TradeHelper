@@ -15,6 +15,7 @@ from app.providers.common import ProviderError, redact
 from app.providers.massive import MassiveClient
 from app.services import fx, instruments, market, trading
 from app.services.catalog import refresh_catalog
+from app.services.world import refresh_world
 
 
 def daily_refresh(session: Session, settings: Settings) -> dict[str, str]:
@@ -44,6 +45,12 @@ def daily_refresh(session: Session, settings: Settings) -> dict[str, str]:
         covered.update(symbols)
 
     guard("us_snapshot", snapshot)
+
+    def world() -> None:
+        # Stocks outside the US for the catalogue (prices of their last session).
+        results["world"] = refresh_world(session)
+
+    guard("world", world)
 
     today = dt.date.today()
     # Every instrument opened at least once, whether or not someone has it in a watchlist.
@@ -77,6 +84,14 @@ def daily_refresh(session: Session, settings: Settings) -> dict[str, str]:
 
     guard("orders", orders)
     return results
+
+
+def world_refresh(session: Session, _settings: Settings) -> dict[str, str]:
+    try:
+        return {"world": refresh_world(session)}
+    except ProviderError as exc:
+        session.rollback()
+        return {"world": f"error: {exc}"}
 
 
 def catalog_refresh(session: Session, settings: Settings) -> dict[str, str]:

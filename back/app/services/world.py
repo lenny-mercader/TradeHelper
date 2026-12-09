@@ -1,0 +1,240 @@
+"""Stocks outside the US, from Yahoo's screener (one call per 250 stocks per exchange).
+
+The job lists every stock above MIN_MARKET_CAP_EUR on each exchange below, keeps one listing per
+company, and stores them as instruments (country from the exchange) with their latest session in
+`world_snapshot`, for the catalogue. History, intraday charts and profiles load on demand like
+any Yahoo symbol (services/instruments).
+
+Exchanges like Xetra, London, Vienna, Zurich or Toronto also list many foreign companies (Apple,
+Toyota...). One listing is kept per company name: none if the company is a US common stock
+(Massive's catalogue covers it), otherwise its most traded listing, which is its home market.
+"""
+
+import datetime as dt
+import re
+import unicodedata
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
+
+from app.models import FxRate, Instrument, WorldSnapshot
+from app.providers import yahoo
+from app.providers.common import ProviderError
+from app.services import fx
+from app.services.upsert import upsert
+
+MIN_MARKET_CAP_EUR = 500e6
+
+
+@dataclass(frozen=True)
+class Exchange:
+    code: str  # Yahoo screener exchange code
+    country: str  # English, like Yahoo profiles (the catalogue's country filter)
+    currency: str  # major unit of its quotes
+    # Lists many foreign companies in its own currency (Xetra, Vienna): keep only those that
+    # report in it too. Not for London, Zurich or Toronto, where many home companies report in USD.
+    home_reporting_only: bool = False
+
+
+EXCHANGES = [
+    Exchange("PAR", "France", "EUR"),
+    Exchange("AMS", "Netherlands", "EUR"),
+    Exchange("MIL", "Italy", "EUR"),
+    Exchange("MCE", "Spain", "EUR"),
+    Exchange("BRU", "Belgium", "EUR"),
+    Exchange("LIS", "Portugal", "EUR"),
+    Exchange("ISE", "Ireland", "EUR"),
+    Exchange("VIE", "Austria", "EUR", home_reporting_only=True),
+    Exchange("GER", "Germany", "EUR", home_reporting_only=True),
+    Exchange("LSE", "United Kingdom", "GBP"),
+    Exchange("EBS", "Switzerland", "CHF"),
+    Exchange("STO", "Sweden", "SEK"),
+    Exchange("CPH", "Denmark", "DKK"),
+    Exchange("HEL", "Finland", "EUR"),
+    Exchange("OSL", "Norway", "NOK"),
+    Exchange("JPX", "Japan", "JPY"),
+    Exchange("HKG", "Hong Kong", "HKD"),
+    Exchange("KSC", "South Korea", "KRW"),
+    Exchange("KOE", "South Korea", "KRW"),
+    Exchange("TAI", "Taiwan", "TWD"),
+    Exchange("TWO", "Taiwan", "TWD"),
+    Exchange("NSI", "India", "INR"),
+    Exchange("SES", "Singapore", "SGD"),
+    Exchange("TOR", "Canada", "CAD"),
+    Exchange("ASX", "Australia", "AUD"),
+]
+
+# Words that differ between listings of one company ("Toyota Motor Corporation" vs "Toyota
+# Motor Corp"): legal forms and share classes. Kept: words like "holdings" or "group", which
+# often tell two different companies apart.
+_NOISE = {
+    "inc", "incorporated", "corp", "corporation", "co", "company", "ltd", "limited", "plc",
+    "sa", "ag", "nv", "se", "spa", "ab", "asa", "as", "oyj", "kgaa", "bhd", "tbk", "the",
+    "class", "a", "b", "c", "common", "stock", "share", "shares", "ordinary", "registered",
+    "and", "new", "reit", "subordinate", "voting", "depositary", "adr", "ads",
+}
+
+
+def company_key(name: str) -> str:
+    """Comparable form of a company name: no accents, punctuation, legal form or share class."""
+    text = unicodedata.normalize("NFKD", name)
+    text = "".join(c for c in text if not unicodedata.combining(c)).lower()
+    text = re.sub(r"\(.*?\)", " ", text)
+    text = text.replace("&", " and ")
+    # "S.A.", "N.V.", "p.l.c.", "A/S": one word each, so the legal-form list catches them.
+    text = text.replace(".", "").replace("/", "")
+    text = re.sub(r"[^a-z0-9]+", " ", text)
+    return " ".join(w for w in text.split() if w not in _NOISE)
+
+
+@dataclass
+class Candidate:
+    symbol: str
+    name: str
+    exchange_name: str | None
+    currency: str
+    country: str
+    date: dt.date
+    close: Decimal
+    prev_close: Decimal | None
+    volume: int | None
+    market_cap: Decimal
+    turnover_eur: float  # close * volume, to pick a company's main listing
+    priority: int  # order in EXCHANGES, for ties
+
+
+def _units_per_eur(session: Session, currency: str) -> float | None:
+    if currency == "EUR":
+        return 1.0
+    rate = session.scalar(
+        select(FxRate.rate).where(FxRate.currency == currency).order_by(FxRate.date.desc()).limit(1)
+    )
+    return float(rate) if rate else None
+
+
+def _candidate(q: dict[str, Any], ex: Exchange, priority: int, units_per_eur: float) -> Candidate | None:
+    """A real stock above the size threshold, or None (bonds listed as equities, no data...)."""
+    name = q.get("longName") or q.get("shortName")
+    price, cap = q.get("regularMarketPrice"), q.get("marketCap")
+    if q.get("quoteType") != "EQUITY" or not name or not price or not cap:
+        return None  # e.g. bonds: the screener lists them as equities, without a market cap
+    currency, divisor = yahoo.normalize_currency(q.get("currency"))
+    if currency != ex.currency:
+        return None  # a quote in another currency (dual-currency lines)
+    if ex.home_reporting_only and q.get("financialCurrency") not in (None, ex.currency):
+        return None  # e.g. General Electric or Reliance Industries on Xetra or Vienna
+    market_cap = float(cap)  # already in the major unit (GBP for pence-quoted London stocks)
+    if market_cap / units_per_eur < MIN_MARKET_CAP_EUR:
+        return None
+    tz = q.get("exchangeTimezoneName")
+    when = q.get("regularMarketTime")
+    day = (
+        dt.datetime.fromtimestamp(when, ZoneInfo(tz) if tz else dt.UTC).date()
+        if isinstance(when, (int, float))
+        else dt.date.today()
+    )
+    close = Decimal(str(price)) / divisor
+    prev = q.get("regularMarketPreviousClose")
+    volume = q.get("regularMarketVolume")
+    return Candidate(
+        symbol=q["symbol"],
+        name=name.strip(),
+        exchange_name=q.get("fullExchangeName"),
+        currency=currency,
+        country=ex.country,
+        date=day,
+        close=close,
+        prev_close=Decimal(str(prev)) / divisor if prev else None,
+        volume=int(volume) if volume else None,
+        market_cap=Decimal(str(round(market_cap, 2))),
+        turnover_eur=float(close) * (volume or 0) / units_per_eur,
+        priority=priority,
+    )
+
+
+def _pick_listings(candidates: list[Candidate], us_names: set[str]) -> tuple[list[Candidate], int]:
+    """One listing per company: none for US common stocks, else its most traded one."""
+    best: dict[str, Candidate] = {}
+    for c in candidates:
+        key = company_key(c.name) or c.symbol
+        if key in us_names:
+            continue
+        kept = best.get(key)
+        if kept is None or (c.turnover_eur, -c.priority) > (kept.turnover_eur, -kept.priority):
+            best[key] = c
+    return list(best.values()), len(candidates) - len(best)
+
+
+def refresh_world(session: Session) -> str:
+    us_names = {
+        company_key(n)
+        for n in session.scalars(
+            select(Instrument.name).where(Instrument.is_us, Instrument.type == "CS")
+        )
+        if n
+    }
+    candidates: list[Candidate] = []
+    errors: list[str] = []
+    for priority, ex in enumerate(EXCHANGES):
+        try:
+            fx.ensure_currency(session, ex.currency)
+            units = _units_per_eur(session, ex.currency)
+            if not units:
+                raise ProviderError(f"no {ex.currency} rate")
+            for q in yahoo.screen_exchange(ex.code, MIN_MARKET_CAP_EUR * units):
+                c = _candidate(q, ex, priority, units)
+                if c:
+                    candidates.append(c)
+        except ProviderError as exc:
+            session.rollback()
+            errors.append(f"{ex.code}: {exc}")
+
+    kept, duplicates = _pick_listings(candidates, us_names)
+    upsert(
+        session,
+        Instrument,
+        [
+            {
+                "symbol": c.symbol,
+                "name": c.name,
+                "exchange": c.exchange_name,
+                "currency": c.currency,
+                "type": "EQUITY",
+                "is_us": False,
+                "country": c.country,
+            }
+            for c in kept
+        ],
+        ("symbol",),
+        # Descriptive fields only: history and profile columns are left alone.
+        ("name", "exchange", "currency", "type", "country"),
+    )
+    upsert(
+        session,
+        WorldSnapshot,
+        [
+            {
+                "symbol": c.symbol,
+                "date": c.date,
+                "close": c.close,
+                "prev_close": c.prev_close,
+                "volume": c.volume,
+                "market_cap": c.market_cap,
+            }
+            for c in kept
+        ],
+        ("symbol",),
+        ("date", "close", "prev_close", "volume", "market_cap"),
+    )
+    if not errors:
+        # Below the threshold now, delisted, or a duplicate: out of the catalogue. Kept when an
+        # exchange failed, so one Yahoo hiccup doesn't empty a whole country.
+        session.execute(delete(WorldSnapshot).where(WorldSnapshot.symbol.not_in([c.symbol for c in kept])))
+    session.commit()
+
+    summary = f"{len(kept)} stocks from {len(EXCHANGES) - len(errors)} exchanges, {duplicates} duplicate listings dropped"
+    return f"error: {summary}; {'; '.join(errors)}" if errors else f"ok: {summary}"
