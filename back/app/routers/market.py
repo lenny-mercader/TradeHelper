@@ -18,5 +18,6 @@ def get_movers(session: SessionDep) -> Movers:
 
 @router.get("/heatmap")
 def get_heatmap(session: SessionDep, limit: Annotated[int, Query(ge=1, le=200)] = 100) -> Heatmap:
-    """Top US stocks by dollar volume, for the homepage heatmap."""
-    return Heatmap(date=market.snapshot_date(session), tiles=market.heatmap(session, limit))
+    """Largest liquid US stocks of the last session, by market cap, with their sector."""
+    basis, tiles = market.heatmap(session, limit)
+    return Heatmap(date=market.snapshot_date(session), size_basis=basis, tiles=tiles)

@@ -2,7 +2,7 @@
 
 import datetime as dt
 
-from sqlalchemy import case, func, select, update
+from sqlalchemy import Float, case, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -152,18 +152,34 @@ def movers(session: Session, limit: int = 10) -> dict[str, list[dict]]:
     return {"gainers": rows(change.desc()), "losers": rows(change.asc())}
 
 
-def heatmap(session: Session, limit: int = 100) -> list[dict]:
-    """Top `limit` US stocks by dollar volume (close * volume), a free proxy for company size
-    (no market cap in our data sources): each tile's area is meant to reflect that share.
+# Below this many stocks with a market cap (profiles not backfilled yet), rank by dollar volume.
+MIN_MARKET_CAP_TILES = 30
+
+
+def heatmap(session: Session, limit: int = 100) -> tuple[str, list[dict]]:
+    """The `limit` largest liquid US stocks, sized by market cap and grouped by sector (Yahoo
+    profiles, see the `profiles` backfill job).
+
+    Falls back to dollar volume (close * volume) as the size while too few profiles have a
+    market cap, so the heatmap still shows something on a fresh database. Returns the size
+    basis ("market_cap" or "dollar_volume") and the tiles.
     """
     base = _tradable_snapshot()
     dollar_volume = (UsSnapshot.close * UsSnapshot.volume).label("dollar_volume")
+    market_cap = Instrument.profile["marketCap"].astext.cast(Float).label("market_cap")
+    sector = Instrument.profile["sector"].astext.label("sector")
+    query = base.add_columns(dollar_volume, market_cap, sector)
     usd = fx.Converter(session, "USD")
 
     rows = session.execute(
-        base.add_columns(dollar_volume).order_by(dollar_volume.desc()).limit(limit)
+        query.where(market_cap.is_not(None)).order_by(market_cap.desc()).limit(limit)
     ).all()
-    return [
+    basis = "market_cap"
+    if len(rows) < min(MIN_MARKET_CAP_TILES, limit):
+        rows = session.execute(query.order_by(dollar_volume.desc()).limit(limit)).all()
+        basis = "dollar_volume"
+
+    return basis, [
         {
             "symbol": snap.symbol,
             "name": name,
@@ -173,8 +189,11 @@ def heatmap(session: Session, limit: int = 100) -> list[dict]:
             "change_percent": float(chg) * 100,
             "volume": snap.volume,
             "dollar_volume": float(dv),
+            # USD, like the snapshot prices (an EUR figure would just rescale every tile).
+            "market_cap": float(cap) if cap is not None else None,
+            "sector": sec or None,
         }
-        for snap, name, chg, dv in rows
+        for snap, name, chg, dv, cap, sec in rows
     ]
 
 

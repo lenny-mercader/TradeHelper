@@ -973,8 +973,34 @@ button.link:hover {
 
 /* Heatmap: a squarified treemap (see treemap.ts) — tile position/size come from inline styles
    (percentages), so this stays correct at any container size without any JS re-measurement. */
-.heatmap-panel h2 {
+.heatmap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 16px;
   margin-bottom: 10px;
+}
+
+.heatmap-head h2 {
+  margin: 0 0 2px;
+}
+
+.heatmap-head p {
+  margin: 0;
+}
+
+.heatmap-legend {
+  display: flex;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.heatmap-legend span {
+  padding: 2px 6px;
+  font-size: 0.7rem;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
 }
 
 .heatmap-grid {
@@ -982,9 +1008,44 @@ button.link:hover {
   width: 100%;
   /* Sized from the viewport height (vh), not tied to the container's own width: the heatmap
      is meant to be the dominant block on the page, not just "wide but short". */
-  height: clamp(420px, 62vh, 820px);
+  height: clamp(440px, 66vh, 860px);
   border-radius: 6px;
   overflow: hidden;
+  /* Dark like the tiles in both themes: the 1-2 px gaps between tiles and sectors read as lines. */
+  background: #15161b;
+}
+
+.heatmap-sector {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid #15161b;
+}
+
+.heatmap-sector-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 5px;
+  overflow: hidden;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #e5e7eb;
+  background: #1f2128;
+}
+
+.heatmap-sector-name span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.heatmap-sector-change {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #9ca3af;
 }
 
 .heatmap-tile {
@@ -994,34 +1055,32 @@ button.link:hover {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 0.15em;
   overflow: hidden;
-  padding: 2px;
   color: #fff;
   text-decoration: none;
-  /* Matches the panel's own background: a hairline visual gap between tiles without perturbing
-     the percentage-based layout math (the border sits inside the box, box-sizing: border-box). */
-  border: 1px solid var(--surface);
+  line-height: 1;
+  /* The grid's own background shows through: thin dark lines between tiles. */
+  border: 1px solid #15161b;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
 }
 
 .heatmap-tile:hover {
-  outline: 2px solid var(--accent);
+  text-decoration: none;
+  outline: 2px solid #fff;
   outline-offset: -2px;
   z-index: 1;
 }
 
 .heatmap-symbol {
-  font-weight: 600;
-  font-size: 0.75rem;
-  line-height: 1;
+  font-weight: 700;
 }
 
 .heatmap-change {
-  font-size: 0.68rem;
-  line-height: 1;
+  font-size: 0.8em;
   font-variant-numeric: tabular-nums;
+  opacity: 0.95;
 }
-
 
 /* Stock page: extra info tabs (Profil, Valorisation, Analystes, Dividende, Marché) */
 .profile-tabs {

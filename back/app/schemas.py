@@ -65,13 +65,16 @@ class HeatmapTile(BaseModel):
     currency: str
     change_percent: float
     volume: int
-    # Dollar volume (close * volume): a free proxy for company size, used to size each tile
-    # (we have no market cap data source). Not displayed as such in the UI.
+    # Dollar volume (close * volume): the tile size while too few profiles have a market cap.
     dollar_volume: float
+    market_cap: float | None  # USD (Yahoo profile)
+    sector: str | None  # Yahoo sector (English), null when the profile has none
 
 
 class Heatmap(BaseModel):
     date: dt.date | None
+    # What sizes the tiles: "market_cap", or "dollar_volume" while profiles are missing.
+    size_basis: str
     tiles: list[HeatmapTile]
 
 

@@ -81,10 +81,16 @@ export type HeatmapTile = {
   change_percent: number
   volume: number
   dollar_volume: number
+  /** USD (Yahoo profile). */
+  market_cap: number | null
+  /** Yahoo sector, in English; null without a profile. */
+  sector: string | null
 }
 
 export type Heatmap = {
   date: string | null
+  /** What sizes the tiles: market cap, or dollar volume while profiles are missing. */
+  size_basis: 'market_cap' | 'dollar_volume'
   tiles: HeatmapTile[]
 }
 
