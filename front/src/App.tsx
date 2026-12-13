@@ -1,7 +1,9 @@
 import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/react'
 import { Link, NavLink, Route, Routes, useNavigate } from 'react-router'
+import { CompareTray } from './components/CompareTray'
 import { SearchBox } from './components/SearchBox'
 import { ServerWakeNotice } from './components/ServerWakeNotice'
+import { useCompareList } from './hooks/useCompareList'
 import { useServerWake } from './hooks/useServerWake'
 import { CatalogPage } from './pages/CatalogPage'
 import { ComparePage } from './pages/ComparePage'
@@ -15,6 +17,7 @@ function App() {
   const navigate = useNavigate()
   // Checked once per page load: the free-tier API may be asleep (see useServerWake).
   const server = useServerWake()
+  const compare = useCompareList()
 
   return (
     <>
@@ -27,7 +30,10 @@ function App() {
             Marché
           </NavLink>
           <NavLink to="/catalog">Catalogue</NavLink>
-          <NavLink to="/compare">Comparer</NavLink>
+          <NavLink to="/compare">
+            Comparer
+            {compare.symbols.length > 0 && <span className="nav-count">{compare.symbols.length}</span>}
+          </NavLink>
           <NavLink to="/news">Actualité</NavLink>
           <span className="nav-divider" aria-hidden="true" />
           <NavLink to="/watchlist">Ma liste</NavLink>
@@ -90,6 +96,7 @@ function App() {
           en investissement.
         </span>
       </footer>
+      <CompareTray />
     </>
   )
 }

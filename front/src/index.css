@@ -3023,3 +3023,275 @@ button.link.reset-filters:hover:not(:disabled) {
     font-size: 1.1rem;
   }
 }
+
+/* ---- Interlinking: quick actions, compare tray ---- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.data .actions-col {
+  width: 1%;
+  padding-left: 4px;
+}
+
+.row-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+button.quick-action {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  font-size: 0.95rem;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--grid);
+  border-radius: 50%;
+}
+
+button.quick-action:hover:not(:disabled) {
+  opacity: 1;
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+button.quick-action.on {
+  color: var(--accent-text);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+button.quick-action.on:hover:not(:disabled) {
+  color: var(--accent-text);
+  opacity: 0.85;
+}
+
+.nav-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  margin-left: 6px;
+  padding: 0 4px;
+  font-size: 0.62rem;
+  letter-spacing: normal;
+  color: var(--accent-text);
+  background: var(--accent);
+  border-radius: 999px;
+  vertical-align: 1px;
+}
+
+.compare-tray {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 14px 20px;
+  max-width: min(960px, calc(100vw - 32px));
+  padding: 10px 12px 10px 22px;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  box-shadow: var(--shadow);
+  animation: tray-in 0.25s ease-out;
+}
+
+@keyframes tray-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+
+.compare-tray .eyebrow {
+  white-space: nowrap;
+  color: var(--accent);
+}
+
+.compare-tray-chips {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.compare-tray-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px 3px 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid var(--grid);
+  border-radius: 999px;
+}
+
+.compare-tray-chips a {
+  color: var(--text);
+}
+
+.compare-tray-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+
+/* Leave room so the tray never hides the end of a page. */
+body:has(.compare-tray) .site-footer {
+  padding-bottom: 96px;
+}
+
+@media (max-width: 767px) {
+  .compare-tray {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    max-width: none;
+    padding: 8px 8px 8px 16px;
+    transform: none;
+    border-radius: var(--radius);
+  }
+
+  @keyframes tray-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .compare-tray .eyebrow,
+  .compare-tray-actions .link {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .compare-tray {
+    animation: none;
+  }
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.stock-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+
+.stock-tags a {
+  padding: 3px 12px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  border: 1px solid var(--grid);
+  border-radius: 999px;
+}
+
+.stock-tags a:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+.profile-field strong a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.similar-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.similar-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.similar-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 80px 90px auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--grid);
+  font-variant-numeric: tabular-nums;
+}
+
+.similar-list li > span:not(.row-actions) {
+  text-align: right;
+}
+
+.similar-name {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+  color: var(--text);
+}
+
+.similar-name .muted {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .similar-list li {
+    grid-template-columns: minmax(0, 1fr) 70px auto;
+  }
+
+  .similar-list li > .small {
+    display: none;
+  }
+}
+
+.compare-tray-actions .link,
+.compare-tray-chips .link {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.compare-tray-chips .link {
+  padding: 0 4px;
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+/* Keeps hidden labels inside their scrolling table (else they widen the page on phones). */
+.data .actions-col {
+  position: relative;
+}
+
+/* Small phones: the catalogue keeps name, move and the follow / compare buttons in view. */
+@media (max-width: 479px) {
+  .hide-narrow {
+    display: none;
+  }
+}

@@ -1,15 +1,16 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, type CompareRow } from '../api'
 import { SearchBox } from '../components/SearchBox'
 import { Status } from '../components/Status'
 import { formatEur, formatPercent, formatRatio, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
+import { COMPARE_MAX, useCompareList } from '../hooks/useCompareList'
 
 // The trading grid (and its chart library) is only downloaded when the Graphiques tab opens.
 const ChartGrid = lazy(() => import('../components/trading/ChartGrid').then((m) => ({ default: m.ChartGrid })))
 
-const MAX = 10
+const MAX = COMPARE_MAX
 
 /** One-click examples for a first visit: rivals people often weigh against each other. */
 const SUGGESTIONS = [
@@ -49,17 +50,27 @@ function bestValue(rows: CompareRow[], metric: Metric): number | null {
 
 export function ComparePage() {
   const [params, setParams] = useSearchParams()
-  const symbols = (params.get('s') ?? '')
+  const compare = useCompareList()
+  // A shared link (?s=...) wins; otherwise the selection picked on other pages.
+  const fromUrl = (params.get('s') ?? '')
     .split(',')
     .map((s) => s.trim().toUpperCase())
     .filter(Boolean)
     .slice(0, MAX)
+  const symbols = fromUrl.length ? fromUrl : compare.symbols
+  const urlKey = fromUrl.join(',')
+  // Opening a link makes it the current selection, so the other pages show the same one.
+  useEffect(() => {
+    if (urlKey && urlKey !== compare.symbols.join(',')) compare.set(urlKey.split(','))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlKey])
   const key = symbols.join(',')
   const view = params.get('view') === 'charts' ? 'charts' : 'table'
   // The comparison table is only computed when shown (it loads every stock server-side).
   const data = useApi(view === 'table' && key ? key : null, () => api.compare(symbols))
 
   const setSymbols = (next: string[]) => {
+    compare.set(next)
     const p: Record<string, string> = {}
     if (next.length) p.s = next.join(',')
     if (view === 'charts') p.view = 'charts'

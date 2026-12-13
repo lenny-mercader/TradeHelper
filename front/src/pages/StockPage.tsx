@@ -1,10 +1,13 @@
-import { SignInButton, useAuth, useClerk } from '@clerk/react'
-import { useState } from 'react'
+import { SignInButton, useAuth } from '@clerk/react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, type LiveQuote, type Quote } from '../api'
+import { countryLabel } from '../countryGroups'
 import { OrderForm } from '../components/OrderForm'
 import { PriceChart } from '../components/PriceChart'
 import { ProfileTabs } from '../components/ProfileTabs'
+import { CompareToggle, FollowToggle } from '../components/QuickActions'
+import { SimilarStocks } from '../components/SimilarStocks'
 import { Status } from '../components/Status'
 import {
   formatDate,
@@ -17,12 +20,14 @@ import {
 } from '../format'
 import { useApi } from '../hooks/useApi'
 import { usePolling } from '../hooks/usePolling'
+import { markFollowed } from '../hooks/useFollowed'
+import { catalogUrl } from '../links'
+import { sectorLabel } from '../sectors'
 import { DISCLAIMER } from '../trading'
 
 export function StockPage() {
   const symbol = (useParams().symbol ?? '').toUpperCase()
-  const { isLoaded, isSignedIn, userId } = useAuth()
-  const clerk = useClerk()
+  const { isLoaded, userId } = useAuth()
   // Keyed by user too: `followed` depends on who is signed in. Wait for Clerk to avoid a double load.
   const quote = useApi(isLoaded ? `${symbol}:${userId ?? 'anonymous'}` : null, () =>
     api.instrument(symbol),
@@ -34,26 +39,12 @@ export function StockPage() {
   const live = useApi(quote.data ? `${symbol}:${tick}` : null, () => api.live(symbol), {
     keepPrevious: true,
   })
-  const [busy, setBusy] = useState(false)
-  const [actionError, setActionError] = useState<string | null>(null)
-
-  async function toggleFollow() {
-    if (!quote.data) return
-    if (!isSignedIn) {
-      clerk.openSignIn()
-      return
-    }
-    setBusy(true)
-    setActionError(null)
-    try {
-      await (quote.data.followed ? api.unfollow(symbol) : api.follow(symbol))
-      quote.reload()
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : String(err))
-    } finally {
-      setBusy(false)
-    }
-  }
+  const profile = useApi(quote.data ? symbol : null, () => api.profile(symbol))
+  // The page's own "followed" flag seeds the state shared with every other follow button.
+  const followedFlag = quote.data?.followed
+  useEffect(() => {
+    if (followedFlag !== undefined) markFollowed(symbol, followedFlag)
+  }, [symbol, followedFlag])
 
   // keepPrevious may still hold the previous stock's price right after navigating.
   const lq = live.data && live.data.symbol === quote.data?.symbol ? live.data : null
@@ -92,6 +83,16 @@ export function StockPage() {
                 {q.currency ? ` · ${q.currency}` : ''}
               </span>
               <h1>{q.name ?? q.symbol}</h1>
+              {profile.data && (profile.data.sector || profile.data.country) && (
+                <p className="stock-tags">
+                  {profile.data.sector && (
+                    <Link to={catalogUrl({ sector: profile.data.sector })}>{sectorLabel(profile.data.sector)}</Link>
+                  )}
+                  {profile.data.country && (
+                    <Link to={catalogUrl({ country: profile.data.country })}>{countryLabel(profile.data.country)}</Link>
+                  )}
+                </p>
+              )}
               <p className="stock-price">
                 <span>{formatEur(q.close)}</span>
                 <span className={trendClass(q.change_percent)}>{formatPercent(q.change_percent)}</span>
@@ -108,20 +109,10 @@ export function StockPage() {
               </p>
             </div>
             <div className="actions">
-              <button
-                type="button"
-                className={q.followed ? 'secondary' : undefined}
-                onClick={toggleFollow}
-                disabled={busy}
-              >
-                {q.followed ? 'Ne plus suivre' : 'Suivre'}
-              </button>
-              <Link className="button secondary" to={`/compare?s=${encodeURIComponent(q.symbol)}`}>
-                Comparer
-              </Link>
+              <FollowToggle symbol={q.symbol} variant="full" />
+              <CompareToggle symbol={q.symbol} variant="full" />
             </div>
           </div>
-          {actionError && <p className="error">Erreur : {actionError}</p>}
 
           <div className="stats">
             <div>
@@ -151,7 +142,13 @@ export function StockPage() {
 
           <TradePanel quote={q} />
 
-          <ProfileTabs symbol={q.symbol} currency={q.currency} />
+          <ProfileTabs profile={profile} currency={q.currency} />
+
+          <SimilarStocks
+            symbol={q.symbol}
+            sector={profile.data?.sector ?? null}
+            country={profile.data?.country ?? null}
+          />
         </>
       )}
     </>

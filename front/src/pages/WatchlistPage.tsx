@@ -10,6 +10,8 @@ import { SelectionList } from '../components/SelectionList'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
 import { useApi } from '../hooks/useApi'
+import { compareUrl } from '../hooks/useCompareList'
+import { markFollowed } from '../hooks/useFollowed'
 import { useStoredState } from '../hooks/useStoredState'
 
 const DEFAULT_CHECKED = 3
@@ -217,10 +219,12 @@ export function WatchlistPage() {
       <div className="toolbar">
         <SearchBox
           placeholder="Ajouter une action…"
-          onSelect={(r) => run(`Ajout de ${r.symbol}…`, () => api.follow(r.symbol))}
+          onSelect={(r) =>
+            run(`Ajout de ${r.symbol}…`, () => api.follow(r.symbol).then(() => markFollowed(r.symbol, true)))
+          }
         />
         {symbols.length > 1 && (
-          <Link className="button" to={`/compare?s=${encodeURIComponent(symbols.slice(0, 10).join(','))}`}>
+          <Link className="button" to={compareUrl(symbols.slice(0, 10))}>
             Comparer {Math.min(symbols.length, 10)} actions
           </Link>
         )}
@@ -234,7 +238,9 @@ export function WatchlistPage() {
       {quotes.length > 0 && view === 'list' && (
         <QuoteTable
           quotes={quotes}
-          onRemove={(symbol) => run(`Retrait de ${symbol}…`, () => api.unfollow(symbol))}
+          onRemove={(symbol) =>
+            run(`Retrait de ${symbol}…`, () => api.unfollow(symbol).then(() => markFollowed(symbol, false)))
+          }
           onToggleFavorite={toggleFavorite}
         />
       )}

@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { Quote } from '../api'
 import { formatDate, formatEur, formatLocal, formatPercent, trendClass } from '../format'
+import { CompareToggle } from './QuickActions'
 
 const MAX_FAVORITES = 5
 
@@ -24,6 +25,9 @@ export function QuoteTable({ quotes, onRemove, onToggleFavorite }: Props) {
             <th>Variation</th>
             <th>Prix local</th>
             <th>Date</th>
+            <th className="actions-col">
+              <span className="sr-only">Comparer</span>
+            </th>
             {onRemove && <th />}
           </tr>
         </thead>
@@ -56,6 +60,9 @@ export function QuoteTable({ quotes, onRemove, onToggleFavorite }: Props) {
                 <td className={trendClass(q.change_percent)}>{formatPercent(q.change_percent)}</td>
                 <td className="muted">{formatLocal(q.close_local, q.currency)}</td>
                 <td className="muted">{formatDate(q.date)}</td>
+                <td className="actions-col">
+                  <CompareToggle symbol={q.symbol} />
+                </td>
                 {onRemove && (
                   <td>
                     <button type="button" className="link" onClick={() => onRemove(q.symbol)}>

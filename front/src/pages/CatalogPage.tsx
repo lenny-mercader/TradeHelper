@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api, type CatalogSort } from '../api'
+import { CompareToggle, FollowToggle } from '../components/QuickActions'
 import { Status } from '../components/Status'
 import { CONTINENTS, countryLabel } from '../countryGroups'
 import { sectorLabel } from '../sectors'
@@ -114,11 +115,11 @@ export function CatalogPage() {
     else update({ sort: column, order: FIRST_ORDER[column] })
   }
 
-  function sortHeader(column: CatalogSort, label: string, left = false) {
+  function sortHeader(column: CatalogSort, label: string, className?: string) {
     const current = sort === column
     return (
       <th
-        className={left ? 'left' : undefined}
+        className={className}
         aria-sort={current ? (order === 'asc' ? 'ascending' : 'descending') : 'none'}
       >
         <button type="button" className={`sort-header${current ? ' current' : ''}`} onClick={() => sortBy(column)}>
@@ -261,12 +262,15 @@ export function CatalogPage() {
               <table className="data">
                 <thead>
                   <tr>
-                    {sortHeader('name', 'Action', true)}
+                    {sortHeader('name', 'Action', 'left')}
                     <th className="left hide-mobile">Pays</th>
                     <th className="left hide-mobile">Secteur</th>
-                    <th>Cours</th>
+                    <th className="hide-narrow">Cours</th>
                     {sortHeader('change', 'Variation')}
-                    {sortHeader('market_cap', 'Capitalisation')}
+                    {sortHeader('market_cap', 'Capitalisation', 'hide-mobile')}
+                    <th className="actions-col">
+                      <span className="sr-only">Actions</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -276,7 +280,7 @@ export function CatalogPage() {
                       className="row-link"
                       // The whole row opens the stock; the symbol stays a real link for keyboards.
                       onClick={(e) => {
-                        if (!(e.target as HTMLElement).closest('a')) navigate(`/stock/${encodeURIComponent(r.symbol)}`)
+                        if (!(e.target as HTMLElement).closest('a, button')) navigate(`/stock/${encodeURIComponent(r.symbol)}`)
                       }}
                     >
                       <td className="instrument-cell">
@@ -287,11 +291,17 @@ export function CatalogPage() {
                       </td>
                       <td className="left muted hide-mobile">{r.country ? countryLabel(r.country) : '—'}</td>
                       <td className="left muted hide-mobile">{r.sector ? sectorLabel(r.sector) : '—'}</td>
-                      <td>{formatEur(r.close)}</td>
+                      <td className="hide-narrow">{formatEur(r.close)}</td>
                       <td className={trendClass(r.change_percent)}>
                         {formatPercent(r.change_percent)}
                       </td>
-                      <td className="muted">{formatCompactLocal(r.market_cap, 'EUR')}</td>
+                      <td className="muted hide-mobile">{formatCompactLocal(r.market_cap, 'EUR')}</td>
+                      <td className="actions-col">
+                        <span className="row-actions">
+                          <FollowToggle symbol={r.symbol} />
+                          <CompareToggle symbol={r.symbol} />
+                        </span>
+                      </td>
                     </tr>
                   ))}
                 </tbody>

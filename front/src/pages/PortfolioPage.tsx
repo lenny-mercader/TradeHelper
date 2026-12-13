@@ -17,6 +17,7 @@ import {
   trendClass,
 } from '../format'
 import { useApi } from '../hooks/useApi'
+import { compareUrl, COMPARE_MAX } from '../hooks/useCompareList'
 import { usePolling } from '../hooks/usePolling'
 import { DISCLAIMER, SIDE_LABEL, STATUS_LABEL, TYPE_LABEL } from '../trading'
 
@@ -106,7 +107,14 @@ export function PortfolioPage() {
             {history.data && <PortfolioChart history={history.data} initialCash={p.initial_cash} />}
           </div>
 
-          <h2 className="section-title">Positions</h2>
+          <div className="section-head">
+            <h2 className="section-title">Positions</h2>
+            {p.positions.length > 1 && (
+              <Link className="panel-link" to={compareUrl(p.positions.slice(0, COMPARE_MAX).map((pos) => pos.symbol))}>
+                Comparer mes positions →
+              </Link>
+            )}
+          </div>
           <Positions p={p} />
 
           <h2 className="section-title">Passer un ordre</h2>

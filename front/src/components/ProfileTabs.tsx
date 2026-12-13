@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { api, type InstrumentProfile } from '../api'
+import { Link } from 'react-router'
+import type { InstrumentProfile } from '../api'
 import {
   formatCompactLocal,
   formatFractionPercent,
@@ -7,8 +8,8 @@ import {
   formatRatio,
   formatVolume,
 } from '../format'
-import { useApi } from '../hooks/useApi'
 import { countryLabel } from '../countryGroups'
+import { catalogUrl } from '../links'
 import { sectorLabel } from '../sectors'
 import { Status } from './Status'
 
@@ -29,13 +30,13 @@ const RECOMMENDATION_LABELS: Record<string, string> = {
 const decimal = (v: number | null | undefined, digits: number) =>
   v == null ? DASH : v.toLocaleString('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 
-function Field({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Field({ label, value, hint, to }: { label: string; value: string; hint?: string; to?: string }) {
   return (
     <div className="profile-field">
       <span className={`eyebrow${hint ? ' has-hint' : ''}`} title={hint}>
         {label}
       </span>
-      <strong>{value}</strong>
+      <strong>{to ? <Link to={to} title="Voir ces actions dans le catalogue">{value}</Link> : value}</strong>
     </div>
   )
 }
@@ -56,9 +57,9 @@ function ProfilTab({ p }: { p: InstrumentProfile }) {
         </div>
       )}
       <div className="profile-grid">
-        <Field label="Secteur" value={p.sector ? sectorLabel(p.sector) : DASH} />
+        <Field label="Secteur" value={p.sector ? sectorLabel(p.sector) : DASH} to={p.sector ? catalogUrl({ sector: p.sector }) : undefined} />
         <Field label="Industrie" value={p.industry ?? DASH} />
-        <Field label="Pays" value={p.country ? countryLabel(p.country) : DASH} />
+        <Field label="Pays" value={p.country ? countryLabel(p.country) : DASH} to={p.country ? catalogUrl({ country: p.country }) : undefined} />
         <Field label="Employés" value={p.employees != null ? formatVolume(p.employees) : DASH} />
         {p.website && (
           <div className="profile-field">
@@ -130,13 +131,13 @@ function MarcheTab({ p }: { p: InstrumentProfile }) {
 }
 
 type Props = {
-  symbol: string
+  /** Loaded by the stock page, which also needs the sector for similar stocks. */
+  profile: { data?: InstrumentProfile; error?: string; loading: boolean }
   currency: string | null
 }
 
-export function ProfileTabs({ symbol, currency }: Props) {
+export function ProfileTabs({ profile, currency }: Props) {
   const [tab, setTab] = useState<Tab>('Profil')
-  const profile = useApi(symbol, () => api.profile(symbol))
 
   return (
     <section className="panel profile-tabs">
