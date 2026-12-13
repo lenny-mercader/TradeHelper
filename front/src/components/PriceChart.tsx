@@ -223,7 +223,7 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
               stroke="var(--muted)"
               tickLine={false}
               axisLine={false}
-              fontSize={11}
+              fontSize={12}
             />
             <YAxis
               domain={['auto', 'auto']}
@@ -232,7 +232,7 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
               stroke="var(--muted)"
               tickLine={false}
               axisLine={false}
-              fontSize={11}
+              fontSize={12}
             />
             {range === '1D' && series.base != null && (
               <ReferenceLine
@@ -241,7 +241,7 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
                 ifOverflow="extendDomain"
                 stroke="var(--muted)"
                 strokeDasharray="4 4"
-                label={{ value: 'Clôture veille', position: 'insideTopLeft', fill: 'var(--muted)', fontSize: 11 }}
+                label={{ value: 'Clôture veille', position: 'insideTopLeft', fill: 'var(--muted)', fontSize: 12 }}
               />
             )}
             <Tooltip

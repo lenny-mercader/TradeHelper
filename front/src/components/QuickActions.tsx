@@ -62,3 +62,19 @@ export function CompareToggle({ symbol, variant = 'icon' }: Props) {
     </button>
   )
 }
+
+/** Says once, in words, what the two icon buttons do (criterion H2: an icon alone is ambiguous). */
+export function QuickActionsLegend() {
+  return (
+    <span className="muted small quick-legend">
+      <span className="quick-legend-icon" aria-hidden="true">
+        +
+      </span>{' '}
+      ajoute à Ma liste ·{' '}
+      <span className="quick-legend-icon" aria-hidden="true">
+        ⇄
+      </span>{' '}
+      ajoute au comparateur
+    </span>
+  )
+}

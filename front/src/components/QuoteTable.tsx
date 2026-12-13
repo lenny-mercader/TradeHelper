@@ -19,16 +19,24 @@ export function QuoteTable({ quotes, onRemove, onToggleFavorite }: Props) {
       <table className="data">
         <thead>
           <tr>
-            {onToggleFavorite && <th />}
-            <th>Action</th>
+            {onToggleFavorite && (
+              <th>
+                <span className="sr-only">Favori</span>
+              </th>
+            )}
+            <th className="left">Action</th>
             <th>Cours</th>
             <th>Variation</th>
             <th>Prix local</th>
-            <th>Date</th>
+            <th>Séance</th>
             <th className="actions-col">
               <span className="sr-only">Comparer</span>
             </th>
-            {onRemove && <th />}
+            {onRemove && (
+              <th>
+                <span className="sr-only">Retirer</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -42,8 +50,15 @@ export function QuoteTable({ quotes, onRemove, onToggleFavorite }: Props) {
                       type="button"
                       className="star-button"
                       aria-pressed={q.favorite}
+                      aria-label={`${q.symbol} en favori sur l’accueil`}
                       disabled={disabled}
-                      title={disabled ? `${MAX_FAVORITES} favoris maximum` : undefined}
+                      title={
+                        disabled
+                          ? `${MAX_FAVORITES} favoris au plus : retirez-en un pour choisir celui-ci`
+                          : q.favorite
+                            ? 'Retirer des favoris de l’accueil'
+                            : 'Mettre en favori sur l’accueil'
+                      }
                       onClick={() => onToggleFavorite(q.symbol, !q.favorite)}
                     >
                       {q.favorite ? '★' : '☆'}
@@ -53,7 +68,7 @@ export function QuoteTable({ quotes, onRemove, onToggleFavorite }: Props) {
                 <td className="instrument-cell">
                   <Link to={`/stock/${encodeURIComponent(q.symbol)}`}>
                     <span className="symbol">{q.symbol}</span>
-                    <span className="name muted">{q.name ?? ''}</span>
+                    <span className="name muted" title={q.name ?? undefined}>{q.name ?? ''}</span>
                   </Link>
                 </td>
                 <td>{formatEur(q.close)}</td>
@@ -65,7 +80,12 @@ export function QuoteTable({ quotes, onRemove, onToggleFavorite }: Props) {
                 </td>
                 {onRemove && (
                   <td>
-                    <button type="button" className="link" onClick={() => onRemove(q.symbol)}>
+                    <button
+                      type="button"
+                      className="link"
+                      aria-label={`Retirer ${q.symbol} de Ma liste`}
+                      onClick={() => onRemove(q.symbol)}
+                    >
                       Retirer
                     </button>
                   </td>

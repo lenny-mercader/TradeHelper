@@ -1,6 +1,8 @@
 import { NewsSection } from '../components/NewsSection'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 export function NewsPage() {
+  useDocumentTitle('Actualité')
   return (
     <>
       <header className="page-intro">

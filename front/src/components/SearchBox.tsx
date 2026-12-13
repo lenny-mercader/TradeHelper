@@ -13,7 +13,7 @@ type Props = {
 const DEBOUNCE_MS = 300
 
 export function SearchBox({
-  placeholder = 'Rechercher une action…',
+  placeholder = 'Rechercher une action',
   onSelect,
   autoFocus = false,
   shortcut = false,

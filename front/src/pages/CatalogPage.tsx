@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api, type CatalogSort } from '../api'
-import { CompareToggle, FollowToggle } from '../components/QuickActions'
+import { CompareToggle, FollowToggle, QuickActionsLegend } from '../components/QuickActions'
 import { Status } from '../components/Status'
 import { CONTINENTS, countryLabel } from '../countryGroups'
 import { sectorLabel } from '../sectors'
 import { formatCompactLocal, formatEur, formatPercent, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 /** Default direction when a column is first chosen: names A to Z, figures largest first. */
 const FIRST_ORDER: Record<CatalogSort, 'asc' | 'desc'> = { name: 'asc', change: 'desc', market_cap: 'desc' }
@@ -49,6 +50,7 @@ function useFilters() {
 const SEARCH_DEBOUNCE_MS = 300
 
 export function CatalogPage() {
+  useDocumentTitle('Catalogue des actions')
   const { q, countries, sector, sort, order, page, update } = useFilters()
   const navigate = useNavigate()
   // Debounced locally: the URL (and the refetch it triggers) only updates after a short pause,
@@ -146,10 +148,14 @@ export function CatalogPage() {
       </header>
 
       <div className="catalog-layout">
-        <aside className="catalog-filters panel">
+        <aside className="catalog-filters panel" aria-labelledby="filtres">
+          <h2 className="sr-only" id="filtres">
+            Filtres
+          </h2>
           <div className="search">
             <input
               type="search"
+              aria-label="Filtrer par nom ou symbole"
               placeholder="Nom ou symbole…"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
@@ -245,7 +251,9 @@ export function CatalogPage() {
                 Effacer les filtres
               </button>
             )}
-            <span className="muted small sort-hint">Cliquez sur un en-tête pour trier</span>
+            <span className="muted small sort-hint">
+              Cliquez sur un en-tête pour trier · <QuickActionsLegend />
+            </span>
           </div>
 
           <Status loading={result.loading} error={result.error} />
@@ -254,6 +262,20 @@ export function CatalogPage() {
             <div className="empty-state">
               <p className="empty-title">Aucune action trouvée</p>
               <p className="muted">Essayez un autre nom, ou élargissez les pays et le secteur.</p>
+              {(q || countries.length > 0 || sector) && (
+                <p className="empty-actions">
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => {
+                      setSearchInput('')
+                      update({ q: '', countries: [], sector: '' })
+                    }}
+                  >
+                    Effacer les filtres
+                  </button>
+                </p>
+              )}
             </div>
           )}
 
@@ -263,8 +285,7 @@ export function CatalogPage() {
                 <thead>
                   <tr>
                     {sortHeader('name', 'Action', 'left')}
-                    <th className="left hide-mobile">Pays</th>
-                    <th className="left hide-mobile">Secteur</th>
+                    <th className="left hide-mobile">Pays · secteur</th>
                     <th className="hide-narrow">Cours</th>
                     {sortHeader('change', 'Variation')}
                     {sortHeader('market_cap', 'Capitalisation', 'hide-mobile')}
@@ -289,8 +310,10 @@ export function CatalogPage() {
                           <span className="name muted">{r.name ?? ''}</span>
                         </Link>
                       </td>
-                      <td className="left muted hide-mobile">{r.country ? countryLabel(r.country) : '—'}</td>
-                      <td className="left muted hide-mobile">{r.sector ? sectorLabel(r.sector) : '—'}</td>
+                      <td className="left hide-mobile place-cell">
+                        <span>{r.country ? countryLabel(r.country) : '—'}</span>
+                        <span className="muted">{r.sector ? sectorLabel(r.sector) : 'Secteur inconnu'}</span>
+                      </td>
                       <td className="hide-narrow">{formatEur(r.close)}</td>
                       <td className={trendClass(r.change_percent)}>
                         {formatPercent(r.change_percent)}

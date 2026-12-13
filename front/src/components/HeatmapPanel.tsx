@@ -10,7 +10,8 @@ import { Status } from './Status'
 
 // Fixed, theme-independent colors: a heatmap is its own self-contained visual zone (like a
 // market-data terminal), not themed chrome — white tile labels must stay legible either way.
-const UP = '#4f8c64'
+// Both ends keep white labels above 4.5:1 (WCAG 1.4.3), and so does every blend towards NEUTRAL.
+const UP = '#427a56'
 const DOWN = '#b5503f'
 const NEUTRAL = '#2e2b27'
 // Daily moves beyond this magnitude get the full color; most daily moves are smaller.
@@ -108,6 +109,10 @@ export function HeatmapPanel({ limit = 150 }: Props) {
       </div>
       <Status loading={heat.loading} error={heat.error} />
 
+      {/* 150 links: keyboard users can jump over them (each stock is also in the search). */}
+      <a className="skip-inline" href="#apres-carte">
+        Passer la carte du marché
+      </a>
       <div ref={gridRef} className="heatmap-grid">
         {sectors.map((s) => (
           <div
@@ -126,9 +131,10 @@ export function HeatmapPanel({ limit = 150 }: Props) {
         ))}
         {sectors.flatMap((s) =>
           s.placed.map((t) => {
-            const font = Math.max(10, Math.min(22, Math.sqrt(t.w * t.h) / 5.5))
-            const showSymbol = t.w >= 26 && t.h >= 14
-            const showChange = showSymbol && t.h >= font * 2.6 && t.w >= 38
+            const font = Math.max(12, Math.min(22, Math.sqrt(t.w * t.h) / 5.5))
+            // Labels only where they fit at 12 px or more; the tooltip names every tile.
+            const showSymbol = t.w >= t.symbol.length * font * 0.7 + 6 && t.h >= font * 1.4
+            const showChange = showSymbol && t.h >= font * 2.8 && t.w >= 7 * Math.max(12, font * 0.8) * 0.62
             return (
               <Link
                 key={t.symbol}

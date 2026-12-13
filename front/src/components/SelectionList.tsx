@@ -38,7 +38,7 @@ export function SelectionList({ quotes, selected, max, colorOf, onToggle }: Prop
                   style={{ background: checked ? colorOf(q.symbol) : 'transparent' }}
                 />
                 <span className="symbol">{q.symbol}</span>
-                <span className="name muted">{q.name ?? ''}</span>
+                <span className="name muted" title={q.name ?? undefined}>{q.name ?? ''}</span>
               </label>
             </li>
           )

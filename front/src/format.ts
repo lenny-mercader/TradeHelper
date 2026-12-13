@@ -1,6 +1,5 @@
 const eur = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
 const number = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 })
-const compact = new Intl.NumberFormat('fr-FR', { notation: 'compact', maximumFractionDigits: 1 })
 const date = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' })
 
 const DASH = '—'
@@ -27,21 +26,36 @@ export const formatRatio = (n: number | null | undefined) =>
 export const formatFractionPercent = (n: number | null | undefined) =>
   n == null ? DASH : `${number.format(n * 100)} %`
 
-export const formatVolume = (n: number | null | undefined) => (n == null ? DASH : compact.format(n))
+/**
+ * Compact French amounts, never beyond "Md" (milliard): Intl writes 4.67e12 as "4,67 Bn", where a
+ * French "billion" means 10^12 but most readers see the English "bn" (10^9), a thousandfold
+ * misreading. So 4.67e12 is "4 670 Md".
+ */
+export function formatCompact(n: number | null | undefined): string {
+  if (n == null) return DASH
+  const abs = Math.abs(n)
+  const scaled = (value: number, unit: string) =>
+    `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: Math.abs(value) >= 100 ? 0 : Math.abs(value) >= 10 ? 1 : 2 }).format(value)}\u00a0${unit}`
+  if (abs >= 1e9) return scaled(n / 1e9, 'Md')
+  if (abs >= 1e6) return scaled(n / 1e6, 'M')
+  if (abs >= 1e4) return scaled(n / 1e3, 'k')
+  return number.format(n)
+}
+
+export const formatVolume = (n: number | null | undefined) => formatCompact(n)
 
 export function formatCompactLocal(n: number | null | undefined, currency: string | null | undefined) {
   if (n == null) return DASH
-  if (!currency) return compact.format(n)
+  const amount = formatCompact(n)
+  if (!currency) return amount
+  let symbol = currency
   try {
-    return new Intl.NumberFormat('fr-FR', {
-      style: 'currency',
-      currency,
-      notation: 'compact',
-      maximumFractionDigits: 2,
-    }).format(n)
+    symbol =
+      new Intl.NumberFormat('fr-FR', { style: 'currency', currency }).formatToParts(0).find((p) => p.type === 'currency')?.value ?? currency
   } catch {
-    return `${compact.format(n)} ${currency}`
+    // unknown code: keep it as is
   }
+  return `${amount}\u00a0${symbol}`
 }
 
 export const formatDate = (iso: string | null | undefined) =>

@@ -17,23 +17,37 @@ function FeedCarousel({ feed }: { feed: NewsFeed }) {
   const article = count > 0 ? feed.articles[index % count] : null
   const move = (delta: number) => setIndex((i) => (i + delta + count) % count)
 
-  // Loops on its own every minute; a manual click above resets the clock (the effect re-runs
-  // because `index` is a dependency), so it doesn't also jump right after someone navigates.
+  // Moving content must be controllable (WCAG 2.2.2): it advances on its own every minute, waits
+  // while the pointer or keyboard focus is on it, and stops for good once the reader uses the
+  // arrows.
+  const [held, setHeld] = useState(false)
+  const [manual, setManual] = useState(false)
   useEffect(() => {
-    if (count <= 1) return
+    if (count <= 1 || held || manual) return
     const id = setInterval(() => move(1), AUTO_ADVANCE_MS)
     return () => clearInterval(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count, index])
+  }, [count, index, held, manual])
 
   return (
-    <div className="news-sidebar-feed">
+    <div
+      className="news-sidebar-feed"
+      onMouseEnter={() => setHeld(true)}
+      onMouseLeave={() => setHeld(false)}
+      onFocus={() => setHeld(true)}
+      onBlur={() => setHeld(false)}
+    >
       <a className="news-row-head" href={feed.site_url} target="_blank" rel="noreferrer">
         <img src={feed.logo_url} alt="" width={18} height={18} />
         <span>{feed.name}</span>
+        <span className="sr-only"> (site de la source, nouvel onglet)</span>
       </a>
 
-      {feed.error && <p className="error news-row-error">{feed.error}</p>}
+      {feed.error && (
+        <p className="muted news-row-error" title={feed.error}>
+          Cette source ne répond pas pour l’instant.
+        </p>
+      )}
 
       {article && (
         <div className="news-carousel">
@@ -44,7 +58,10 @@ function FeedCarousel({ feed }: { feed: NewsFeed }) {
               alt=""
               loading="lazy"
             />
-            <span className="news-sidebar-title">{article.title}</span>
+            <span className="news-sidebar-title" lang="en">
+              {article.title}
+            </span>
+            <span className="sr-only"> (article en anglais, nouvel onglet)</span>
             {article.published_at && (
               <span className="muted news-sidebar-date">
                 {formatRelativeDate(article.published_at)}
@@ -55,9 +72,12 @@ function FeedCarousel({ feed }: { feed: NewsFeed }) {
             <div className="news-carousel-nav">
               <button
                 type="button"
-                className="link"
+                className="carousel-arrow"
                 aria-label="Article précédent"
-                onClick={() => move(-1)}
+                onClick={() => {
+                  setManual(true)
+                  move(-1)
+                }}
               >
                 ‹
               </button>
@@ -66,9 +86,12 @@ function FeedCarousel({ feed }: { feed: NewsFeed }) {
               </span>
               <button
                 type="button"
-                className="link"
+                className="carousel-arrow"
                 aria-label="Article suivant"
-                onClick={() => move(1)}
+                onClick={() => {
+                  setManual(true)
+                  move(1)
+                }}
               >
                 ›
               </button>

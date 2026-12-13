@@ -19,6 +19,7 @@ import {
   trendClass,
 } from '../format'
 import { useApi } from '../hooks/useApi'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { usePolling } from '../hooks/usePolling'
 import { markFollowed } from '../hooks/useFollowed'
 import { catalogUrl } from '../links'
@@ -33,6 +34,7 @@ export function StockPage() {
     api.instrument(symbol),
   )
   // Wait for the quote: it triggers the first load of the history on the server.
+  useDocumentTitle(quote.data ? `${quote.data.name ?? symbol} (${symbol})` : symbol)
   const history = useApi(quote.data ? symbol : null, () => api.history(symbol))
   // Intraday price, refetched every minute while the tab is visible (the server caches ~3 min).
   const tick = usePolling(60_000, quote.data !== undefined)
@@ -52,7 +54,7 @@ export function StockPage() {
   if (quote.error && /unknown symbol|not found|introuvable/i.test(quote.error)) {
     return (
       <div className="empty-state">
-        <p className="empty-title">Action introuvable</p>
+        <h1 className="empty-title">Action introuvable</h1>
         <p className="muted">
           Aucune action ne porte le symbole « {symbol} ». Cherchez-la par son nom dans la barre de
           recherche, ou parcourez le catalogue.
@@ -115,10 +117,13 @@ export function StockPage() {
           </div>
 
           <div className="stats">
-            <div>
-              <span className="muted">Prix local</span>
-              <strong>{formatLocal(q.close_local, q.currency)}</strong>
-            </div>
+            {/* Repeats the price above for a stock quoted in euros (D6). */}
+            {q.currency !== 'EUR' && (
+              <div>
+                <span className="muted">Prix en {q.currency ?? 'devise locale'}</span>
+                <strong>{formatLocal(q.close_local, q.currency)}</strong>
+              </div>
+            )}
             <div>
               <span className="muted">Volume</span>
               <strong>{formatVolume(q.volume)}</strong>

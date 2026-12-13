@@ -20,10 +20,13 @@ import { useApi } from '../hooks/useApi'
 import { compareUrl, COMPARE_MAX } from '../hooks/useCompareList'
 import { usePolling } from '../hooks/usePolling'
 import { DISCLAIMER, SIDE_LABEL, STATUS_LABEL, TYPE_LABEL } from '../trading'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const number = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 })
 
 export function PortfolioPage() {
+  useDocumentTitle('Portefeuille')
+  const [resetError, setResetError] = useState<string | null>(null)
   const { isLoaded, isSignedIn, userId } = useAuth()
   // Bumped after every action: reloads the summary first (it fills pending orders), then the rest.
   const [version, setVersion] = useState(0)
@@ -45,7 +48,7 @@ export function PortfolioPage() {
     return (
       <>
         <header className="page-intro">
-          <span className="eyebrow">Paper trading</span>
+          <span className="eyebrow">Argent fictif</span>
           <h1>Portefeuille</h1>
         </header>
         <SignInPrompt
@@ -72,19 +75,32 @@ export function PortfolioPage() {
       )
     )
       return
-    await api.resetPortfolio()
-    reload()
+    setResetError(null)
+    try {
+      await api.resetPortfolio()
+      reload()
+    } catch {
+      setResetError('La réinitialisation a échoué, le portefeuille n’a pas changé. Réessayez dans un moment.')
+    }
   }
 
   return (
     <>
       <div className="page-head">
-        <h1>Portefeuille</h1>
+        <div>
+          <span className="eyebrow page-eyebrow">Argent fictif</span>
+          <h1>Portefeuille</h1>
+        </div>
         <button type="button" className="secondary" onClick={reset} disabled={!p}>
-          Réinitialiser
+          Repartir de 10 000 €
         </button>
       </div>
       <p className="muted">{DISCLAIMER}</p>
+      {resetError && (
+        <p className="status status-error" role="alert">
+          {resetError}
+        </p>
+      )}
 
       <Status
         loading={portfolio.loading}

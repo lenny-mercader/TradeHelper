@@ -1,9 +1,12 @@
+import { useRef } from 'react'
 import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/react'
 import { Link, NavLink, Route, Routes, useNavigate } from 'react-router'
 import { CompareTray } from './components/CompareTray'
 import { SearchBox } from './components/SearchBox'
 import { ServerWakeNotice } from './components/ServerWakeNotice'
 import { useCompareList } from './hooks/useCompareList'
+import { useDocumentTitle } from './hooks/useDocumentTitle'
+import { useRouteFocus } from './hooks/useRouteFocus'
 import { useServerWake } from './hooks/useServerWake'
 import { CatalogPage } from './pages/CatalogPage'
 import { ComparePage } from './pages/ComparePage'
@@ -18,9 +21,14 @@ function App() {
   // Checked once per page load: the free-tier API may be asleep (see useServerWake).
   const server = useServerWake()
   const compare = useCompareList()
+  const mainRef = useRef<HTMLElement>(null)
+  useRouteFocus(mainRef)
 
   return (
     <>
+      <a className="skip-link" href="#contenu">
+        Aller au contenu
+      </a>
       <header className="topbar">
         <Link to="/" className="brand">
           Trade<em>Helper</em>
@@ -32,7 +40,12 @@ function App() {
           <NavLink to="/catalog">Catalogue</NavLink>
           <NavLink to="/compare">
             Comparer
-            {compare.symbols.length > 0 && <span className="nav-count">{compare.symbols.length}</span>}
+            {compare.symbols.length > 0 && (
+              <span className="nav-count">
+                {compare.symbols.length}
+                <span className="sr-only"> actions sélectionnées</span>
+              </span>
+            )}
           </NavLink>
           <NavLink to="/news">Actualité</NavLink>
           <span className="nav-divider" aria-hidden="true" />
@@ -48,7 +61,7 @@ function App() {
               </button>
             </SignInButton>
             <SignUpButton mode="modal">
-              <button type="button">S'inscrire</button>
+              <button type="button">S’inscrire</button>
             </SignUpButton>
           </Show>
           <Show when="signed-in">
@@ -57,7 +70,7 @@ function App() {
         </div>
       </header>
 
-      <main>
+      <main id="contenu" ref={mainRef} tabIndex={-1}>
         {server.state === 'ready' ? (
           <Routes>
             <Route path="/" element={<MarketPage />} />
@@ -69,17 +82,7 @@ function App() {
             <Route path="/news" element={<NewsPage />} />
             <Route
               path="*"
-              element={
-                <div className="empty-state">
-                  <p className="empty-title">Page introuvable</p>
-                  <p className="muted">Cette adresse ne mène nulle part. Cherchez une action ou revenez au marché.</p>
-                  <p className="empty-actions">
-                    <Link className="button" to="/">
-                      Retour au marché
-                    </Link>
-                  </p>
-                </div>
-              }
+              element={<NotFound />}
             />
           </Routes>
         ) : (
@@ -102,3 +105,18 @@ function App() {
 }
 
 export default App
+
+function NotFound() {
+  useDocumentTitle('Page introuvable')
+  return (
+    <div className="empty-state">
+      <h1 className="empty-title">Page introuvable</h1>
+      <p className="muted">Cette adresse ne mène nulle part. Cherchez une action ou revenez au marché.</p>
+      <p className="empty-actions">
+        <Link className="button" to="/">
+          Retour au marché
+        </Link>
+      </p>
+    </div>
+  )
+}

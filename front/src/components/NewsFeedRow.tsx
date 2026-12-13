@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { NewsFeed } from '../api'
 import { formatRelativeDate } from '../format'
 
@@ -9,6 +9,23 @@ type Props = {
 /** One RSS source as a full-width band: its name/logo, then its articles in a scrollable row. */
 export function NewsFeedRow({ feed }: Props) {
   const rowRef = useRef<HTMLDivElement>(null)
+  // Which way the row can still move: an arrow that would do nothing is shown disabled.
+  const [edges, setEdges] = useState({ start: true, end: false })
+
+  function updateEdges() {
+    const row = rowRef.current
+    if (!row) return
+    setEdges({
+      start: row.scrollLeft <= 1,
+      end: row.scrollLeft + row.clientWidth >= row.scrollWidth - 1,
+    })
+  }
+
+  useEffect(() => {
+    updateEdges()
+    window.addEventListener('resize', updateEdges)
+    return () => window.removeEventListener('resize', updateEdges)
+  }, [feed.articles.length])
 
   // A mouse has no obvious way to scroll sideways: arrows move the row by most of its width.
   function scroll(direction: 1 | -1) {
@@ -17,31 +34,51 @@ export function NewsFeedRow({ feed }: Props) {
   }
 
   return (
-    <div className="news-row">
+    <section className="news-row" aria-labelledby={`news-${feed.id}`}>
       <div className="news-row-top">
-        <a className="news-row-head" href={feed.site_url} target="_blank" rel="noreferrer">
-          <img src={feed.logo_url} alt="" width={20} height={20} />
-          <span>{feed.name}</span>
-        </a>
+        <h2 className="news-row-name" id={`news-${feed.id}`}>
+          <a className="news-row-head" href={feed.site_url} target="_blank" rel="noreferrer">
+            <img src={feed.logo_url} alt="" width={20} height={20} />
+            <span>{feed.name}</span>
+            <span className="sr-only"> (site de la source, nouvel onglet)</span>
+          </a>
+        </h2>
         {feed.articles.length > 0 && (
           <div className="news-row-arrows">
-            <button type="button" className="icon-button" aria-label="Articles précédents" onClick={() => scroll(-1)}>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={`Articles précédents de ${feed.name}`}
+              disabled={edges.start}
+              onClick={() => scroll(-1)}
+            >
               ‹
             </button>
-            <button type="button" className="icon-button" aria-label="Articles suivants" onClick={() => scroll(1)}>
+            <button
+              type="button"
+              className="icon-button"
+              aria-label={`Articles suivants de ${feed.name}`}
+              disabled={edges.end}
+              onClick={() => scroll(1)}
+            >
               ›
             </button>
           </div>
         )}
       </div>
 
-      {feed.error && <p className="error news-row-error">{feed.error}</p>}
+      {feed.error && (
+        <p className="muted news-row-error" title={feed.error}>
+          Cette source ne répond pas pour l’instant. Ses articles reviendront au prochain
+          rafraîchissement.
+        </p>
+      )}
       {!feed.error && feed.articles.length === 0 && (
-        <p className="muted news-row-error">Aucun article pour l'instant.</p>
+        <p className="muted news-row-error">Aucun article pour l’instant.</p>
       )}
 
       {feed.articles.length > 0 && (
-        <div className="news-row-articles" ref={rowRef}>
+        <div className="news-row-articles" ref={rowRef} onScroll={updateEdges}>
           {feed.articles.map((article) => (
             <a
               key={article.url}
@@ -56,7 +93,10 @@ export function NewsFeedRow({ feed }: Props) {
                 alt=""
                 loading="lazy"
               />
-              <span className="news-article-title">{article.title}</span>
+              <span className="news-article-title" lang="en">
+                {article.title}
+              </span>
+              <span className="sr-only"> (article en anglais, nouvel onglet)</span>
               {article.published_at && (
                 <span className="muted news-article-date">
                   {formatRelativeDate(article.published_at)}
@@ -66,6 +106,6 @@ export function NewsFeedRow({ feed }: Props) {
           ))}
         </div>
       )}
-    </div>
+    </section>
   )
 }

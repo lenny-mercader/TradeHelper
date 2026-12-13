@@ -10,6 +10,7 @@ import { formatDate, formatEur, formatPercent, formatVolume, trendClass } from '
 import { useApi } from '../hooks/useApi'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useStoredState } from '../hooks/useStoredState'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 function MoversTable({ title, movers }: { title: string; movers: Mover[] }) {
   return (
@@ -26,14 +27,16 @@ function MoversTable({ title, movers }: { title: string; movers: Mover[] }) {
               <Link to={`/stock/${encodeURIComponent(m.symbol)}`}>
                 <span className="movers-id">
                   <span className="symbol">{m.symbol}</span>
-                  <span className="name muted">{m.name ?? ''}</span>
+                  <span className="name muted" title={m.name ?? undefined}>
+                    {m.name ?? ''}
+                  </span>
                 </span>
                 <span className="movers-figures">
                   <span className={`movers-change ${trendClass(m.change_percent)}`}>
                     {formatPercent(m.change_percent)}
                   </span>
                   <span className="muted">
-                    {formatEur(m.close)} · {formatVolume(m.volume)}
+                    {formatEur(m.close)} · vol. {formatVolume(m.volume)}
                   </span>
                 </span>
               </Link>
@@ -54,6 +57,7 @@ type HomeState = {
 const DEFAULT_HOME_STATE: HomeState = { newsOpen: true }
 
 export function MarketPage() {
+  useDocumentTitle('Marché')
   const { isLoaded, isSignedIn, userId } = useAuth()
   const movers = useApi('movers', api.movers)
   // Keyed by user: signing in/out reloads the right list.
@@ -93,15 +97,15 @@ export function MarketPage() {
         <div className="home-center">
           <HeatmapPanel />
 
-          <p className="muted small movers-note">
-            Plus fortes variations de la séance · actions au-dessus de 1 $, volume supérieur à
-            200 k, hors splits.
+          <p className="muted small movers-note" id="apres-carte" tabIndex={-1}>
+            Plus fortes variations de la séance aux États-Unis, parmi les actions à plus de 1 $
+            ayant échangé plus de 200 000 titres (hors divisions d’actions).
           </p>
           <Status loading={movers.loading} error={movers.error} />
           {movers.data && (
             <div className="grid-2">
-              <MoversTable title="Top US" movers={movers.data.gainers} />
-              <MoversTable title="Flop US" movers={movers.data.losers} />
+              <MoversTable title="Plus fortes hausses" movers={movers.data.gainers} />
+              <MoversTable title="Plus fortes baisses" movers={movers.data.losers} />
             </div>
           )}
         </div>

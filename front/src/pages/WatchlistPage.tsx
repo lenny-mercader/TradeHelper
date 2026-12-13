@@ -13,6 +13,7 @@ import { useApi } from '../hooks/useApi'
 import { compareUrl } from '../hooks/useCompareList'
 import { markFollowed } from '../hooks/useFollowed'
 import { useStoredState } from '../hooks/useStoredState'
+import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
 const DEFAULT_CHECKED = 3
 
@@ -126,6 +127,7 @@ function ChartView({
 }
 
 export function WatchlistPage() {
+  useDocumentTitle('Ma liste')
   const { isLoaded, isSignedIn, userId } = useAuth()
   const watchlist = useApi(isSignedIn ? `watchlist:${userId}` : null, api.watchlist)
   const [viewState, updateView] = useStoredState<ViewState>(
@@ -136,6 +138,7 @@ export function WatchlistPage() {
   const [view, setView] = useState<'list' | 'chart'>('list')
   const [pending, setPending] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [removed, setRemoved] = useState<{ symbol: string; favorite: boolean } | null>(null)
   // Shows a toggled favorite instantly instead of waiting for the round trip + refetch.
   const [favoriteOverrides, setFavoriteOverrides] = useState<Record<string, boolean>>({})
   // Fresh data (after any reload) replaces the optimistic guess; adjusted during render
@@ -230,17 +233,54 @@ export function WatchlistPage() {
         )}
       </div>
 
-      {pending && <p className="muted">{pending}</p>}
-      {actionError && <p className="error">Erreur : {actionError}</p>}
+      <div aria-live="polite">
+        {pending && <p className="status muted">{pending}</p>}
+        {removed && !pending && (
+          <p className="status undo-note">
+            {removed.symbol} est retirée de Ma liste.{' '}
+            <button
+              type="button"
+              className="link"
+              onClick={() => {
+                const { symbol, favorite } = removed
+                setRemoved(null)
+                run(`Remise de ${symbol}…`, async () => {
+                  await api.follow(symbol)
+                  markFollowed(symbol, true)
+                  if (favorite) await api.favorite(symbol)
+                })
+              }}
+            >
+              Annuler
+            </button>
+          </p>
+        )}
+      </div>
+      {actionError && (
+        <p className="status status-error" role="alert" title={actionError}>
+          L’opération n’a pas abouti, Ma liste n’a pas changé. Réessayez dans un moment.
+        </p>
+      )}
       <Status loading={watchlist.loading} error={watchlist.error} />
-      {watchlist.data?.length === 0 && <p className="muted">Aucune action suivie pour l'instant.</p>}
+      {watchlist.data?.length === 0 && (
+        <p className="muted">
+          Aucune action suivie pour l’instant. Ajoutez-en une avec le champ ci-dessus, ou depuis le{' '}
+          <Link to="/catalog">catalogue</Link> avec le bouton +.
+        </p>
+      )}
 
       {quotes.length > 0 && view === 'list' && (
         <QuoteTable
           quotes={quotes}
-          onRemove={(symbol) =>
-            run(`Retrait de ${symbol}…`, () => api.unfollow(symbol).then(() => markFollowed(symbol, false)))
-          }
+          onRemove={(symbol) => {
+            const favorite = quotes.find((q) => q.symbol === symbol)?.favorite ?? false
+            run(`Retrait de ${symbol}…`, async () => {
+              await api.unfollow(symbol)
+              markFollowed(symbol, false)
+              // Removing is one click: it can be undone from the message above (E2).
+              setRemoved({ symbol, favorite })
+            })
+          }}
           onToggleFavorite={toggleFavorite}
         />
       )}

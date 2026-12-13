@@ -20,7 +20,7 @@ export function MiniQuoteList({ title, quotes, emptyText }: Props) {
             <li key={q.symbol}>
               <Link to={`/stock/${encodeURIComponent(q.symbol)}`}>
                 <span className="symbol">{q.symbol}</span>
-                <span className="name muted">{q.name ?? ''}</span>
+                <span className="name muted" title={q.name ?? undefined}>{q.name ?? ''}</span>
                 <span className={trendClass(q.change_percent)}>
                   {formatPercent(q.change_percent)}
                 </span>

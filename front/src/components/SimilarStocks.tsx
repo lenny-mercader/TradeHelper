@@ -6,7 +6,7 @@ import { useApi } from '../hooks/useApi'
 import { compareUrl } from '../hooks/useCompareList'
 import { catalogUrl, stockUrl } from '../links'
 import { sectorLabel } from '../sectors'
-import { CompareToggle, FollowToggle } from './QuickActions'
+import { CompareToggle, FollowToggle, QuickActionsLegend } from './QuickActions'
 
 const SHOWN = 6
 
@@ -53,11 +53,17 @@ export function SimilarStocks({ symbol, sector, country }: Props) {
         </div>
       </div>
       <ul className="similar-list">
+        <li className="similar-head" aria-hidden="true">
+          <span>Action</span>
+          <span>Variation</span>
+          <span>Capitalisation</span>
+          <span />
+        </li>
         {rows.map((r) => (
           <li key={r.symbol}>
             <Link to={stockUrl(r.symbol)} className="similar-name">
               <strong>{r.symbol}</strong>
-              <span className="muted">{r.name ?? ''}</span>
+              <span className="muted" title={r.name ?? undefined}>{r.name ?? ''}</span>
             </Link>
             <span className={trendClass(r.change_percent)}>{formatPercent(r.change_percent)}</span>
             <span className="muted small">{formatCompactLocal(r.market_cap, 'EUR')}</span>
@@ -68,6 +74,9 @@ export function SimilarStocks({ symbol, sector, country }: Props) {
           </li>
         ))}
       </ul>
+      <p className="similar-legend">
+        <QuickActionsLegend />
+      </p>
     </section>
   )
 }

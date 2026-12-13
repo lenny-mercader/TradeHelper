@@ -11,6 +11,7 @@ import {
 import { countryLabel } from '../countryGroups'
 import { catalogUrl } from '../links'
 import { sectorLabel } from '../sectors'
+import { Hint } from './Hint'
 import { Status } from './Status'
 
 const TABS = ['Profil', 'Valorisation', 'Analystes', 'Dividende', 'Marché'] as const
@@ -30,13 +31,11 @@ const RECOMMENDATION_LABELS: Record<string, string> = {
 const decimal = (v: number | null | undefined, digits: number) =>
   v == null ? DASH : v.toLocaleString('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 
-function Field({ label, value, hint, to }: { label: string; value: string; hint?: string; to?: string }) {
+function Field({ label, value, hint, to, lang }: { label: string; value: string; hint?: string; to?: string; lang?: string }) {
   return (
     <div className="profile-field">
-      <span className={`eyebrow${hint ? ' has-hint' : ''}`} title={hint}>
-        {label}
-      </span>
-      <strong>{to ? <Link to={to} title="Voir ces actions dans le catalogue">{value}</Link> : value}</strong>
+      <span className="eyebrow">{hint ? <Hint text={hint}>{label}</Hint> : label}</span>
+      <strong lang={lang}>{to ? <Link to={to} title="Voir ces actions dans le catalogue">{value}</Link> : value}</strong>
     </div>
   )
 }
@@ -48,7 +47,10 @@ function ProfilTab({ p }: { p: InstrumentProfile }) {
     <>
       {p.summary && (
         <div className="profile-summary-wrap">
-          <p className={`profile-summary${long && !expanded ? ' clamped' : ''}`}>{p.summary}</p>
+          <p className="muted small profile-summary-note">Description fournie par Yahoo Finance, en anglais.</p>
+          <p className={`profile-summary${long && !expanded ? ' clamped' : ''}`} lang="en">
+            {p.summary}
+          </p>
           {long && (
             <button type="button" className="link read-more" onClick={() => setExpanded((e) => !e)}>
               {expanded ? 'Réduire' : 'Lire la suite'}
@@ -58,7 +60,7 @@ function ProfilTab({ p }: { p: InstrumentProfile }) {
       )}
       <div className="profile-grid">
         <Field label="Secteur" value={p.sector ? sectorLabel(p.sector) : DASH} to={p.sector ? catalogUrl({ sector: p.sector }) : undefined} />
-        <Field label="Industrie" value={p.industry ?? DASH} />
+        <Field label="Industrie" value={p.industry ?? DASH} lang={p.industry ? 'en' : undefined} />
         <Field label="Pays" value={p.country ? countryLabel(p.country) : DASH} to={p.country ? catalogUrl({ country: p.country }) : undefined} />
         <Field label="Employés" value={p.employees != null ? formatVolume(p.employees) : DASH} />
         {p.website && (
@@ -66,6 +68,8 @@ function ProfilTab({ p }: { p: InstrumentProfile }) {
             <span className="eyebrow">Site web</span>
             <a href={p.website} target="_blank" rel="noreferrer">
               {p.website.replace(/^https?:\/\//, '')}
+              <span aria-hidden="true"> ↗</span>
+              <span className="sr-only"> (nouvel onglet)</span>
             </a>
           </div>
         )}
@@ -141,9 +145,9 @@ export function ProfileTabs({ profile, currency }: Props) {
 
   return (
     <section className="panel profile-tabs">
-      <div className="segmented" role="tablist" aria-label="Informations complémentaires">
+      <div className="segmented" role="group" aria-label="Informations complémentaires">
         {TABS.map((t) => (
-          <button key={t} type="button" role="tab" aria-selected={tab === t} aria-pressed={tab === t} onClick={() => setTab(t)}>
+          <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
             {t}
           </button>
         ))}
@@ -151,7 +155,7 @@ export function ProfileTabs({ profile, currency }: Props) {
 
       <Status loading={profile.loading} error={profile.error} />
       {profile.data && (
-        <div className="profile-content" role="tabpanel">
+        <div className="profile-content">
           {tab === 'Profil' && <ProfilTab p={profile.data} />}
           {tab === 'Valorisation' && <ValorisationTab p={profile.data} currency={currency} />}
           {tab === 'Analystes' && <AnalystesTab p={profile.data} currency={currency} />}
