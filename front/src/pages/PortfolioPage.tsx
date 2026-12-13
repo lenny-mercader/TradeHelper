@@ -306,7 +306,7 @@ function Orders({ orders, onChange }: { orders: Order[]; onChange: () => void })
               <th className="left">Statut</th>
               <th className="hide-mobile">Prix d’exécution</th>
               <th>Montant</th>
-              <th />
+              <th className="hide-mobile" />
             </tr>
           </thead>
           <tbody>
@@ -329,6 +329,18 @@ function Orders({ orders, onChange }: { orders: Order[]; onChange: () => void })
                     <div className="muted small">le {formatDate(o.filled_on)}</div>
                   )}
                   {o.reason && <div className="muted small wrap">{o.reason}</div>}
+                  {o.status === 'pending' && (
+                    <div className="mobile-only">
+                      <button
+                        type="button"
+                        className="link"
+                        aria-label={`Annuler l’ordre sur ${o.symbol}`}
+                        onClick={() => cancel(o.id)}
+                      >
+                        Annuler
+                      </button>
+                    </div>
+                  )}
                 </td>
                 <td className="hide-mobile">{o.fill_price != null ? formatLocal(o.fill_price, o.currency) : '—'}</td>
                 <td>
@@ -338,7 +350,7 @@ function Orders({ orders, onChange }: { orders: Order[]; onChange: () => void })
                       ? <span className="muted">≈ {formatEur(o.reserved)}</span>
                       : '—'}
                 </td>
-                <td>
+                <td className="hide-mobile">
                   {o.status === 'pending' && (
                     <button type="button" className="link" onClick={() => cancel(o.id)}>
                       Annuler

@@ -4278,3 +4278,10 @@ main > p,
     max-width: 170px;
   }
 }
+
+@media (max-width: 767px) {
+  /* Orders: the order cell wraps its date line rather than pushing the table wider. */
+  .data td .muted.small.mobile-only {
+    white-space: normal;
+  }
+}
