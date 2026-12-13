@@ -29,7 +29,12 @@ export function NewsFeedRow({ feed }: Props) {
               target="_blank"
               rel="noreferrer"
             >
-              <img src={article.image_url ?? feed.logo_url} alt="" loading="lazy" />
+              <img
+              src={article.image_url ?? feed.logo_url}
+              className={article.image_url ? undefined : "is-logo"}
+              alt=""
+              loading="lazy"
+            />
               <span className="news-article-title">{article.title}</span>
               {article.published_at && (
                 <span className="muted news-article-date">

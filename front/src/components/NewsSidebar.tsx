@@ -38,7 +38,12 @@ function FeedCarousel({ feed }: { feed: NewsFeed }) {
       {article && (
         <div className="news-carousel">
           <a className="news-carousel-article" href={article.url} target="_blank" rel="noreferrer">
-            <img src={article.image_url ?? feed.logo_url} alt="" loading="lazy" />
+            <img
+              src={article.image_url ?? feed.logo_url}
+              className={article.image_url ? undefined : "is-logo"}
+              alt=""
+              loading="lazy"
+            />
             <span className="news-sidebar-title">{article.title}</span>
             {article.published_at && (
               <span className="muted news-sidebar-date">

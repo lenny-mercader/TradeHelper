@@ -108,7 +108,18 @@ export function ComparePage() {
         )}
       </div>
 
-      {symbols.length === 0 && <p className="muted">Ajoute au moins une action.</p>}
+      {symbols.length === 0 && (
+        <div className="empty-state">
+          <span className="welcome-mark" aria-hidden="true">
+            ◆
+          </span>
+          <p className="empty-title">Mettez vos actions côte à côte</p>
+          <p className="muted">
+            Ajoutez jusqu’à {MAX} actions, d’ici ou d’ailleurs, pour comparer leurs performances,
+            leur volatilité et leurs extrêmes sur un an, en euros.
+          </p>
+        </div>
+      )}
       <Status
         loading={data.loading}
         error={data.error}

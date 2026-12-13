@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { Link } from 'react-router'
 import { api, type HeatmapTile } from '../api'
-import { formatCompactLocal, formatDate, formatEur, formatPercent } from '../format'
+import { formatCompactLocal, formatEur, formatPercent } from '../format'
 import { useApi } from '../hooks/useApi'
 import { useElementSize } from '../hooks/useElementSize'
 import { sectorLabel } from '../sectors'
@@ -10,9 +10,9 @@ import { Status } from './Status'
 
 // Fixed, theme-independent colors: a heatmap is its own self-contained visual zone (like a
 // market-data terminal), not themed chrome — white tile labels must stay legible either way.
-const UP = '#16a34a'
-const DOWN = '#dc2626'
-const NEUTRAL = '#3f4350'
+const UP = '#4f8c64'
+const DOWN = '#b5503f'
+const NEUTRAL = '#2e2b27'
 // Daily moves beyond this magnitude get the full color; most daily moves are smaller.
 const MAX_INTENSITY_PERCENT = 3
 const LEGEND_STEPS = [-3, -2, -1, 0, 1, 2, 3]
@@ -91,7 +91,7 @@ export function HeatmapPanel({ limit = 150 }: Props) {
     <section className="panel heatmap-panel">
       <div className="heatmap-head">
         <div>
-          <h2>Marché US {heat.data?.date ? `— séance du ${formatDate(heat.data.date)}` : ''}</h2>
+          <h2>Carte du marché</h2>
           <p className="muted small">
             {byCap
               ? `${heat.data?.tiles.length ?? ''} plus grosses capitalisations, regroupées par secteur · taille : capitalisation · couleur : variation du jour`

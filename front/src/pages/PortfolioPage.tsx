@@ -43,9 +43,20 @@ export function PortfolioPage() {
   if (!isSignedIn) {
     return (
       <>
-        <h1>Portefeuille</h1>
-        <SignInPrompt message="Connectez-vous pour trader avec 10 000 € fictifs." />
-        <p className="muted">{DISCLAIMER}</p>
+        <header className="page-intro">
+          <span className="eyebrow">Paper trading</span>
+          <h1>Portefeuille</h1>
+        </header>
+        <SignInPrompt
+          title="Investissez sans risquer un euro"
+          message="Un portefeuille fictif de 10 000 € pour tester vos idées sur les vrais cours."
+          points={[
+            "Achetez et vendez n’importe quelle action du catalogue",
+            "Suivez la valeur, les plus-values et la répartition",
+            "Comparez votre performance au S&P 500",
+          ]}
+        />
+        <p className="muted small welcome-footnote">{DISCLAIMER}</p>
       </>
     )
   }

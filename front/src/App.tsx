@@ -20,7 +20,7 @@ function App() {
     <>
       <header className="topbar">
         <Link to="/" className="brand">
-          TradeHelper
+          Trade<em>Helper</em>
         </Link>
         <nav>
           <NavLink to="/" end>

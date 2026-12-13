@@ -177,8 +177,19 @@ export function WatchlistPage() {
   if (!isSignedIn) {
     return (
       <>
-        <h1>Actions suivies</h1>
-        <SignInPrompt />
+        <header className="page-intro">
+          <span className="eyebrow">Votre sélection</span>
+          <h1>Actions suivies</h1>
+        </header>
+        <SignInPrompt
+          title="Gardez un œil sur vos valeurs"
+          message="Composez votre liste d’actions, partout dans le monde, et retrouvez-la sur chaque appareil."
+          points={[
+            "Cours et variations du jour en un coup d’œil",
+            "Jusqu’à 5 favoris mis en avant sur l’accueil",
+            "Performances comparées sur un même graphique",
+          ]}
+        />
       </>
     )
   }

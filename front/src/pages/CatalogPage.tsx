@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, type CatalogSort } from '../api'
 import { Status } from '../components/Status'
-import { CONTINENTS } from '../countryGroups'
+import { CONTINENTS, countryLabel } from '../countryGroups'
+import { sectorLabel } from '../sectors'
 import { formatCompactLocal, formatEur, formatPercent, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
 
@@ -114,11 +115,14 @@ export function CatalogPage() {
 
   return (
     <>
-      <h1>Catalogue des actions</h1>
-      <p className="muted">
-        Toutes les actions américaines, plus celles de plus de 500 M€ en Europe, en Asie, au
+      <header className="page-intro">
+        <span className="eyebrow">Plus de 11 000 valeurs</span>
+        <h1>Catalogue des actions</h1>
+        <p className="muted">
+          Toutes les actions américaines, plus celles de plus de 500 M€ en Europe, en Asie, au
         Canada et en Australie. Les secteurs se complètent progressivement.
-      </p>
+        </p>
+      </header>
 
       <div className="catalog-layout">
         <aside className="catalog-filters panel">
@@ -167,7 +171,7 @@ export function CatalogPage() {
                               checked={countries.includes(c)}
                               onChange={() => toggleCountry(c)}
                             />
-                            {c}
+                            {countryLabel(c)}
                           </label>
                         </li>
                       ))}
@@ -184,7 +188,7 @@ export function CatalogPage() {
                     checked={countries.includes(c)}
                     onChange={() => toggleCountry(c)}
                   />
-                  {c}
+                  {countryLabel(c)}
                 </label>
               </li>
             ))}
@@ -195,7 +199,7 @@ export function CatalogPage() {
             <option value="">Tous les secteurs</option>
             {facets.data?.sectors.map((s) => (
               <option key={s} value={s}>
-                {s}
+                {sectorLabel(s)}
               </option>
             ))}
           </select>
@@ -236,24 +240,25 @@ export function CatalogPage() {
               <table className="data">
                 <thead>
                   <tr>
-                    <th>Symbole</th>
-                    <th>Nom</th>
-                    <th>Pays</th>
-                    <th>Secteur</th>
-                    <th>Clôture (EUR)</th>
+                    <th>Action</th>
+                    <th className="left hide-mobile">Pays</th>
+                    <th className="left hide-mobile">Secteur</th>
+                    <th>Cours</th>
                     <th>Variation</th>
-                    <th>Capitalisation (EUR)</th>
+                    <th>Capitalisation</th>
                   </tr>
                 </thead>
                 <tbody>
                   {result.data.rows.map((r) => (
                     <tr key={r.symbol}>
-                      <td className="symbol">
-                        <Link to={`/stock/${encodeURIComponent(r.symbol)}`}>{r.symbol}</Link>
+                      <td className="instrument-cell">
+                        <Link to={`/stock/${encodeURIComponent(r.symbol)}`}>
+                          <span className="symbol">{r.symbol}</span>
+                          <span className="name muted">{r.name ?? ''}</span>
+                        </Link>
                       </td>
-                      <td className="name">{r.name ?? ''}</td>
-                      <td className="muted">{r.country ?? '—'}</td>
-                      <td className="muted">{r.sector ?? '—'}</td>
+                      <td className="left muted hide-mobile">{r.country ? countryLabel(r.country) : '—'}</td>
+                      <td className="left muted hide-mobile">{r.sector ? sectorLabel(r.sector) : '—'}</td>
                       <td>{formatEur(r.close)}</td>
                       <td className={trendClass(r.change_percent)}>
                         {formatPercent(r.change_percent)}
@@ -268,7 +273,12 @@ export function CatalogPage() {
 
           {pageCount > 1 && (
             <div className="pagination">
-              <button type="button" disabled={page <= 1} onClick={() => update({ page: page - 1 })}>
+              <button
+                type="button"
+                className="secondary"
+                disabled={page <= 1}
+                onClick={() => update({ page: page - 1 })}
+              >
                 ‹ Précédent
               </button>
               <span className="muted">
@@ -276,6 +286,7 @@ export function CatalogPage() {
               </span>
               <button
                 type="button"
+                className="secondary"
                 disabled={page >= pageCount}
                 onClick={() => update({ page: page + 1 })}
               >

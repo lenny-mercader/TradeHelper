@@ -19,9 +19,8 @@ export function QuoteTable({ quotes, onRemove, onToggleFavorite }: Props) {
         <thead>
           <tr>
             {onToggleFavorite && <th />}
-            <th>Symbole</th>
-            <th>Nom</th>
-            <th>Clôture (EUR)</th>
+            <th>Action</th>
+            <th>Cours</th>
             <th>Variation</th>
             <th>Prix local</th>
             <th>Date</th>
@@ -47,10 +46,12 @@ export function QuoteTable({ quotes, onRemove, onToggleFavorite }: Props) {
                     </button>
                   </td>
                 )}
-                <td className="symbol">
-                  <Link to={`/stock/${encodeURIComponent(q.symbol)}`}>{q.symbol}</Link>
+                <td className="instrument-cell">
+                  <Link to={`/stock/${encodeURIComponent(q.symbol)}`}>
+                    <span className="symbol">{q.symbol}</span>
+                    <span className="name muted">{q.name ?? ''}</span>
+                  </Link>
                 </td>
-                <td className="name">{q.name ?? ''}</td>
                 <td>{formatEur(q.close)}</td>
                 <td className={trendClass(q.change_percent)}>{formatPercent(q.change_percent)}</td>
                 <td className="muted">{formatLocal(q.close_local, q.currency)}</td>

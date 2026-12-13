@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
-  Line,
-  LineChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -202,8 +202,14 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
       )}
       {series && points.length >= 2 && (
         <ResponsiveContainer width="100%" height={340}>
-          <LineChart data={points.map((p, i) => ({ ...p, i }))} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="var(--grid)" vertical={false} />
+          <AreaChart data={points.map((p, i) => ({ ...p, i }))} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
+            <defs>
+              <linearGradient id="price-fill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={color} stopOpacity={0.18} />
+                <stop offset="100%" stopColor={color} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid stroke="var(--grid)" vertical={false} />
             {/* Index axis: no empty stretches for nights and weekends on intraday ranges. */}
             <XAxis
               dataKey="i"
@@ -214,6 +220,8 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
               minTickGap={56}
               stroke="var(--muted)"
               tickLine={false}
+              axisLine={false}
+              fontSize={11}
             />
             <YAxis
               domain={['auto', 'auto']}
@@ -222,6 +230,7 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
               stroke="var(--muted)"
               tickLine={false}
               axisLine={false}
+              fontSize={11}
             />
             {range === '1D' && series.base != null && (
               <ReferenceLine
@@ -249,15 +258,17 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
                 )
               }}
             />
-            <Line
+            <Area
               type="linear"
               dataKey="value"
               stroke={color}
+              fill="url(#price-fill)"
               dot={false}
-              strokeWidth={2}
+              activeDot={{ r: 3, strokeWidth: 0, fill: color }}
+              strokeWidth={1.5}
               isAnimationActive={false}
             />
-          </LineChart>
+          </AreaChart>
         </ResponsiveContainer>
       )}
       {intraday && series && (

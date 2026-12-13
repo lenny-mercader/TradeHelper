@@ -13,31 +13,33 @@ import { useStoredState } from '../hooks/useStoredState'
 
 function MoversTable({ title, movers }: { title: string; movers: Mover[] }) {
   return (
-    <section className="panel">
+    <section className="panel movers">
       <h2>{title}</h2>
       {movers.length === 0 ? (
         <p className="muted">Pas encore de données.</p>
       ) : (
-        // table-wrap scrolls horizontally instead of overflowing the panel/page on long names.
-        <div className="table-wrap no-margin">
-          <table className="data compact">
-            <tbody>
-              {movers.map((m) => (
-                <tr key={m.symbol}>
-                  <td className="symbol">
-                    <Link to={`/stock/${encodeURIComponent(m.symbol)}`}>{m.symbol}</Link>
-                  </td>
-                  <td className="name">{m.name ?? ''}</td>
-                  <td>{formatEur(m.close)}</td>
-                  <td className={trendClass(m.change_percent)}>
+        // A list, not a table: symbol and name stack on the left, price and move on the right,
+        // so nothing gets cut however narrow the column is.
+        <ol className="movers-list">
+          {movers.map((m) => (
+            <li key={m.symbol}>
+              <Link to={`/stock/${encodeURIComponent(m.symbol)}`}>
+                <span className="movers-id">
+                  <span className="symbol">{m.symbol}</span>
+                  <span className="name muted">{m.name ?? ''}</span>
+                </span>
+                <span className="movers-figures">
+                  <span className={`movers-change ${trendClass(m.change_percent)}`}>
                     {formatPercent(m.change_percent)}
-                  </td>
-                  <td className="muted">{formatVolume(m.volume)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </span>
+                  <span className="muted">
+                    {formatEur(m.close)} · {formatVolume(m.volume)}
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ol>
       )}
     </section>
   )
@@ -64,7 +66,13 @@ export function MarketPage() {
 
   return (
     <>
-      <h1>Marché US</h1>
+      <header className="page-intro">
+        <span className="eyebrow">Wall Street</span>
+        <h1>Marché US</h1>
+        {movers.data?.date && (
+          <p className="muted">Séance du {formatDate(movers.data.date)}</p>
+        )}
+      </header>
 
       {/* Reopening lives right where the sidebar itself would be, not off in the page header:
           hidden on mobile too, since the sidebar never shows there (see `newsOpen` below) —
@@ -85,9 +93,9 @@ export function MarketPage() {
         <div className="home-center">
           <HeatmapPanel />
 
-          <p className="muted">
-            Plus fortes variations de la séance du {formatDate(movers.data?.date)} (actions &gt; 1
-            $, volume &gt; 200 k, hors splits).
+          <p className="muted small movers-note">
+            Plus fortes variations de la séance · actions au-dessus de 1 $, volume supérieur à
+            200 k, hors splits.
           </p>
           <Status loading={movers.loading} error={movers.error} />
           {movers.data && (

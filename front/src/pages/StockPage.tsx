@@ -68,14 +68,35 @@ export function StockPage() {
       {q && (
         <>
           <div className="stock-header">
-            <div>
-              <h1>
-                {q.symbol} <span className="muted">{q.exchange ?? ''}</span>
-              </h1>
-              <p className="name">{q.name ?? ''}</p>
+            <div className="stock-title">
+              <span className="eyebrow">
+                {q.symbol}
+                {q.exchange ? ` · ${q.exchange}` : ''}
+                {q.currency ? ` · ${q.currency}` : ''}
+              </span>
+              <h1>{q.name ?? q.symbol}</h1>
+              <p className="stock-price">
+                <span>{formatEur(q.close)}</span>
+                <span className={trendClass(q.change_percent)}>{formatPercent(q.change_percent)}</span>
+                <span className="muted small stock-price-when">
+                  {lq ? (
+                    <>
+                      {lq.recent && <span className="live-dot" aria-hidden="true" />}
+                      {lq.recent ? 'En direct' : 'Dernier cours'} · {formatTime(lq.as_of)}
+                    </>
+                  ) : (
+                    `Clôture du ${formatDate(q.date)}`
+                  )}
+                </span>
+              </p>
             </div>
             <div className="actions">
-              <button type="button" onClick={toggleFollow} disabled={busy}>
+              <button
+                type="button"
+                className={q.followed ? 'secondary' : undefined}
+                onClick={toggleFollow}
+                disabled={busy}
+              >
                 {q.followed ? 'Ne plus suivre' : 'Suivre'}
               </button>
               <Link className="button secondary" to={`/compare?s=${encodeURIComponent(q.symbol)}`}>
@@ -86,27 +107,6 @@ export function StockPage() {
           {actionError && <p className="error">Erreur : {actionError}</p>}
 
           <div className="stats">
-            <div>
-              <span className="muted">
-                {lq ? (
-                  lq.recent ? (
-                    <>
-                      <span className="live-dot" aria-hidden="true" /> En direct
-                    </>
-                  ) : (
-                    'Dernier cours'
-                  )
-                ) : (
-                  'Clôture'
-                )}
-              </span>
-              <strong>{formatEur(q.close)}</strong>
-              {lq && <span className="muted small">à {formatTime(lq.as_of)}</span>}
-            </div>
-            <div>
-              <span className="muted">Variation</span>
-              <strong className={trendClass(q.change_percent)}>{formatPercent(q.change_percent)}</strong>
-            </div>
             <div>
               <span className="muted">Prix local</span>
               <strong>{formatLocal(q.close_local, q.currency)}</strong>
@@ -152,7 +152,9 @@ function TradePanel({ quote }: { quote: Quote }) {
   return (
     <section className="panel order-panel">
       <div className="page-head">
-        <h2>Trader {quote.symbol} (argent fictif)</h2>
+        <h2>
+          Trader {quote.symbol} <span className="muted small-caps">argent fictif</span>
+        </h2>
         {isSignedIn && (
           <button type="button" className="secondary" onClick={() => setOpen((o) => !o)}>
             {open ? 'Fermer' : 'Acheter / vendre'}
@@ -163,7 +165,9 @@ function TradePanel({ quote }: { quote: Quote }) {
         <div className="signin-prompt">
           <p className="muted">Connectez-vous pour trader cette action avec 10 000 € fictifs.</p>
           <SignInButton mode="modal">
-            <button type="button">Se connecter</button>
+            <button type="button" className="secondary">
+              Se connecter
+            </button>
           </SignInButton>
         </div>
       )}
