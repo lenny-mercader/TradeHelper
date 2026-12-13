@@ -29,20 +29,23 @@ export function WatchlistSummaryPanel({ quotes }: Props) {
 
   return (
     <aside className="watchlist-panel">
-      <h2 className="section-title">
-        Mes actions <Link to="/watchlist">voir la liste des valeurs suivies</Link>
-      </h2>
+      <div className="panel-head">
+        <h2>Ma liste</h2>
+        <Link to="/watchlist" className="panel-link">
+          Tout voir →
+        </Link>
+      </div>
 
       {quotes.length === 0 ? (
         <p className="muted">
-          Aucune action suivie. Cherche une action et ajoute-la à ta liste.
+          Aucune action suivie pour l’instant. Ouvrez une action et cliquez sur « Suivre ».
         </p>
       ) : (
         <>
           <MiniQuoteList
             title="Favoris"
             quotes={favorites}
-            emptyText="Aucun favori. Marque des actions depuis la liste de suivi."
+            emptyText="Aucun favori. Cochez l’étoile d’une action dans « Ma liste »."
           />
           <MiniQuoteList title="Top 5 gagnantes" quotes={gainers} emptyText="Pas encore de données." />
           <MiniQuoteList title="Top 5 perdantes" quotes={losers} emptyText="Pas encore de données." />

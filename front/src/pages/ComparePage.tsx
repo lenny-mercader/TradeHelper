@@ -11,6 +11,13 @@ const ChartGrid = lazy(() => import('../components/trading/ChartGrid').then((m) 
 
 const MAX = 10
 
+/** One-click examples for a first visit: rivals people often weigh against each other. */
+const SUGGESTIONS = [
+  { label: 'Apple · Microsoft · Nvidia', symbols: ['AAPL', 'MSFT', 'NVDA'] },
+  { label: 'LVMH · Hermès · Kering', symbols: ['MC.PA', 'RMS.PA', 'KER.PA'] },
+  { label: 'Toyota · Tesla · BYD', symbols: ['TM', 'TSLA', '1211.HK'] },
+]
+
 type Metric = {
   label: string
   value: (r: CompareRow) => number | null
@@ -97,7 +104,10 @@ export function ComparePage() {
         <h1>Comparateur</h1>
         {tabs}
       </div>
-      <p className="muted">Toutes les valeurs sont en EUR (conversion au taux BCE du jour de chaque séance).</p>
+      <p className="muted">
+        Toutes les valeurs sont en euros, au taux BCE de chaque séance. La meilleure valeur de chaque
+        ligne est <span className="best-swatch">surlignée</span>.
+      </p>
 
       <div className="toolbar">
         {symbols.length < MAX && (
@@ -118,6 +128,14 @@ export function ComparePage() {
             Ajoutez jusqu’à {MAX} actions, d’ici ou d’ailleurs, pour comparer leurs performances,
             leur volatilité et leurs extrêmes sur un an, en euros.
           </p>
+          <div className="suggestions">
+            <span className="eyebrow">Pour commencer</span>
+            {SUGGESTIONS.map((s) => (
+              <button key={s.label} type="button" className="secondary" onClick={() => setSymbols(s.symbols)}>
+                {s.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       <Status
@@ -126,6 +144,9 @@ export function ComparePage() {
         loadingText="Calcul… (les actions jamais ouvertes sont chargées au passage)"
       />
 
+      {rows.length === 1 && (
+        <p className="muted small hint">Ajoutez une autre action avec le champ ci-dessus pour la comparer.</p>
+      )}
       {rows.length > 0 && (
         <div className="table-wrap">
           <table className="data compare">

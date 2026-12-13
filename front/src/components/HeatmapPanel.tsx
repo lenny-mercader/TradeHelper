@@ -94,7 +94,7 @@ export function HeatmapPanel({ limit = 150 }: Props) {
           <h2>Carte du marché</h2>
           <p className="muted small">
             {byCap
-              ? `${heat.data?.tiles.length ?? ''} plus grosses capitalisations, regroupées par secteur · taille : capitalisation · couleur : variation du jour`
+              ? `Les ${heat.data?.tiles.length ?? ''} plus grosses capitalisations, par secteur. Taille : capitalisation · couleur : variation du jour. Cliquez sur une case pour ouvrir l’action.`
               : 'Taille : montant échangé dans la séance (capitalisations pas encore chargées) · couleur : variation du jour'}
           </p>
         </div>

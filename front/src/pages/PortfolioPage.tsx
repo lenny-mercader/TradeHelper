@@ -67,7 +67,7 @@ export function PortfolioPage() {
     if (
       !window.confirm(
         'Réinitialiser le portefeuille ? Toutes les positions et tous les ordres seront ' +
-          'effacés, et tu repartiras de 10 000 €. C’est définitif.',
+          'effacés, et vous repartirez de 10 000 €. C’est définitif.',
       )
     )
       return
@@ -179,7 +179,7 @@ function Summary({ p }: { p: Portfolio }) {
 
 function Positions({ p }: { p: Portfolio }) {
   if (p.positions.length === 0) {
-    return <p className="muted">Aucune position pour l’instant : passe ton premier ordre ci-dessous.</p>
+    return <p className="muted">Aucune position pour l’instant : passez votre premier ordre ci-dessous.</p>
   }
   return (
     <div className="table-wrap">
@@ -232,7 +232,7 @@ function NewOrder({ p, onPlaced }: { p: Portfolio; onPlaced: () => void }) {
   return (
     <div className="panel">
       <SearchBox
-        placeholder="Choisis une action à acheter ou vendre…"
+        placeholder="Choisissez une action à acheter ou vendre…"
         onSelect={(r) => setSymbol(r.symbol)}
       />
       <Status

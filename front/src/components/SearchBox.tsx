@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, type SearchResult } from '../api'
 
 type Props = {
@@ -6,15 +6,20 @@ type Props = {
   onSelect: (result: SearchResult) => void
   /** Focus the field when it appears (e.g. right after clicking "add"). */
   autoFocus?: boolean
+  /** Focus the field with the "/" key from anywhere on the page (the header search). */
+  shortcut?: boolean
 }
 
 const DEBOUNCE_MS = 300
 
 export function SearchBox({
-  placeholder = 'Rechercher une action (nom ou symbole)…',
+  placeholder = 'Rechercher une action…',
   onSelect,
   autoFocus = false,
+  shortcut = false,
 }: Props) {
+  const inputRef = useRef<HTMLInputElement>(null)
+  const [active, setActive] = useState(0)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<{ query: string; items: SearchResult[] } | null>(null)
   const [open, setOpen] = useState(false)
@@ -37,6 +42,20 @@ export function SearchBox({
     }
   }, [trimmed])
 
+  useEffect(() => {
+    if (!shortcut) return
+    function onKey(e: KeyboardEvent) {
+      const target = e.target as HTMLElement | null
+      const typing = target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+      if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault()
+        inputRef.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [shortcut])
+
   const items = trimmed && results ? results.items : []
   const searching = trimmed !== '' && results?.query !== trimmed
 
@@ -44,12 +63,17 @@ export function SearchBox({
     onSelect(result)
     setQuery('')
     setOpen(false)
+    setActive(0)
+    inputRef.current?.blur()
   }
 
   return (
     <div className="search">
       <input
+        ref={inputRef}
         type="search"
+        aria-label={placeholder}
+        aria-keyshortcuts={shortcut ? '/' : undefined}
         // oxlint-disable-next-line jsx-a11y/no-autofocus -- only when the user just asked to add one
         autoFocus={autoFocus}
         value={query}
@@ -57,21 +81,37 @@ export function SearchBox({
         onChange={(e) => {
           setQuery(e.target.value)
           setOpen(true)
+          setActive(0)
         }}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' && items[0]) choose(items[0])
-          if (e.key === 'Escape') setOpen(false)
+          if (e.key === 'ArrowDown' && items.length) {
+            e.preventDefault()
+            setOpen(true)
+            setActive((i) => (i + 1) % items.length)
+          }
+          if (e.key === 'ArrowUp' && items.length) {
+            e.preventDefault()
+            setActive((i) => (i - 1 + items.length) % items.length)
+          }
+          if (e.key === 'Enter' && items[active]) choose(items[active])
+          if (e.key === 'Escape') {
+            setOpen(false)
+            inputRef.current?.blur()
+          }
         }}
       />
       {open && trimmed && (
         <ul className="search-results">
           {searching && items.length === 0 && <li className="muted">Recherche…</li>}
           {!searching && items.length === 0 && <li className="muted">Aucun résultat</li>}
-          {items.map((r) => (
+          {items.map((r, i) => (
             <li key={r.symbol}>
-              <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => choose(r)}>
+              <button
+                type="button"
+                className={i === active ? 'active' : undefined}
+                onMouseEnter={() => setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(r)}>
                 <span className="symbol">{r.symbol}</span>
                 <span className="name">{r.name ?? ''}</span>
                 <span className="muted">{r.exchange ?? ''}</span>
@@ -79,6 +119,11 @@ export function SearchBox({
             </li>
           ))}
         </ul>
+      )}
+      {shortcut && !query && (
+        <kbd className="search-kbd" aria-hidden="true">
+          /
+        </kbd>
       )}
     </div>
   )

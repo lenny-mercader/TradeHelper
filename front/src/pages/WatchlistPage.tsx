@@ -179,7 +179,7 @@ export function WatchlistPage() {
       <>
         <header className="page-intro">
           <span className="eyebrow">Votre sélection</span>
-          <h1>Actions suivies</h1>
+          <h1>Ma liste</h1>
         </header>
         <SignInPrompt
           title="Gardez un œil sur vos valeurs"
@@ -202,7 +202,7 @@ export function WatchlistPage() {
   return (
     <>
       <div className="page-head">
-        <h1>Actions suivies</h1>
+        <h1>Ma liste</h1>
         <div className="segmented" role="group" aria-label="Affichage">
           <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
             Liste

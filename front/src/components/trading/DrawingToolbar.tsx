@@ -57,7 +57,7 @@ export function DrawingHint({ tool }: { tool: Tool | null }) {
   return (
     <p className="muted small trading-hint">
       {tool === 'eraser'
-        ? 'Clique sur un dessin pour l’effacer.'
+        ? 'Cliquez sur un dessin pour l’effacer.'
         : tool === 'pen'
           ? `${TOOL_LABEL[tool]} : maintiens le clic et dessine (le graphique ne se déplace plus à la souris tant que le crayon est actif).`
           : TWO_POINTS.includes(tool)

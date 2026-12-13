@@ -13,6 +13,7 @@ import { api, type ChartRange, type HistoryPoint, type LiveQuote } from '../api'
 import { formatDate, formatEur, formatLocal, formatPercent, formatTime, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
 import { usePolling } from '../hooks/usePolling'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { Status } from './Status'
 
 type RangeId = '1D' | '5D' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '5Y' | 'MAX'
@@ -114,6 +115,7 @@ type Props = {
 }
 
 export function PriceChart({ symbol, currency, history, live }: Props) {
+  const narrow = useMediaQuery('(max-width: 767px)')
   const [range, setRange] = useState<RangeId>('1Y')
   const remote = REMOTE[range]
   // Today's chart follows the session: refetched every 2 minutes (the server caches as long).
@@ -226,7 +228,7 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
             <YAxis
               domain={['auto', 'auto']}
               tickFormatter={(v: number) => money(v)}
-              width={96}
+              width={narrow ? 64 : 96}
               stroke="var(--muted)"
               tickLine={false}
               axisLine={false}
@@ -272,7 +274,7 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
         </ResponsiveContainer>
       )}
       {intraday && series && (
-        <p className="muted small">Cours Yahoo différé jusqu’à 15 min, heures de ton fuseau horaire.</p>
+        <p className="muted small">Cours Yahoo différé jusqu’à 15 min, heures de votre fuseau horaire.</p>
       )}
     </section>
   )

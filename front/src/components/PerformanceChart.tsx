@@ -74,7 +74,7 @@ export function PerformanceChart({ symbols, period, onPeriodChange, colorOf }: P
         <span className="muted">Variation en EUR depuis le début de la période</span>
       </div>
 
-      {symbols.length === 0 && <p className="muted">Coche au moins une action.</p>}
+      {symbols.length === 0 && <p className="muted">Cochez au moins une action.</p>}
       <Status loading={data.loading} error={data.error} />
       {errors.length > 0 && (
         <p className="error">

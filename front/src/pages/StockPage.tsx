@@ -58,6 +58,23 @@ export function StockPage() {
   // keepPrevious may still hold the previous stock's price right after navigating.
   const lq = live.data && live.data.symbol === quote.data?.symbol ? live.data : null
   const q = quote.data && lq ? withLive(quote.data, lq) : quote.data
+  if (quote.error && /unknown symbol|not found|introuvable/i.test(quote.error)) {
+    return (
+      <div className="empty-state">
+        <p className="empty-title">Action introuvable</p>
+        <p className="muted">
+          Aucune action ne porte le symbole « {symbol} ». Cherchez-la par son nom dans la barre de
+          recherche, ou parcourez le catalogue.
+        </p>
+        <p className="empty-actions">
+          <Link className="button" to="/catalog">
+            Ouvrir le catalogue
+          </Link>
+        </p>
+      </div>
+    )
+  }
+
   return (
     <>
       <Status
@@ -127,12 +144,12 @@ export function StockPage() {
             </p>
           )}
 
-          <TradePanel quote={q} />
-
           <Status loading={history.loading} error={history.error} />
           {history.data && (
             <PriceChart symbol={q.symbol} currency={q.currency} history={history.data} live={lq} />
           )}
+
+          <TradePanel quote={q} />
 
           <ProfileTabs symbol={q.symbol} currency={q.currency} />
         </>

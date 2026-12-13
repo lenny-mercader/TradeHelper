@@ -22,17 +22,18 @@ function App() {
         <Link to="/" className="brand">
           Trade<em>Helper</em>
         </Link>
-        <nav>
+        <nav aria-label="Sections">
           <NavLink to="/" end>
             Marché
           </NavLink>
-          <NavLink to="/watchlist">Suivies</NavLink>
-          <NavLink to="/portfolio">Portefeuille</NavLink>
-          <NavLink to="/compare">Comparer</NavLink>
           <NavLink to="/catalog">Catalogue</NavLink>
+          <NavLink to="/compare">Comparer</NavLink>
           <NavLink to="/news">Actualité</NavLink>
+          <span className="nav-divider" aria-hidden="true" />
+          <NavLink to="/watchlist">Ma liste</NavLink>
+          <NavLink to="/portfolio">Portefeuille</NavLink>
         </nav>
-        <SearchBox onSelect={(r) => navigate(`/stock/${encodeURIComponent(r.symbol)}`)} />
+        <SearchBox shortcut onSelect={(r) => navigate(`/stock/${encodeURIComponent(r.symbol)}`)} />
         <div className="account">
           <Show when="signed-out">
             <SignInButton mode="modal">
@@ -63,9 +64,15 @@ function App() {
             <Route
               path="*"
               element={
-                <p>
-                  Page introuvable. <Link to="/">Retour au marché</Link>
-                </p>
+                <div className="empty-state">
+                  <p className="empty-title">Page introuvable</p>
+                  <p className="muted">Cette adresse ne mène nulle part. Cherchez une action ou revenez au marché.</p>
+                  <p className="empty-actions">
+                    <Link className="button" to="/">
+                      Retour au marché
+                    </Link>
+                  </p>
+                </div>
               }
             />
           </Routes>
@@ -73,6 +80,16 @@ function App() {
           <ServerWakeNotice state={server.state} onRetry={server.retry} />
         )}
       </main>
+
+      <footer className="site-footer">
+        <span className="brand-small">
+          Trade<em>Helper</em>
+        </span>
+        <span className="muted">
+          Données Massive, Yahoo Finance et BCE, à titre informatif. Cours différés, aucun conseil
+          en investissement.
+        </span>
+      </footer>
     </>
   )
 }

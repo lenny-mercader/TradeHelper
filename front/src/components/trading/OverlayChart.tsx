@@ -247,7 +247,7 @@ export function OverlayChart({ symbols, timeframe: tf, onTimeframe, onRemove, dr
         {(!loaded || symbols.length === 0) && (
           <div className="trading-chart-overlay">
             {symbols.length === 0 ? (
-              <p className="muted">Ajoute une action pour afficher sa courbe.</p>
+              <p className="muted">Ajoutez une action pour afficher sa courbe.</p>
             ) : (
               <Status loading={data.loading} error={data.error} loadingText="Chargement des courbes…" />
             )}

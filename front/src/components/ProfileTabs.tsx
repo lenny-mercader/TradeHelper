@@ -8,6 +8,7 @@ import {
   formatVolume,
 } from '../format'
 import { useApi } from '../hooks/useApi'
+import { countryLabel } from '../countryGroups'
 import { sectorLabel } from '../sectors'
 import { Status } from './Status'
 
@@ -24,10 +25,16 @@ const RECOMMENDATION_LABELS: Record<string, string> = {
   sell: 'Vente',
 }
 
-function Field({ label, value }: { label: string; value: string }) {
+/** French decimals ("28,8"), as everywhere else on the site. */
+const decimal = (v: number | null | undefined, digits: number) =>
+  v == null ? DASH : v.toLocaleString('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+
+function Field({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="profile-field">
-      <span className="eyebrow">{label}</span>
+      <span className={`eyebrow${hint ? ' has-hint' : ''}`} title={hint}>
+        {label}
+      </span>
       <strong>{value}</strong>
     </div>
   )
@@ -51,7 +58,7 @@ function ProfilTab({ p }: { p: InstrumentProfile }) {
       <div className="profile-grid">
         <Field label="Secteur" value={p.sector ? sectorLabel(p.sector) : DASH} />
         <Field label="Industrie" value={p.industry ?? DASH} />
-        <Field label="Pays" value={p.country ?? DASH} />
+        <Field label="Pays" value={p.country ? countryLabel(p.country) : DASH} />
         <Field label="Employés" value={p.employees != null ? formatVolume(p.employees) : DASH} />
         {p.website && (
           <div className="profile-field">
@@ -69,15 +76,15 @@ function ProfilTab({ p }: { p: InstrumentProfile }) {
 function ValorisationTab({ p, currency }: { p: InstrumentProfile; currency: string | null }) {
   return (
     <div className="profile-grid">
-      <Field label="Capitalisation" value={formatCompactLocal(p.market_cap, currency)} />
-      <Field label="Valeur d'entreprise" value={formatCompactLocal(p.enterprise_value, currency)} />
-      <Field label="PER" value={p.trailing_pe != null ? p.trailing_pe.toFixed(1) : DASH} />
-      <Field label="PER prévisionnel" value={p.forward_pe != null ? p.forward_pe.toFixed(1) : DASH} />
-      <Field label="Prix / valeur comptable" value={p.price_to_book != null ? p.price_to_book.toFixed(2) : DASH} />
-      <Field label="Bénéfice par action" value={formatLocal(p.eps, currency)} />
-      <Field label="Marge bénéficiaire" value={formatFractionPercent(p.profit_margin)} />
-      <Field label="Rentabilité des capitaux (ROE)" value={formatFractionPercent(p.return_on_equity)} />
-      <Field label="Dette / fonds propres" value={formatRatio(p.debt_to_equity)} />
+      <Field label="Capitalisation" value={formatCompactLocal(p.market_cap, currency)} hint="Valeur en bourse de toutes les actions de l’entreprise." />
+      <Field label="Valeur d'entreprise" value={formatCompactLocal(p.enterprise_value, currency)} hint="Capitalisation plus la dette nette : le prix pour racheter toute l’entreprise." />
+      <Field label="PER" value={decimal(p.trailing_pe, 1)} hint="Price Earnings Ratio : cours divisé par le bénéfice par action des 12 derniers mois. Plus il est élevé, plus l’action est chère." />
+      <Field label="PER prévisionnel" value={decimal(p.forward_pe, 1)} hint="Même ratio, calculé sur le bénéfice attendu l’an prochain par les analystes." />
+      <Field label="Prix / valeur comptable" value={decimal(p.price_to_book, 2)} hint="Capitalisation divisée par les fonds propres inscrits au bilan." />
+      <Field label="Bénéfice par action" value={formatLocal(p.eps, currency)} hint="Bénéfice net des 12 derniers mois divisé par le nombre d’actions." />
+      <Field label="Marge bénéficiaire" value={formatFractionPercent(p.profit_margin)} hint="Part du chiffre d’affaires qui reste en bénéfice net." />
+      <Field label="Rentabilité des capitaux (ROE)" value={formatFractionPercent(p.return_on_equity)} hint="Return On Equity : bénéfice net rapporté aux fonds propres." />
+      <Field label="Dette / fonds propres" value={formatRatio(p.debt_to_equity)} hint="Endettement rapporté aux fonds propres : plus il est haut, plus l’entreprise est endettée." />
     </div>
   )
 }
@@ -101,7 +108,7 @@ function AnalystesTab({ p, currency }: { p: InstrumentProfile; currency: string 
 function DividendeTab({ p, currency }: { p: InstrumentProfile; currency: string | null }) {
   return (
     <div className="profile-grid">
-      <Field label="Rendement du dividende" value={formatRatio(p.dividend_yield)} />
+      <Field label="Rendement du dividende" value={formatRatio(p.dividend_yield)} hint="Dividende annuel divisé par le cours." />
       <Field label="Plus haut (52 sem.)" value={formatLocal(p.week52_high, currency)} />
       <Field label="Plus bas (52 sem.)" value={formatLocal(p.week52_low, currency)} />
       <Field label="Volume moyen" value={formatVolume(p.average_volume)} />
@@ -116,7 +123,7 @@ function MarcheTab({ p }: { p: InstrumentProfile }) {
         label="Transactions aujourd'hui"
         value={p.is_us ? (p.transactions_today != null ? formatVolume(p.transactions_today) : DASH) : 'Non disponible'}
       />
-      <Field label="VIX (volatilité du marché US)" value={p.vix ? p.vix.value.toFixed(1) : DASH} />
+      <Field label="VIX (volatilité du marché US)" value={decimal(p.vix?.value, 1)} hint="Indice de la peur : la volatilité attendue du S&P 500 sur 30 jours." />
       {p.vix && <Field label="Niveau" value={p.vix.label} />}
     </div>
   )

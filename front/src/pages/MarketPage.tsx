@@ -107,9 +107,24 @@ export function MarketPage() {
         </div>
 
         {isLoaded && !isSignedIn && (
-          <aside className="watchlist-panel">
-            <h2>Mes actions</h2>
-            <SignInPrompt />
+          <aside className="watchlist-panel visitor-panel">
+            <span className="eyebrow">Bienvenue</span>
+            <h2>Vos marchés, en un coup d’œil</h2>
+            <ul className="visitor-steps">
+              <li>
+                <Link to="/catalog">Explorer le catalogue</Link>
+                <span className="muted">11 000 actions, filtrées par pays et secteur</span>
+              </li>
+              <li>
+                <Link to="/compare">Comparer des actions</Link>
+                <span className="muted">Performances, volatilité, graphiques et outils de tracé</span>
+              </li>
+              <li>
+                <Link to="/portfolio">S’entraîner sans risque</Link>
+                <span className="muted">Un portefeuille fictif de 10 000 €</span>
+              </li>
+            </ul>
+            <SignInPrompt message="Créez un compte gratuit pour suivre vos actions et trader en argent fictif." />
           </aside>
         )}
         {isSignedIn && (

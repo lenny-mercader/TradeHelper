@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api, type CatalogSort } from '../api'
 import { Status } from '../components/Status'
 import { CONTINENTS, countryLabel } from '../countryGroups'
@@ -7,11 +7,8 @@ import { sectorLabel } from '../sectors'
 import { formatCompactLocal, formatEur, formatPercent, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
 
-const SORTS: { value: CatalogSort; label: string }[] = [
-  { value: 'market_cap', label: 'Capitalisation' },
-  { value: 'change', label: 'Variation' },
-  { value: 'name', label: 'Nom' },
-]
+/** Default direction when a column is first chosen: names A to Z, figures largest first. */
+const FIRST_ORDER: Record<CatalogSort, 'asc' | 'desc'> = { name: 'asc', change: 'desc', market_cap: 'desc' }
 
 function useFilters() {
   const [params, setParams] = useSearchParams()
@@ -52,6 +49,7 @@ const SEARCH_DEBOUNCE_MS = 300
 
 export function CatalogPage() {
   const { q, countries, sector, sort, order, page, update } = useFilters()
+  const navigate = useNavigate()
   // Debounced locally: the URL (and the refetch it triggers) only updates after a short pause,
   // not on every keystroke.
   const [searchInput, setSearchInput] = useState(q)
@@ -110,6 +108,28 @@ export function CatalogPage() {
         : [...new Set([...countries, ...continentCountries])],
     })
   }
+
+  function sortBy(column: CatalogSort) {
+    if (column === sort) update({ order: order === 'desc' ? 'asc' : 'desc' })
+    else update({ sort: column, order: FIRST_ORDER[column] })
+  }
+
+  function sortHeader(column: CatalogSort, label: string, left = false) {
+    const current = sort === column
+    return (
+      <th
+        className={left ? 'left' : undefined}
+        aria-sort={current ? (order === 'asc' ? 'ascending' : 'descending') : 'none'}
+      >
+        <button type="button" className={`sort-header${current ? ' current' : ''}`} onClick={() => sortBy(column)}>
+          {label}
+          <span aria-hidden="true">{current ? (order === 'asc' ? '↑' : '↓') : '↕'}</span>
+        </button>
+      </th>
+    )
+  }
+
+  const hasFilters = q !== '' || countries.length > 0 || sector !== ''
 
   const pageCount = result.data ? Math.ceil(result.data.total / result.data.page_size) : 0
 
@@ -207,32 +227,33 @@ export function CatalogPage() {
 
         <div className="catalog-main">
           <div className="toolbar">
-            <div className="segmented" role="group" aria-label="Trier par">
-              {SORTS.map((s) => (
-                <button
-                  key={s.value}
-                  type="button"
-                  aria-pressed={sort === s.value}
-                  onClick={() => update({ sort: s.value })}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => update({ order: order === 'desc' ? 'asc' : 'desc' })}
-            >
-              {order === 'desc' ? '↓ Décroissant' : '↑ Croissant'}
-            </button>
-            {result.data && <span className="muted">{result.data.total} résultats</span>}
+            {result.data && (
+              <span className="muted">
+                {result.data.total.toLocaleString('fr-FR')} action{result.data.total > 1 ? 's' : ''}
+              </span>
+            )}
+            {hasFilters && (
+              <button
+                type="button"
+                className="link reset-filters"
+                onClick={() => {
+                  setSearchInput('')
+                  update({ q: '', countries: [], sector: '' })
+                }}
+              >
+                Effacer les filtres
+              </button>
+            )}
+            <span className="muted small sort-hint">Cliquez sur un en-tête pour trier</span>
           </div>
 
           <Status loading={result.loading} error={result.error} />
 
           {result.data && result.data.rows.length === 0 && (
-            <p className="muted">Aucune action ne correspond à ces filtres.</p>
+            <div className="empty-state">
+              <p className="empty-title">Aucune action trouvée</p>
+              <p className="muted">Essayez un autre nom, ou élargissez les pays et le secteur.</p>
+            </div>
           )}
 
           {result.data && result.data.rows.length > 0 && (
@@ -240,17 +261,24 @@ export function CatalogPage() {
               <table className="data">
                 <thead>
                   <tr>
-                    <th>Action</th>
+                    {sortHeader('name', 'Action', true)}
                     <th className="left hide-mobile">Pays</th>
                     <th className="left hide-mobile">Secteur</th>
                     <th>Cours</th>
-                    <th>Variation</th>
-                    <th>Capitalisation</th>
+                    {sortHeader('change', 'Variation')}
+                    {sortHeader('market_cap', 'Capitalisation')}
                   </tr>
                 </thead>
                 <tbody>
                   {result.data.rows.map((r) => (
-                    <tr key={r.symbol}>
+                    <tr
+                      key={r.symbol}
+                      className="row-link"
+                      // The whole row opens the stock; the symbol stays a real link for keyboards.
+                      onClick={(e) => {
+                        if (!(e.target as HTMLElement).closest('a')) navigate(`/stock/${encodeURIComponent(r.symbol)}`)
+                      }}
+                    >
                       <td className="instrument-cell">
                         <Link to={`/stock/${encodeURIComponent(r.symbol)}`}>
                           <span className="symbol">{r.symbol}</span>
