@@ -25,11 +25,14 @@ export function QuoteTable({ quotes, onRemove, onToggleFavorite }: Props) {
               </th>
             )}
             <th className="left">Action</th>
-            <th>Cours</th>
-            <th>Variation</th>
-            <th>Prix local</th>
-            <th>Séance</th>
-            <th className="actions-col">
+            <th>
+              Cours
+              <span className="mobile-only"> et variation</span>
+            </th>
+            <th className="hide-mobile">Variation</th>
+            <th className="hide-mobile">Prix local</th>
+            <th className="hide-mobile">Séance</th>
+            <th className="actions-col hide-mobile">
               <span className="sr-only">Comparer</span>
             </th>
             {onRemove && (
@@ -71,22 +74,30 @@ export function QuoteTable({ quotes, onRemove, onToggleFavorite }: Props) {
                     <span className="name muted" title={q.name ?? undefined}>{q.name ?? ''}</span>
                   </Link>
                 </td>
-                <td>{formatEur(q.close)}</td>
-                <td className={trendClass(q.change_percent)}>{formatPercent(q.change_percent)}</td>
-                <td className="muted">{formatLocal(q.close_local, q.currency)}</td>
-                <td className="muted">{formatDate(q.date)}</td>
-                <td className="actions-col">
+                <td>
+                  {formatEur(q.close)}
+                  <span className={`mobile-only stacked-change ${trendClass(q.change_percent)}`}>
+                    {formatPercent(q.change_percent)}
+                  </span>
+                </td>
+                <td className={`hide-mobile ${trendClass(q.change_percent)}`}>{formatPercent(q.change_percent)}</td>
+                <td className="muted hide-mobile">{formatLocal(q.close_local, q.currency)}</td>
+                <td className="muted hide-mobile">{formatDate(q.date)}</td>
+                <td className="actions-col hide-mobile">
                   <CompareToggle symbol={q.symbol} />
                 </td>
                 {onRemove && (
-                  <td>
+                  <td className="remove-cell">
                     <button
                       type="button"
-                      className="link"
+                      className="link remove-button"
                       aria-label={`Retirer ${q.symbol} de Ma liste`}
                       onClick={() => onRemove(q.symbol)}
                     >
-                      Retirer
+                      <span className="remove-label">Retirer</span>
+                      <span className="remove-icon" aria-hidden="true">
+                        ×
+                      </span>
                     </button>
                   </td>
                 )}

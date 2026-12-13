@@ -1,3 +1,4 @@
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api, type CatalogSort } from '../api'
@@ -83,6 +84,12 @@ export function CatalogPage() {
   )
 
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  // M14: on a phone or a tablet (portrait or landscape), country and sector filters fold away so the results show in the first
+  // screen. The name filter stays in view: it is the most used.
+  const isMobile = useMediaQuery('(max-width: 1100px)')
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const showMoreFilters = !isMobile || filtersOpen
+  const moreFilterCount = countries.length + (sector ? 1 : 0)
   function toggleExpanded(name: string) {
     setExpanded((prev) => {
       const next = new Set(prev)
@@ -162,74 +169,89 @@ export function CatalogPage() {
             />
           </div>
 
-          <h3>Pays</h3>
-          <ul className="catalog-country-list">
-            {continents.map((cont) => {
-              const allChecked = cont.countries.every((c) => countries.includes(c))
-              const isExpanded = expanded.has(cont.name)
-              return (
-                <li key={cont.name} className="catalog-continent">
-                  <div className="catalog-continent-row">
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={allChecked}
-                        onChange={() => toggleContinent(cont.countries)}
-                      />
-                      {cont.name}
-                    </label>
-                    <button
-                      type="button"
-                      className="catalog-continent-toggle"
-                      aria-label={isExpanded ? `Replier ${cont.name}` : `Déplier ${cont.name}`}
-                      aria-expanded={isExpanded}
-                      onClick={() => toggleExpanded(cont.name)}
-                    >
-                      {isExpanded ? '▾' : '▸'}
-                    </button>
-                  </div>
-                  {isExpanded && (
-                    <ul className="catalog-continent-countries">
-                      {cont.countries.map((c) => (
-                        <li key={c}>
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={countries.includes(c)}
-                              onChange={() => toggleCountry(c)}
-                            />
-                            {countryLabel(c)}
-                          </label>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              )
-            })}
-            {ungroupedCountries.map((c) => (
-              <li key={c}>
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={countries.includes(c)}
-                    onChange={() => toggleCountry(c)}
-                  />
-                  {countryLabel(c)}
-                </label>
-              </li>
-            ))}
-          </ul>
+          {isMobile && (
+            <button
+              type="button"
+              className="secondary filters-toggle"
+              aria-expanded={filtersOpen}
+              aria-controls="filtres-detail"
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              {filtersOpen ? 'Masquer' : 'Filtrer par'} pays et secteur
+              {moreFilterCount > 0 && ` (${moreFilterCount} actif${moreFilterCount > 1 ? 's' : ''})`}
+            </button>
+          )}
 
-          <h3>Secteur</h3>
-          <select value={sector} onChange={(e) => update({ sector: e.target.value })}>
-            <option value="">Tous les secteurs</option>
-            {facets.data?.sectors.map((s) => (
-              <option key={s} value={s}>
-                {sectorLabel(s)}
-              </option>
-            ))}
-          </select>
+          <div id="filtres-detail" hidden={!showMoreFilters}>
+            <h3>Pays</h3>
+            <ul className="catalog-country-list">
+              {continents.map((cont) => {
+                const allChecked = cont.countries.every((c) => countries.includes(c))
+                const isExpanded = expanded.has(cont.name)
+                return (
+                  <li key={cont.name} className="catalog-continent">
+                    <div className="catalog-continent-row">
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={allChecked}
+                          onChange={() => toggleContinent(cont.countries)}
+                        />
+                        {cont.name}
+                      </label>
+                      <button
+                        type="button"
+                        className="catalog-continent-toggle"
+                        aria-label={isExpanded ? `Replier ${cont.name}` : `Déplier ${cont.name}`}
+                        aria-expanded={isExpanded}
+                        onClick={() => toggleExpanded(cont.name)}
+                      >
+                        {isExpanded ? '▾' : '▸'}
+                      </button>
+                    </div>
+                    {isExpanded && (
+                      <ul className="catalog-continent-countries">
+                        {cont.countries.map((c) => (
+                          <li key={c}>
+                            <label>
+                              <input
+                                type="checkbox"
+                                checked={countries.includes(c)}
+                                onChange={() => toggleCountry(c)}
+                              />
+                              {countryLabel(c)}
+                            </label>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </li>
+                )
+              })}
+              {ungroupedCountries.map((c) => (
+                <li key={c}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={countries.includes(c)}
+                      onChange={() => toggleCountry(c)}
+                    />
+                    {countryLabel(c)}
+                  </label>
+                </li>
+              ))}
+            </ul>
+
+            <h3>Secteur</h3>
+            <select value={sector} onChange={(e) => update({ sector: e.target.value })}>
+              <option value="">Tous les secteurs</option>
+              {facets.data?.sectors.map((s) => (
+                <option key={s} value={s}>
+                  {sectorLabel(s)}
+                </option>
+              ))}
+            </select>
+          </div>
         </aside>
 
         <div className="catalog-main">
@@ -252,7 +274,7 @@ export function CatalogPage() {
               </button>
             )}
             <span className="muted small sort-hint">
-              Cliquez sur un en-tête pour trier · <QuickActionsLegend />
+              Triez avec les en-têtes de colonnes · <QuickActionsLegend />
             </span>
           </div>
 

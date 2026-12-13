@@ -212,11 +212,11 @@ function Positions({ p }: { p: Portfolio }) {
           <tr>
             <th className="left">Action</th>
             <th>Quantité</th>
-            <th>Prix de revient</th>
-            <th>Dernier cours</th>
+            <th className="hide-mobile">Prix de revient</th>
+            <th className="hide-mobile">Dernier cours</th>
             <th>Valeur</th>
             <th>+/- value</th>
-            <th>Poids</th>
+            <th className="hide-mobile">Poids</th>
           </tr>
         </thead>
         <tbody>
@@ -227,8 +227,11 @@ function Positions({ p }: { p: Portfolio }) {
                 <span className="muted">{pos.name ?? ''}</span>
               </td>
               <td>{number.format(pos.quantity)}</td>
-              <td>{formatEur(pos.average_cost)}</td>
-              <td title={pos.live_as_of ? `Cours de ${formatTime(pos.live_as_of)}` : formatDate(pos.date)}>
+              <td className="hide-mobile">{formatEur(pos.average_cost)}</td>
+              <td
+                className="hide-mobile"
+                title={pos.live_as_of ? `Cours de ${formatTime(pos.live_as_of)}` : formatDate(pos.date)}
+              >
                 {pos.live_as_of && <span className="live-dot" aria-hidden="true" />}
                 {formatEur(pos.close)}
                 {pos.currency !== 'EUR' && (
@@ -240,7 +243,7 @@ function Positions({ p }: { p: Portfolio }) {
                 {formatEur(pos.pnl)}
                 <div className="small">{formatPercent(pos.pnl_percent)}</div>
               </td>
-              <td>{formatRatio(pos.weight)}</td>
+              <td className="hide-mobile">{formatRatio(pos.weight)}</td>
             </tr>
           ))}
         </tbody>
@@ -256,7 +259,7 @@ function NewOrder({ p, onPlaced }: { p: Portfolio; onPlaced: () => void }) {
   return (
     <div className="panel">
       <SearchBox
-        placeholder="Choisissez une action à acheter ou vendre…"
+        placeholder="Action à acheter ou à vendre…"
         onSelect={(r) => setSymbol(r.symbol)}
       />
       <Status
@@ -297,11 +300,11 @@ function Orders({ orders, onChange }: { orders: Order[]; onChange: () => void })
         <table className="data">
           <thead>
             <tr>
-              <th className="left">Passé le</th>
+              <th className="left hide-mobile">Passé le</th>
               <th className="left">Ordre</th>
-              <th>Prix demandé</th>
+              <th className="hide-mobile">Prix demandé</th>
               <th className="left">Statut</th>
-              <th>Prix d’exécution</th>
+              <th className="hide-mobile">Prix d’exécution</th>
               <th>Montant</th>
               <th />
             </tr>
@@ -309,13 +312,17 @@ function Orders({ orders, onChange }: { orders: Order[]; onChange: () => void })
           <tbody>
             {orders.map((o) => (
               <tr key={o.id}>
-                <td className="left">{formatDate(o.placed_on)}</td>
+                <td className="left hide-mobile">{formatDate(o.placed_on)}</td>
                 <td className="left">
                   <span className={o.side === 'buy' ? 'up' : 'down'}>{SIDE_LABEL[o.side]}</span>{' '}
                   {o.quantity} <Link to={`/stock/${encodeURIComponent(o.symbol)}`}>{o.symbol}</Link>
                   <div className="muted small">{TYPE_LABEL[o.type]}</div>
+                  <div className="muted small mobile-only">
+                    Passé le {formatDate(o.placed_on)}
+                    {o.price != null && ` · prix demandé ${formatLocal(o.price, o.currency)}`}
+                  </div>
                 </td>
-                <td>{o.price != null ? formatLocal(o.price, o.currency) : '—'}</td>
+                <td className="hide-mobile">{o.price != null ? formatLocal(o.price, o.currency) : '—'}</td>
                 <td className="left">
                   {STATUS_LABEL[o.status]}
                   {o.status === 'filled' && o.filled_on && (
@@ -323,7 +330,7 @@ function Orders({ orders, onChange }: { orders: Order[]; onChange: () => void })
                   )}
                   {o.reason && <div className="muted small wrap">{o.reason}</div>}
                 </td>
-                <td>{o.fill_price != null ? formatLocal(o.fill_price, o.currency) : '—'}</td>
+                <td className="hide-mobile">{o.fill_price != null ? formatLocal(o.fill_price, o.currency) : '—'}</td>
                 <td>
                   {o.fill_amount != null
                     ? formatEur(o.fill_amount)

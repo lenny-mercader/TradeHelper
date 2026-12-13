@@ -3516,7 +3516,7 @@ button.quick-action.compare-remove {
   position: fixed;
   z-index: 50;
   width: max-content;
-  max-width: 300px;
+  max-width: min(300px, calc(100vw - 16px));
   padding: 10px 12px;
   font-family: var(--font-sans);
   font-size: 0.85rem;
@@ -3640,4 +3640,641 @@ button.chart-add-button {
 main > p,
 .panel > p {
   max-width: 90ch;
+}
+
+/* ==== Mobile pass (criteria M1–M14 of docs/criteres-ergonomie.md) ==== */
+@media (max-width: 767px) {
+  /* M3: every section visible at once, no sideways-scrolling menu hiding "Portefeuille".
+     Three columns by two rows, each a 44 px touch target (M2). */
+  .topbar nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    padding-right: 0;
+    overflow: visible;
+    mask-image: none;
+    border: 1px solid var(--grid);
+    border-radius: var(--radius);
+  }
+
+  .topbar nav .nav-divider {
+    display: none;
+  }
+
+  .topbar nav a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 4px;
+    font-size: 0.87rem;
+    letter-spacing: 0;
+    text-transform: none;
+    border-color: var(--grid);
+    border-style: solid;
+    border-width: 0 1px 1px 0;
+  }
+
+  .topbar nav a:nth-of-type(3n) {
+    border-right-width: 0;
+  }
+
+  .topbar nav a:nth-of-type(n + 4) {
+    border-bottom-width: 0;
+  }
+
+  .topbar nav a.active {
+    font-weight: 600;
+    background: var(--surface-2, color-mix(in srgb, var(--accent) 8%, transparent));
+  }
+
+  .topbar nav a.active::after {
+    left: 25%;
+    right: 25%;
+    height: 2px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .topbar .account button {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+
+  /* M6: 16 px or iOS zooms the page when the field gets focus. */
+  input[type='text'],
+  input[type='search'],
+  input[type='number'],
+  input[type='email'],
+  input:not([type]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .topbar .search input {
+    min-height: 44px;
+  }
+
+  .topbar .search-results {
+    width: 100%;
+  }
+}
+
+@media (max-width: 767px) {
+  /* M1: columns take the screen's width, not their content's. */
+  .home-layout-v2 {
+    align-items: stretch;
+  }
+
+  .home-layout-v2 > * {
+    min-width: 0;
+  }
+
+  .topbar .account button {
+    letter-spacing: 0.02em;
+    text-transform: none;
+    font-size: 0.87rem;
+  }
+
+  .brand {
+    font-size: 1.3rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .heatmap-legend span {
+    padding: 3px 6px;
+  }
+
+  .heatmap-head {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 767px) {
+  /* M2: news arrows and source names as 44 px targets. */
+  .icon-button,
+  .news-row-arrows .icon-button,
+  button.carousel-arrow {
+    width: 44px;
+    height: 44px;
+  }
+
+  .news-row-head {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 767px) {
+  .filters-toggle {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 12px;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    font-size: 0.93rem;
+  }
+
+  /* M2: filter rows, sort heads and row actions as 44 px targets. */
+  .catalog-continent-row label,
+  .catalog-continent-countries label,
+  .catalog-country-list > li > label {
+    min-height: 44px;
+  }
+
+  .catalog-continent-toggle {
+    width: 44px;
+    height: 44px;
+  }
+
+  .data th button.sort-header {
+    min-height: 44px;
+  }
+
+  .data .quick-action {
+    width: 40px;
+    height: 40px;
+  }
+
+  .data td,
+  .data th {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .data td.actions-col,
+  .data th.actions-col {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+}
+
+@media (max-width: 767px) {
+  .catalog-main .data th,
+  .catalog-main .data td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .catalog-main .data .actions-col {
+    padding-left: 2px;
+    padding-right: 4px;
+  }
+
+  .catalog-main .data th {
+    letter-spacing: 0.06em;
+  }
+}
+
+@media (max-width: 767px) {
+  .pagination {
+    gap: 8px;
+  }
+
+  .pagination button {
+    min-height: 44px;
+    padding: 0 14px;
+    white-space: nowrap;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    font-size: 0.93rem;
+  }
+
+  .pagination span {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Stock page: the main actions within thumb reach and at 44 px (M2, M4). */
+  .stock-header .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .stock-header .actions button {
+    min-height: 44px;
+  }
+
+  /* Period picker: one full-width row of equal segments, 44 px tall, nothing hidden off-screen
+     (M1, M2). */
+  .range-picker {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: 100%;
+    overflow: visible;
+  }
+
+  .range-picker button {
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .profile-tabs .segmented {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .profile-tabs .segmented button {
+    min-height: 44px;
+    padding: 0 4px;
+  }
+
+  .stock-tags a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+  }
+
+  .panel-link,
+  button.link.read-more {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .similar-list .similar-name {
+    min-height: 44px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .similar-list .quick-action {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (max-width: 767px) {
+  .profile-tabs .segmented {
+    border-radius: var(--radius);
+  }
+
+  .profile-tabs .segmented button {
+    letter-spacing: 0.04em;
+    border-radius: calc(var(--radius) - 2px);
+  }
+
+  .similar .panel-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .similar-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 16px;
+  }
+
+  .similar-list .similar-name {
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .similar-list .similar-name .muted {
+    font-size: 0.8rem;
+  }
+
+  .similar-head span:nth-child(3) {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Comparator: values keep a readable width and the table scrolls inside its frame; the
+     criterion names stay pinned on the left so each row remains identifiable (M1, M10). */
+  .data.compare {
+    table-layout: auto;
+  }
+
+  .data.compare tbody th,
+  .data.compare thead th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: 116px;
+    min-width: 116px;
+    max-width: 116px;
+    white-space: normal;
+    background: var(--surface);
+    box-shadow: 1px 0 0 var(--grid);
+  }
+
+  .data.compare td,
+  .data.compare thead th:not(:first-child) {
+    min-width: 92px;
+    white-space: nowrap;
+  }
+
+  .compare thead .name {
+    max-width: 92px;
+  }
+
+  .data.compare .compare-remove {
+    width: 36px;
+    height: 36px;
+  }
+
+  .compare-tabs button,
+  .segmented button {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Charts view: options and chart controls as 44 px targets (M2). */
+  .chart-grid-toolbar .sync-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+  }
+
+  .chart-grid-toolbar > button.secondary,
+  .trading-chart-actions .icon-button {
+    min-height: 44px;
+  }
+
+  .trading-chart-actions .icon-button {
+    width: 44px;
+  }
+
+  .trading-toolbar select,
+  .trading-toolbar > button,
+  .indicator-menu > button {
+    min-height: 44px;
+  }
+
+  .trading-toolbar .segmented {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+
+  .trading-toolbar .segmented button {
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .draw-colors {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .draw-colors .color-swatch {
+    width: 32px;
+    height: 32px;
+  }
+
+  /* M6, whatever the component's own font size: iOS zooms into anything under 16 px. */
+  main select,
+  main input[type='text'],
+  main input[type='search'],
+  main input[type='number'],
+  main input:not([type]) {
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 767px) {
+  /* The indicator menu opens within the screen, not 545 px wide off its right edge (M1). */
+  .indicator-menu {
+    position: static;
+  }
+
+  .trading-toolbar {
+    position: relative;
+  }
+
+  .indicator-panel {
+    left: 0;
+    right: 0;
+    width: auto;
+  }
+
+  .indicator-row {
+    flex-wrap: wrap;
+    min-height: 44px;
+  }
+
+  .indicator-param input {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 767px) {
+  .indicator-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Compare tray: in the thumb zone (M4), 40–44 px targets (M2), clear of the home indicator
+     (M11), and never covering the end of the page (M11). */
+  .compare-tray {
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 6px 6px 8px;
+    gap: 8px;
+  }
+
+  .compare-tray-chips li {
+    min-height: 40px;
+    padding: 0 0 0 12px;
+  }
+
+  .compare-tray-chips a {
+    min-height: 40px;
+  }
+
+  .compare-tray-chips button.link {
+    min-width: 36px;
+    min-height: 40px;
+  }
+
+  .compare-tray-actions .button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+
+  body:has(.compare-tray) main {
+    padding-bottom: 88px;
+  }
+
+  /* M2: text buttons in the page body at 44 px. */
+  main button:not(.link, .quick-action, .color-swatch, .icon-button, .hint-term),
+  main a.button {
+    min-height: 44px;
+  }
+}
+
+.remove-icon {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  /* Ma liste: the columns that decide (name, price, move) plus a 40 px remove button; local
+     price, session date and the compare shortcut stay on wider screens (M10, M2). Removal can
+     be undone, so a compact button is safe (E2). */
+  .remove-label {
+    display: none;
+  }
+
+  .remove-icon {
+    display: inline;
+    font-size: 1.2rem;
+    line-height: 1;
+  }
+
+  .data .remove-button {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--control-border);
+    border-radius: 50%;
+  }
+
+  .data td.remove-cell {
+    padding-left: 2px;
+    padding-right: 4px;
+  }
+
+  .data td.favorite-cell {
+    padding-left: 4px;
+    padding-right: 0;
+  }
+
+  .data .star-button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .data .instrument-cell .name {
+    max-width: 112px;
+  }
+}
+
+.mobile-only {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .data .mobile-only {
+    display: inline;
+  }
+
+  .data .stacked-change {
+    display: block;
+    margin-top: 2px;
+    font-size: 0.87rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .data .instrument-cell .name {
+    max-width: 88px;
+  }
+}
+
+@media (max-width: 767px) {
+  .data th .mobile-only {
+    display: block;
+  }
+}
+
+@media (max-width: 767px) {
+  .data div.mobile-only {
+    display: block;
+  }
+
+  /* Portfolio figures: two per row, so labels like "S&P 500 sur la période" stay on one or
+     two lines instead of four (B4). */
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .data td button.link {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 767px) {
+  /* M2: links that are values (sector, country, website, column symbols) get a taller hit
+     area without changing how they look. */
+  .profile-field a,
+  .compare thead th a,
+  .trading-chart-title a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+  }
+}
+
+@media (max-width: 359px) {
+  .catalog-main .data .instrument-cell .name {
+    max-width: 92px;
+  }
+
+  .catalog-main .data th,
+  .catalog-main .data td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}
+
+/* Tablets and phones in landscape (768–1100 px): filters fold above a full-width table, and
+   the price column gives way so follow and compare stay in view (M12, D2). */
+@media (max-width: 1100px) {
+  .catalog-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .catalog-filters {
+    position: static;
+  }
+
+  .filters-toggle {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 12px;
+    letter-spacing: 0.02em;
+    text-transform: none;
+    font-size: 0.93rem;
+  }
+
+  .catalog-main .hide-narrow {
+    display: none;
+  }
+}
+
+/* Short screens (a phone held sideways): the header scrolls away instead of taking a third of
+   the height (M5). */
+@media (max-height: 500px) {
+  .topbar {
+    position: static;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1100px) {
+  .catalog-main .data .instrument-cell .name {
+    max-width: 170px;
+  }
 }

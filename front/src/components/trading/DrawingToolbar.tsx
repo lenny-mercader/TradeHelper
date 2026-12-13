@@ -1,3 +1,4 @@
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { type DrawingTool, TOOL_LABEL, TWO_POINTS } from '../../trading/drawings'
 import type { Tool } from './useDrawingTools'
 
@@ -53,17 +54,19 @@ export function DrawingToolbar({
 
 /** One line under the toolbar explaining the active tool. */
 export function DrawingHint({ tool }: { tool: Tool | null }) {
+  // G2, M8: the same "vous" as the rest of the site, and touch words on a touch screen.
+  const touch = useMediaQuery('(pointer: coarse)')
   if (!tool) return null
   return (
     <p className="muted small trading-hint">
       {tool === 'eraser'
-        ? 'Cliquez sur un dessin pour l’effacer.'
+        ? `${touch ? 'Touchez' : 'Cliquez sur'} un dessin pour l’effacer.`
         : tool === 'pen'
-          ? `${TOOL_LABEL[tool]} : maintiens le clic et dessine (le graphique ne se déplace plus à la souris tant que le crayon est actif).`
+          ? `${TOOL_LABEL[tool]} : ${touch ? 'gardez le doigt appuyé' : 'maintenez le clic'} et dessinez (le graphique ne se déplace plus tant que le crayon est actif).`
           : TWO_POINTS.includes(tool)
-            ? `${TOOL_LABEL[tool]} : clique sur le point de départ, puis sur le point d’arrivée.`
-            : `${TOOL_LABEL[tool]} : clique à l’endroit voulu.`}{' '}
-      Échap pour annuler.
+            ? `${TOOL_LABEL[tool]} : ${touch ? 'touchez' : 'cliquez sur'} le point de départ, puis le point d’arrivée.`
+            : `${TOOL_LABEL[tool]} : ${touch ? 'touchez' : 'cliquez'} à l’endroit voulu.`}
+      {!touch && ' Échap pour annuler.'}
     </p>
   )
 }

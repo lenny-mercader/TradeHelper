@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStoredState } from '../../hooks/useStoredState'
+import { useMediaQuery } from '../../hooks/useMediaQuery'
 import type { Timeframe } from '../../trading/bars'
 import { saveDrawings } from '../../trading/drawings'
 import { type ChartSettings, DEFAULT_SETTINGS } from '../../trading/settings'
@@ -62,6 +63,7 @@ export function ChartGrid({ symbols, onChange }: Props) {
   // refuses, e.g. inside a frame or an embedded preview).
   const [fullscreen, setFullscreen] = useState<'native' | 'window' | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
+  const touch = useMediaQuery('(pointer: coarse)')
   const hub = useMemo(() => new SyncHub(), [])
   const drawHub = useMemo(() => new DrawHub(), [])
 
@@ -205,7 +207,8 @@ export function ChartGrid({ symbols, onChange }: Props) {
           Effacer tous les dessins
         </button>
         <span className="muted small">
-          {shown.length}/{MAX_CHARTS} actions · molette pour zoomer, glisser pour se déplacer
+          {shown.length}/{MAX_CHARTS} actions · {touch ? 'pincez pour zoomer' : 'molette pour zoomer'}, glissez pour
+          vous déplacer
         </span>
         <button type="button" className="secondary" onClick={toggleFullscreen}>
           {fullscreen ? 'Quitter le plein écran' : 'Plein écran'}

@@ -3,8 +3,8 @@
 Ce cahier fixe ce que chaque page de TradeHelper doit respecter pour être lisible, compréhensible
 et agréable à utiliser. Il sert à concevoir une page, puis à la vérifier avant mise en ligne.
 
-- **Périmètre actuel :** affichage ordinateur, fenêtres de 1280 à 1920 px de large (référence
-  1440 × 900). Les critères propres au mobile seront ajoutés dans un second temps.
+- **Périmètre :** ordinateur, de 1280 à 1920 px de large (référence 1440 × 900) ; mobile, de 320
+  à 430 px (référence 375 × 812), avec les critères supplémentaires de la famille M.
 - **Public visé :** particuliers curieux de la bourse, du débutant complet à l'investisseur
   régulier. Le site doit être compréhensible sans connaissance préalable, sans ralentir
   l'habitué.
@@ -193,6 +193,41 @@ Chaque critère a un identifiant, une règle, et un moyen de vérification.
 | L2 | L'argent fictif est toujours désigné comme tel près de chaque montant du portefeuille et de chaque ordre. | Prévention des méprises. | P1 |
 | L3 | Aucun motif trompeur : pas d'urgence artificielle, pas de case précochée, pas de bouton de refus déguisé. | Éthique (Gray et al., 2018). | P1 |
 
+### M. Mobile et tactile
+
+*S'applique aux écrans de moins de 768 px de large, en plus des familles A à L, qui restent
+valables. Référence : 375 × 812 ; vérifié de 320 à 430 px.*
+
+*Sources :*
+- Hoober (2013) : observation de 1 333 personnes dans la rue ; 49 % tiennent leur téléphone d'une
+  seule main, et le pouce atteint mal le haut de l'écran.
+- Parhi, Karlson & Bederson (2006) : les erreurs de toucher chutent à partir de cibles d'environ
+  9,6 mm.
+- Apple Human Interface Guidelines (44 × 44 pt), Material Design (48 × 48 dp), WCAG 2.5.5 (44 px,
+  niveau AAA).
+- Nielsen Norman Group : Budiu (2015) sur l'écran mobile, Pernice & Budiu (2016) sur la
+  navigation cachée, qui réduit nettement sa découverte.
+- Wroblewski (2011), *Mobile First*.
+- WCAG 2.2 : 1.3.4 (orientation), 1.4.10 (reflow à 320 px), 2.5.1 (gestes simples),
+  2.5.7 (alternatives au glisser).
+
+| Id | Règle | Vérification | Priorité |
+|---|---|---|---|
+| M1 | Aucune page ne défile horizontalement à 320 px. Un tableau ou une rangée large défile dans son propre cadre, avec un indice visible qu'il continue (bord estompé, élément coupé). | WCAG 1.4.10 ; mesure de `scrollWidth` à 320, 360, 375, 390 et 430 px. | P1 |
+| M2 | Cibles tactiles d'au moins 44 × 44 px pour les actions principales et fréquentes, 24 px au strict minimum pour les autres, avec 8 px d'écart entre deux cibles voisines. | Apple, Material ; Parhi et al. (2006) ; script. | P1 |
+| M3 | Les sections principales restent visibles sans ouvrir de menu, ou au plus à un geste. La page courante est visible dans la navigation. | Pernice & Budiu (2016). | P2 |
+| M4 | Les actions fréquentes sont à portée de pouce (moitié basse de l'écran ou barre fixe en bas), les actions destructrices loin des zones de passage. | Hoober (2013). | P3 |
+| M5 | Le contenu propre à la page apparaît dans le premier écran : l'en-tête collant et les bandeaux occupent moins de 25 % de la hauteur. | Budiu (2015) ; mesure. | P2 |
+| M6 | Texte courant d'au moins 15 px, et champs de saisie à 16 px au moins, sinon iOS zoome la page à la saisie. | Apple HIG ; comportement de Safari iOS. | P2 |
+| M7 | Le bon clavier s'ouvre : `inputmode="decimal"` pour une quantité ou un prix, `type="search"` et `enterkeyhint="search"` pour une recherche ; pas de correction automatique sur un symbole. | Material ; WHATWG HTML. | P3 |
+| M8 | Rien ne dépend du survol : toute information affichée au survol est aussi accessible d'un toucher (infobulles, valeurs des graphiques, noms tronqués). | Pas de survol sur écran tactile. | P1 |
+| M9 | Toute action faite en glissant (graphiques, rangées) a une alternative par simple toucher : boutons, flèches. | WCAG 2.5.1 et 2.5.7. | P2 |
+| M10 | Les tableaux ne gardent que les colonnes utiles à la décision sur petit écran. Le reste est accessible sur la page de détail. | Densité informationnelle (Bastien & Scapin). | P2 |
+| M11 | Les éléments fixés (en-tête, bandeau « À comparer ») ne masquent pas le contenu ni les champs quand le clavier virtuel est ouvert, et respectent les zones sûres (encoche, barre d'accueil). | `env(safe-area-inset-*)` ; WCAG 2.4.11. | P2 |
+| M12 | L'affichage fonctionne en portrait comme en paysage. | WCAG 1.3.4. | P2 |
+| M13 | Le premier affichage reste rapide sur réseau mobile : pas de bloc lourd au-dessus de la ligne de flottaison qui retarde le contenu. | Core Web Vitals (LCP < 2,5 s). | P3 |
+| M14 | Les filtres et options volumineux sont repliables, et repliés par défaut s'ils repoussent les résultats sous le premier écran. | Divulgation progressive (Nielsen, 2006). | P2 |
+
 ## 3. Glossaire du site
 
 Pour respecter G2, voici les termes à employer partout :
@@ -221,13 +256,16 @@ Pour respecter G2, voici les termes à employer partout :
    actions, sans souris.
 4. **Parcours de tâches** d'un nouveau visiteur : trouver une action par son nom, comprendre sa
    performance sur un an, la comparer à une concurrente, la suivre, passer un ordre fictif.
-5. Chaque écart est noté dans la grille (section 5) avec sa priorité, corrigé, puis revérifié.
+5. **Sur mobile**, les mêmes mesures à 320, 360, 375, 390 et 430 px de large, puis la
+   lecture de chaque page au pouce : ce qui est atteignable, ce qui demande un survol, ce que
+   cachent les éléments fixés.
+6. Chaque écart est noté dans la grille (section 5) avec sa priorité, corrigé, puis revérifié.
 
 ## 5. Grille d'audit
 
 La grille est remplie à chaque passage. ✓ : respecté. ✗ : écart à corriger. — : sans objet.
 
-*Voir le rapport d'audit : [audit-ergonomie.md](audit-ergonomie.md).*
+*Voir les rapports d'audit : [ordinateur](audit-ergonomie.md) et [mobile](audit-ergonomie-mobile.md).*
 
 ## Références
 
@@ -281,3 +319,10 @@ La grille est remplie à chaque passage. ✓ : respecté. ✗ : écart à corrig
 - DINUM (2021). *Référentiel général d'amélioration de l'accessibilité (RGAA) 4.1*.
 - Wertheimer, M. (1923). Untersuchungen zur Lehre von der Gestalt II. *Psychologische
   Forschung*, 4, 301-350.
+- Budiu, R. (2015). Mobile User Experience: limitations and strengths. Nielsen Norman Group.
+- Hoober, S. (2013). How do users really hold mobile devices? *UXmatters*.
+- Parhi, P., Karlson, A. K., & Bederson, B. B. (2006). Target size study for one-handed thumb use
+  on small touchscreen devices. *Proceedings of MobileHCI '06*, 203-210.
+- Pernice, K., & Budiu, R. (2016). Hamburger menus and hidden navigation hurt UX metrics. Nielsen
+  Norman Group.
+- Wroblewski, L. (2011). *Mobile First*. A Book Apart.

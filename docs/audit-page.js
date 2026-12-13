@@ -1,9 +1,12 @@
-// Audit outillé d'une page (critères A1, A2, B1, B2, B3, B5, D1, G3, I5, K1 du cahier).
+// Audit outillé d'une page (critères A1, A2, B1, B2, B3, B5, D1, G3, I5, K1, et M1, M2, M5, M6, M8
+// sous 768 px de large).
 // À coller dans la console du navigateur, sur la page à vérifier. Renvoie un rapport JSON.
 (() => {
   const visible = (el) => {
     const r = el.getBoundingClientRect()
     const cs = getComputedStyle(el)
+    // Content of a closed <details> keeps a box in Chrome but is not shown.
+    if (el.closest('details:not([open])') && !el.closest('summary')) return false
     return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0.05
   }
   const parse = (c) => {
@@ -69,14 +72,18 @@
     if (cs.textTransform === 'uppercase' && own.split(/\s+/).length > 3) caps.push(label(el))
   }
 
-  // D1, I5: interactive targets and their accessible names.
+  const mobile = innerWidth < 768
+  // D1 / M2, I5: interactive targets and their accessible names. On mobile, under 44 px is listed
+  // too (main actions should reach it), under 24 px is a failure everywhere.
   const small = []
+  const under44 = []
   const unnamed = []
   for (const el of document.querySelectorAll('a[href], button, input, select, textarea, [role="tab"], [role="button"], [tabindex]:not([tabindex="-1"])')) {
     if (!visible(el)) continue
     const r = el.getBoundingClientRect()
     const inline = el.tagName === 'A' && getComputedStyle(el).display === 'inline' && el.closest('p, li, td')
     if (!inline && (r.width < 24 || r.height < 24)) small.push({ el: label(el), w: Math.round(r.width), h: Math.round(r.height) })
+    else if (mobile && !inline && (r.width < 44 || r.height < 44)) under44.push({ el: label(el), w: Math.round(r.width), h: Math.round(r.height) })
     const name = (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.textContent || el.getAttribute('title') || el.getAttribute('placeholder') || (el.labels && el.labels[0]?.textContent) || '').trim()
     if (!name) unnamed.push(label(el) + ' ' + el.outerHTML.slice(0, 80))
   }
@@ -90,6 +97,16 @@
     if (prev && lvl > prev + 1) jumps.push(h)
     prev = lvl
   }
+
+  // M6: fields under 16 px make iOS zoom in on focus.
+  const zoomingFields = mobile
+    ? [...document.querySelectorAll('input, select, textarea')].filter((e) => visible(e) && !['checkbox', 'radio', 'range', 'color'].includes(e.type) && parseFloat(getComputedStyle(e).fontSize) < 16).map(label)
+    : []
+  // M5: share of the screen taken by fixed or sticky bars.
+  const bars = [...document.querySelectorAll('body *')].filter((e) => ['fixed', 'sticky'].includes(getComputedStyle(e).position) && visible(e))
+  const barHeight = bars.filter((e) => !bars.some((o) => o !== e && o.contains(e))).reduce((a, e) => a + Math.min(e.getBoundingClientRect().height, innerHeight), 0)
+  // M8: information only reachable by hovering (a title on something that is not focusable).
+  const hoverOnly = [...document.querySelectorAll('[title]')].filter((e) => visible(e) && !e.matches('a, button, input, select, [tabindex]') && !e.closest('a, button, [tabindex]')).map((e) => label(e) + ' → ' + e.title.slice(0, 40))
 
   return {
     url: location.pathname + location.search,
@@ -105,5 +122,13 @@
     longUppercase: caps.slice(0, 20), // B5
     smallTargets: small.slice(0, 40), // D1
     unnamedControls: unnamed.slice(0, 20), // I5
+    ...(mobile
+      ? {
+          under44: under44.slice(0, 40), // M2
+          zoomingFields, // M6
+          barsShare: Math.round((barHeight / innerHeight) * 100) + ' %', // M5
+          hoverOnly: hoverOnly.slice(0, 20), // M8
+        }
+      : {}),
   }
 })()
