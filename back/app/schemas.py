@@ -225,6 +225,26 @@ class CatalogFacets(BaseModel):
     sectors: list[str]
 
 
+class CryptoRow(BaseModel):
+    rank: int  # by market cap, 1 = largest
+    symbol: str
+    name: str | None
+    close: float | None  # EUR
+    close_local: float  # USD
+    change_percent: float | None  # over the last complete UTC day
+    market_cap: float | None  # EUR
+    volume: float | None  # EUR traded over that day
+    pegged: bool  # stablecoin, or a wrapped or staked copy of another coin
+
+
+class CryptoCatalog(BaseModel):
+    rows: list[CryptoRow]
+    total: int
+    page: int
+    page_size: int
+    date: dt.date | None  # the UTC day the figures cover
+
+
 class Vix(BaseModel):
     value: float
     label: str

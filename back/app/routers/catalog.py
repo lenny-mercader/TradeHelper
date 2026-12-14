@@ -1,4 +1,5 @@
-"""Browsing the full US catalog plus already-opened international instruments. Public."""
+"""Browsing the stocks (US catalogue, large stocks outside the US, opened ones) and the
+cryptocurrencies. Public."""
 
 from typing import Annotated, Literal
 
@@ -6,7 +7,7 @@ from fastapi import APIRouter, Query
 from sqlalchemy.orm import Session
 
 from app.routers.deps import DAILY, SessionDep, cache_for
-from app.schemas import CatalogFacets, CatalogPage, CatalogRow
+from app.schemas import CatalogFacets, CatalogPage, CatalogRow, CryptoCatalog, CryptoRow
 from app.services import catalog_browse
 from app.services.memo import ttl_cache
 
@@ -59,3 +60,31 @@ def get_catalog(
 def get_facets(session: SessionDep) -> CatalogFacets:
     """Countries/sectors actually present, to build the filter checkboxes from real data."""
     return _facets(session)
+
+
+@ttl_cache(DAILY, maxsize=64)
+def _crypto(session: Session, **filters) -> CryptoCatalog:
+    result = catalog_browse.crypto_search(session, **filters)
+    return CryptoCatalog(
+        rows=[CryptoRow(**vars(r)) for r in result.rows],
+        total=result.total,
+        page=filters["page"],
+        page_size=catalog_browse.PAGE_SIZE,
+        date=result.date,
+    )
+
+
+@router.get("/crypto", dependencies=[cache_for(DAILY)])
+def get_crypto_catalog(
+    session: SessionDep,
+    q: Annotated[str | None, Query(max_length=64)] = None,
+    hide_pegged: bool = False,
+    sort: Annotated[Literal["rank", "change", "name", "volume"], Query()] = "rank",
+    order: Annotated[Literal["asc", "desc"], Query()] = "asc",
+    page: Annotated[int, Query(ge=1)] = 1,
+) -> CryptoCatalog:
+    """The largest cryptocurrencies (crypto job), by market cap rank unless sorted otherwise.
+    `hide_pegged` leaves out stablecoins and wrapped or staked copies of other coins."""
+    return _crypto(
+        session, q=q, hide_pegged=hide_pegged, sort=sort, descending=order == "desc", page=page
+    )

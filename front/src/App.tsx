@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/react'
-import { Link, NavLink, Route, Routes, useNavigate } from 'react-router'
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { CompareTray } from './components/CompareTray'
 import { LanguagePicker, LanguageSelect } from './components/LanguagePicker'
 import { SearchBox } from './components/SearchBox'
@@ -11,6 +11,7 @@ import { useRouteFocus } from './hooks/useRouteFocus'
 import { useServerWake } from './hooks/useServerWake'
 import { useT } from './i18n/context'
 import { CatalogPage } from './pages/CatalogPage'
+import { CryptoCatalogPage } from './pages/CryptoCatalogPage'
 import { ComparePage } from './pages/ComparePage'
 import { MarketPage } from './pages/MarketPage'
 import { NewsPage } from './pages/NewsPage'
@@ -20,6 +21,9 @@ import { WatchlistPage } from './pages/WatchlistPage'
 
 function App() {
   const navigate = useNavigate()
+  const { pathname } = useLocation()
+  // The catalogue's own bar (stocks / crypto) stays open on every catalogue page.
+  const inCatalog = pathname === '/catalog' || pathname.startsWith('/catalog/')
   const t = useT()
   // Checked once per page load: the free-tier API may be asleep (see useServerWake).
   const server = useServerWake()
@@ -71,6 +75,14 @@ function App() {
             <UserButton />
           </Show>
         </div>
+        {inCatalog && (
+          <nav className="subbar" aria-label={t.catalog.sections}>
+            <NavLink to="/catalog" end>
+              {t.catalog.tabStocks}
+            </NavLink>
+            <NavLink to="/catalog/crypto">{t.catalog.tabCrypto}</NavLink>
+          </nav>
+        )}
       </header>
 
       <main id="contenu" ref={mainRef} tabIndex={-1}>
@@ -82,6 +94,7 @@ function App() {
             <Route path="/stock/:symbol" element={<StockPage />} />
             <Route path="/compare" element={<ComparePage />} />
             <Route path="/catalog" element={<CatalogPage />} />
+            <Route path="/catalog/crypto" element={<CryptoCatalogPage />} />
             <Route path="/news" element={<NewsPage />} />
             <Route
               path="*"

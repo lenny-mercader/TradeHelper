@@ -43,10 +43,9 @@ export function MarketPicker({ value, onChange, countries, sectors }: Props) {
         .map((name) => ({ value: name, label: countryLabel(name), group: t.continents[c.id] }))
         .sort((a, b) => a.label.localeCompare(b.label, locale)),
     )
-    // Cryptocurrencies first, on their own: a market, not a country of any continent.
-    const crypto = present.has(CRYPTO_MARKET)
-      ? [{ value: CRYPTO_MARKET, label: countryLabel(CRYPTO_MARKET) }]
-      : []
+    // Cryptocurrencies first, on their own: a market, not a country (nor in the stock catalogue's
+    // countries).
+    const crypto = [{ value: CRYPTO_MARKET, label: countryLabel(CRYPTO_MARKET) }]
     const known = new Set([...grouped.map((o) => o.value), CRYPTO_MARKET])
     const others = countries
       .filter((c) => !known.has(c))

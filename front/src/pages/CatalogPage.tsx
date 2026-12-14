@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api, type CatalogSort } from '../api'
 import { CompareToggle, FollowToggle, QuickActionsLegend } from '../components/QuickActions'
 import { Status } from '../components/Status'
-import { CONTINENTS, CRYPTO_MARKET, countryLabel } from '../countryGroups'
+import { CONTINENTS, countryLabel } from '../countryGroups'
 import { sectorLabel } from '../sectors'
 import { formatCompactLocal, formatEur, formatPercent, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
@@ -335,10 +335,7 @@ export function CatalogPage() {
                       </td>
                       <td className="left hide-mobile place-cell">
                         <span>{r.country ? countryLabel(r.country) : '—'}</span>
-                        {/* Coins have no sector. */}
-                        {r.country !== CRYPTO_MARKET && (
-                          <span className="muted">{r.sector ? sectorLabel(r.sector) : t.catalog.unknownSector}</span>
-                        )}
+                        <span className="muted">{r.sector ? sectorLabel(r.sector) : t.catalog.unknownSector}</span>
                       </td>
                       <td className="hide-narrow">{formatEur(r.close)}</td>
                       <td className={trendClass(r.change_percent)}>

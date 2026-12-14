@@ -240,6 +240,49 @@ main {
   gap: 10px;
 }
 
+/* The catalogue's own bar (stocks / crypto), under the top bar on every catalogue page: part of
+   the sticky header, edge to edge. */
+.topbar .subbar {
+  flex: 1 0 100%;
+  order: 99; /* the header's last row, below the search on phones too */
+  display: flex;
+  gap: 4px 28px;
+  margin: 0 calc(-1 * clamp(16px, 3vw, 64px)) -14px;
+  padding: 0 clamp(16px, 3vw, 64px);
+  border-top: 1px solid var(--grid);
+}
+
+.topbar .subbar a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.topbar .subbar a:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.topbar .subbar a.active {
+  color: var(--text);
+}
+
+.topbar .subbar a.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
+}
+
 .signin-prompt {
   display: flex;
   flex-wrap: wrap;
@@ -2975,6 +3018,42 @@ button[class*='cl-'] {
 
 .sort-hint {
   margin-left: auto;
+}
+
+/* Crypto catalogue: filters in one row above the table. */
+.crypto-toolbar {
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+
+.crypto-toolbar .search {
+  flex: 0 1 280px;
+}
+
+.crypto-toolbar .search input {
+  width: 100%;
+}
+
+.crypto-toolbar .checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.crypto-catalog .rank-col {
+  width: 3.5em;
+  text-align: right;
+}
+
+.pegged-tag {
+  margin-left: 6px;
+  padding: 1px 6px;
+  font-size: 0.7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  white-space: nowrap;
 }
 
 button.link.reset-filters {

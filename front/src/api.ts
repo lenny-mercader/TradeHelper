@@ -259,6 +259,44 @@ export type CatalogFacets = {
   sectors: string[]
 }
 
+export type CryptoSort = 'rank' | 'change' | 'name' | 'volume'
+
+export type CryptoRow = {
+  /** By market cap, 1 = largest. */
+  rank: number
+  symbol: string
+  name: string | null
+  /** EUR. */
+  close: number | null
+  /** USD. */
+  close_local: number
+  /** Over the last complete UTC day. */
+  change_percent: number | null
+  /** EUR. */
+  market_cap: number | null
+  /** EUR traded over that day. */
+  volume: number | null
+  /** Stablecoin, or a wrapped or staked copy of another coin. */
+  pegged: boolean
+}
+
+export type CryptoCatalog = {
+  rows: CryptoRow[]
+  total: number
+  page: number
+  page_size: number
+  /** The UTC day the figures cover. */
+  date: string | null
+}
+
+export type CryptoFilters = {
+  q: string
+  hidePegged: boolean
+  sort: CryptoSort
+  order: 'asc' | 'desc'
+  page: number
+}
+
 export type CatalogSort = 'change' | 'market_cap' | 'name'
 
 export type CatalogFilters = {
@@ -438,6 +476,15 @@ export const api = {
   cancelOrder: (id: number) => request<Order>(`/api/portfolio/orders/${id}`, { method: 'DELETE' }),
   resetPortfolio: () => request<Portfolio>('/api/portfolio/reset', { method: 'POST' }),
   catalogFacets: () => request<CatalogFacets>('/api/catalog/facets'),
+  cryptoCatalog: (f: CryptoFilters) => {
+    const params = new URLSearchParams()
+    if (f.q) params.set('q', f.q)
+    if (f.hidePegged) params.set('hide_pegged', 'true')
+    params.set('sort', f.sort)
+    params.set('order', f.order)
+    params.set('page', String(f.page))
+    return request<CryptoCatalog>(`/api/catalog/crypto?${params.toString()}`)
+  },
   catalog: (filters: CatalogFilters) => {
     const params = new URLSearchParams()
     if (filters.q) params.set('q', filters.q)

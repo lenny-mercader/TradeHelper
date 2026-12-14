@@ -88,3 +88,12 @@ def test_refresh_keeps_the_catalogue_when_yahoo_returns_no_data(monkeypatch):
     session = FakeSession()
     assert crypto.refresh_crypto(session, dt.date(2026, 12, 14)).startswith("error")
     assert session.executed == [] and not session.committed
+
+
+def test_crypto_catalogue_sorts_coins_without_a_figure_last():
+    from app.services.catalog_browse import sorted_missing_last
+
+    changes = [("A", 2.0), ("B", None), ("C", -1.0), ("D", 5.0)]
+    change = lambda c: c[1]  # noqa: E731
+    assert [c[0] for c in sorted_missing_last(changes, change, descending=True)] == ["D", "A", "C", "B"]
+    assert [c[0] for c in sorted_missing_last(changes, change, descending=False)] == ["C", "A", "D", "B"]

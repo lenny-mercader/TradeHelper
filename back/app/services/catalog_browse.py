@@ -6,15 +6,15 @@ the `profiles` backfill job), so it reads "—" until populated. So does the mar
 stocks; for the others, the world snapshot has it.
 """
 
+import datetime as dt
 from dataclasses import dataclass
 from typing import Literal
 
-from sqlalchemy import Float, String, case, exists, func, literal, null, select
+from sqlalchemy import Float, case, exists, func, select
 from sqlalchemy.orm import Session
 
 from app.models import CryptoSnapshot, DailyPrice, FxRate, Instrument, UsSnapshot, WorldSnapshot
-from app.services import fx
-from app.services.crypto import MARKET as CRYPTO_MARKET
+from app.services import crypto, fx
 
 PAGE_SIZE = 50
 # "Stock" types to include, ETFs excluded — vocabulary differs by source: Massive for the US
@@ -124,35 +124,9 @@ def _world_rows():
     )
 
 
-def _crypto_rows():
-    """The largest cryptocurrencies (crypto job): "Crypto" where stocks have a country, no
-    sector, their last complete UTC day and market cap (in US dollars, like their prices)."""
-    change = case(
-        (
-            CryptoSnapshot.prev_close > 0,
-            (CryptoSnapshot.close - CryptoSnapshot.prev_close) / CryptoSnapshot.prev_close * 100,
-        ),
-        else_=None,
-    )
-    return (
-        select(
-            Instrument.symbol,
-            Instrument.name,
-            literal(CRYPTO_MARKET, String).label("country"),
-            null().cast(String).label("sector"),
-            Instrument.currency,
-            CryptoSnapshot.close.label("close_local"),
-            CryptoSnapshot.date,
-            change.label("change_percent"),
-            (CryptoSnapshot.market_cap.cast(Float) / _LATEST_FX_RATE).label("market_cap"),
-        )
-        .select_from(Instrument)
-        .join(CryptoSnapshot, CryptoSnapshot.symbol == Instrument.symbol)
-    )
-
-
 def _all_rows():
-    return _us_rows().union_all(_world_rows(), _international_rows(), _crypto_rows())
+    """Every stock (cryptocurrencies have their own catalogue: see `crypto_search`)."""
+    return _us_rows().union_all(_world_rows(), _international_rows())
 
 
 def _international_rows():
@@ -275,3 +249,90 @@ def facets(session: Session) -> dict[str, list[str]]:
         .order_by(union.c.sector)
     ).all()
     return {"countries": list(countries), "sectors": list(sectors)}
+
+
+CryptoSort = Literal["rank", "change", "name", "volume"]
+
+
+def sorted_missing_last(items, key, descending: bool) -> list:
+    """Sorted by `key`, the items without a value (None) last whichever the direction."""
+    present = sorted((i for i in items if key(i) is not None), key=key, reverse=descending)
+    return present + [i for i in items if key(i) is None]
+
+
+@dataclass
+class CryptoRow:
+    rank: int  # by market cap, 1 = largest
+    symbol: str
+    name: str | None
+    close: float | None  # EUR
+    close_local: float  # USD
+    change_percent: float | None  # over the last complete UTC day
+    market_cap: float | None  # EUR
+    volume: float | None  # EUR traded over that day
+    pegged: bool  # stablecoin, or a wrapped or staked copy of another coin
+
+
+@dataclass
+class CryptoPage:
+    rows: list[CryptoRow]
+    total: int
+    date: dt.date | None
+
+
+def crypto_search(
+    session: Session,
+    *,
+    q: str | None = None,
+    hide_pegged: bool = False,
+    sort: CryptoSort = "rank",
+    descending: bool = False,
+    page: int = 1,
+) -> CryptoPage:
+    """The cryptocurrency catalogue: the crypto job's snapshot, largest first by default."""
+    change = case(
+        (
+            CryptoSnapshot.prev_close > 0,
+            (CryptoSnapshot.close - CryptoSnapshot.prev_close) / CryptoSnapshot.prev_close * 100,
+        ),
+        else_=None,
+    )
+    # Yahoo gives a coin's daily volume as the US dollars traded (not a number of coins).
+    stmt = select(Instrument.symbol, Instrument.name, CryptoSnapshot, change.label("change")).join(
+        CryptoSnapshot, CryptoSnapshot.symbol == Instrument.symbol
+    )
+    if q:
+        pattern = f"%{q.strip()}%"
+        stmt = stmt.where(Instrument.symbol.ilike(pattern) | Instrument.name.ilike(pattern))
+    rows = session.execute(stmt).all()
+    if hide_pegged:
+        rows = [r for r in rows if not crypto.is_pegged(r.symbol)]
+
+    key = {
+        "rank": lambda r: r.CryptoSnapshot.rank,
+        "change": lambda r: r.change,
+        "name": lambda r: (r.name or r.symbol).lower(),
+        "volume": lambda r: r.CryptoSnapshot.volume,
+    }[sort]
+    ordered = sorted_missing_last(rows, key, descending)
+    page_rows = ordered[(page - 1) * PAGE_SIZE : page * PAGE_SIZE]
+
+    usd = fx.Converter(session, "USD")
+    out = []
+    for r in page_rows:
+        snap = r.CryptoSnapshot
+        out.append(
+            CryptoRow(
+                rank=snap.rank,
+                symbol=r.symbol,
+                name=r.name,
+                close=usd.to_eur(float(snap.close), snap.date),
+                close_local=float(snap.close),
+                change_percent=float(r.change) if r.change is not None else None,
+                market_cap=usd.to_eur(float(snap.market_cap), snap.date) if snap.market_cap else None,
+                volume=usd.to_eur(float(snap.volume), snap.date) if snap.volume else None,
+                pegged=crypto.is_pegged(r.symbol),
+            )
+        )
+    newest = max((r.CryptoSnapshot.date for r in rows), default=None)
+    return CryptoPage(rows=out, total=len(ordered), date=newest)
