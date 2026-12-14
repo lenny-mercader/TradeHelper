@@ -94,7 +94,7 @@ export function NewsFeedRow({ feed }: Props) {
                 alt=""
                 loading="lazy"
               />
-              <span className="news-article-title" lang="en">
+              <span className="news-article-title" lang={feed.language ?? undefined}>
                 {article.title}
               </span>
               <span className="sr-only">{t.news.articleNewTab}</span>

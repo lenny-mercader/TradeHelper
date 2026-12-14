@@ -59,6 +59,25 @@ class WatchlistItem(Base):
     favorited_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class NewsPreference(Base):
+    """What one user reads on the news page. `user_id` is the Clerk user id.
+
+    Lists in JSON (small, always read and written whole): theme ids, newspaper ids, stock
+    symbols, and added feeds as {url, name, site_url, language}. Limits are in routers/news.py.
+    """
+
+    __tablename__ = "news_preferences"
+
+    user_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    themes: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    sources: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    symbols: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    feeds: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default="[]")
+    updated_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
 MONEY = Numeric(18, 2)
 
 

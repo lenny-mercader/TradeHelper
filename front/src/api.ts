@@ -142,6 +142,57 @@ export type NewsFeed = {
   logo_url: string
   articles: NewsArticle[]
   error: string | null
+  /** Language of the titles (en, fr...), null when the feed doesn't say. */
+  language: string | null
+  /** A newspaper, the news of one stock, or a feed the user added by its address. */
+  kind: 'source' | 'stock' | 'custom'
+}
+
+export type NewsTheme =
+  | 'markets'
+  | 'us'
+  | 'europe'
+  | 'asia'
+  | 'economy'
+  | 'tech'
+  | 'finance'
+  | 'energy'
+  | 'health'
+  | 'crypto'
+
+export type NewsSourceInfo = {
+  id: string
+  name: string
+  site_url: string
+  logo_url: string
+  language: string
+  themes: NewsTheme[]
+  /** Among the 5 sources shown to visitors. */
+  default: boolean
+}
+
+export type NewsCatalog = { themes: NewsTheme[]; sources: NewsSourceInfo[] }
+
+export type CustomFeed = {
+  url: string
+  name: string
+  site_url: string | null
+  language: string | null
+}
+
+/** Empty lists: nothing chosen (every newspaper, its main feed). */
+export type NewsPreferences = {
+  themes: NewsTheme[]
+  sources: string[]
+  stocks: { symbol: string; name: string | null }[]
+  feeds: CustomFeed[]
+}
+
+export type PersonalNews = {
+  preferences: NewsPreferences
+  /** False until a first choice is saved: the feeds are then the visitors' 5 sources. */
+  personalised: boolean
+  feeds: NewsFeed[]
 }
 
 export type Vix = {
@@ -355,6 +406,19 @@ export const api = {
   performance: (symbols: string[], period: Period) =>
     request<Performance>(`/api/performance?symbols=${enc(symbols.join(','))}&period=${period}`),
   news: (limit: number) => request<NewsFeed[]>(`/api/news?limit=${limit}`),
+  newsCatalog: () => request<NewsCatalog>('/api/news/catalog'),
+  myNews: (limit: number) => request<PersonalNews>(`/api/news/mine?limit=${limit}`),
+  saveNewsPreferences: (preferences: NewsPreferences) =>
+    request<NewsPreferences>('/api/news/preferences', {
+      ...json({
+        themes: preferences.themes,
+        sources: preferences.sources,
+        symbols: preferences.stocks.map((s) => s.symbol),
+        feeds: preferences.feeds,
+      }),
+      method: 'PUT',
+    }),
+  checkFeed: (url: string) => request<CustomFeed>('/api/news/feeds/check', json({ url })),
   portfolio: () => request<Portfolio>('/api/portfolio'),
   portfolioHistory: () => request<PortfolioHistory>('/api/portfolio/history'),
   orders: () => request<Order[]>('/api/portfolio/orders'),

@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Request, Response, status
 from sqlalchemy import delete
 from svix.webhooks import Webhook, WebhookVerificationError
 
-from app.models import Portfolio, WatchlistItem
+from app.models import NewsPreference, Portfolio, WatchlistItem
 from app.routers.deps import SessionDep, SettingsDep
 
 router = APIRouter(prefix="/webhooks", tags=["webhooks"])
@@ -37,6 +37,7 @@ async def clerk_webhook(request: Request, session: SessionDep, settings: Setting
             result = session.execute(delete(WatchlistItem).where(WatchlistItem.user_id == user_id))
             # Its orders go with it (ON DELETE CASCADE).
             session.execute(delete(Portfolio).where(Portfolio.user_id == user_id))
+            session.execute(delete(NewsPreference).where(NewsPreference.user_id == user_id))
             session.commit()
             log.info("Deleted %s watchlist items of a deleted Clerk user", result.rowcount)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

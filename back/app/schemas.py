@@ -130,6 +130,66 @@ class NewsFeed(BaseModel):
     articles: list[NewsArticle]
     # Set when this feed could not be fetched/parsed; `articles` is then empty (others still show).
     error: str | None = None
+    # Language of the titles (en, fr...), None when the feed doesn't say.
+    language: str | None = "en"
+    # source (a newspaper), stock (Yahoo Finance news of one stock) or custom (added by address).
+    kind: str = "source"
+
+
+class NewsSourceInfo(BaseModel):
+    id: str
+    name: str
+    site_url: str
+    logo_url: str
+    language: str
+    # Themes this newspaper has a feed for.
+    themes: list[str]
+    # Among the 5 sources shown to visitors.
+    default: bool
+
+
+class NewsCatalog(BaseModel):
+    themes: list[str]
+    sources: list[NewsSourceInfo]
+
+
+class CustomFeed(BaseModel):
+    url: str
+    name: str
+    site_url: str | None = None
+    language: str | None = None
+
+
+class NewsStock(BaseModel):
+    symbol: str
+    name: str | None = None
+
+
+class NewsPreferences(BaseModel):
+    """What a signed-in user reads. Empty lists: no choice made (all newspapers, main feeds)."""
+
+    themes: list[str] = []
+    sources: list[str] = []
+    stocks: list[NewsStock] = []
+    feeds: list[CustomFeed] = []
+
+
+class NewsPreferencesIn(BaseModel):
+    themes: list[str] = []
+    sources: list[str] = []
+    symbols: list[str] = []
+    feeds: list[CustomFeed] = []
+
+
+class FeedCheckIn(BaseModel):
+    url: str
+
+
+class PersonalNews(BaseModel):
+    preferences: NewsPreferences
+    # False until the user saves a first choice: the page then shows the visitors' sources.
+    personalised: bool
+    feeds: list[NewsFeed]
 
 
 class CatalogRow(BaseModel):

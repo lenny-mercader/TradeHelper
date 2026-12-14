@@ -60,7 +60,7 @@ function FeedCarousel({ feed }: { feed: NewsFeed }) {
               alt=""
               loading="lazy"
             />
-            <span className="news-sidebar-title" lang="en">
+            <span className="news-sidebar-title" lang={feed.language ?? undefined}>
               {article.title}
             </span>
             <span className="sr-only">{t.news.articleNewTab}</span>
