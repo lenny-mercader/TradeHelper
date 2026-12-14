@@ -36,44 +36,46 @@ function App() {
       <a className="skip-link" href="#contenu">
         {t.site.skipToContent}
       </a>
-      <header className="topbar">
-        <Link to="/" className="brand">
-          Trade<em>Helper</em>
-        </Link>
-        <nav aria-label={t.site.sections}>
-          <NavLink to="/" end>
-            {t.site.nav.market}
-          </NavLink>
-          <NavLink to="/catalog">{t.site.nav.catalog}</NavLink>
-          <NavLink to="/compare">
-            {t.site.nav.compare}
-            {compare.symbols.length > 0 && (
-              <span className="nav-count">
-                {compare.symbols.length}
-                <span className="sr-only"> {t.site.selectedCount}</span>
-              </span>
-            )}
-          </NavLink>
-          <NavLink to="/news">{t.site.nav.news}</NavLink>
-          <span className="nav-divider" aria-hidden="true" />
-          <NavLink to="/watchlist">{t.site.nav.watchlist}</NavLink>
-          <NavLink to="/portfolio">{t.site.nav.portfolio}</NavLink>
-        </nav>
-        <SearchBox shortcut onSelect={(r) => navigate(`/stock/${encodeURIComponent(r.symbol)}`)} />
-        <div className="account">
-          <Show when="signed-out">
-            <SignInButton mode="modal">
-              <button type="button" className="secondary">
-                {t.site.signIn}
-              </button>
-            </SignInButton>
-            <SignUpButton mode="modal">
-              <button type="button">{t.site.signUp}</button>
-            </SignUpButton>
-          </Show>
-          <Show when="signed-in">
-            <UserButton />
-          </Show>
+      <header className="site-header">
+        <div className="topbar">
+          <Link to="/" className="brand">
+            Trade<em>Helper</em>
+          </Link>
+          <nav aria-label={t.site.sections}>
+            <NavLink to="/" end>
+              {t.site.nav.market}
+            </NavLink>
+            <NavLink to="/catalog">{t.site.nav.catalog}</NavLink>
+            <NavLink to="/compare">
+              {t.site.nav.compare}
+              {compare.symbols.length > 0 && (
+                <span className="nav-count">
+                  {compare.symbols.length}
+                  <span className="sr-only"> {t.site.selectedCount}</span>
+                </span>
+              )}
+            </NavLink>
+            <NavLink to="/news">{t.site.nav.news}</NavLink>
+            <span className="nav-divider" aria-hidden="true" />
+            <NavLink to="/watchlist">{t.site.nav.watchlist}</NavLink>
+            <NavLink to="/portfolio">{t.site.nav.portfolio}</NavLink>
+          </nav>
+          <SearchBox shortcut onSelect={(r) => navigate(`/stock/${encodeURIComponent(r.symbol)}`)} />
+          <div className="account">
+            <Show when="signed-out">
+              <SignInButton mode="modal">
+                <button type="button" className="secondary">
+                  {t.site.signIn}
+                </button>
+              </SignInButton>
+              <SignUpButton mode="modal">
+                <button type="button">{t.site.signUp}</button>
+              </SignUpButton>
+            </Show>
+            <Show when="signed-in">
+              <UserButton />
+            </Show>
+          </div>
         </div>
         {inCatalog && (
           <nav className="subbar" aria-label={t.catalog.sections}>
