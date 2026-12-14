@@ -82,16 +82,22 @@ export type HeatmapTile = {
   change_percent: number
   volume: number
   dollar_volume: number
-  /** USD (Yahoo profile). */
+  /** In Heatmap.cap_currency. */
   market_cap: number | null
   /** Yahoo sector, in English; null without a profile. */
   sector: string | null
+  /** English name, as in the catalog. */
+  country: string | null
 }
 
 export type Heatmap = {
   date: string | null
   /** What sizes the tiles: market cap, or dollar volume while profiles are missing. */
   size_basis: 'market_cap' | 'dollar_volume'
+  /** USD for the US market, EUR when the map holds another country or a sector worldwide. */
+  cap_currency: string
+  /** Groups on the map: sectors (one country), or countries (one sector). */
+  group_by: 'sector' | 'country'
   tiles: HeatmapTile[]
 }
 
@@ -400,7 +406,11 @@ export const api = {
   unfavorite: (symbol: string) =>
     request<Quote>(`/api/watchlist/${enc(symbol)}/favorite`, { method: 'DELETE' }),
   movers: () => request<Movers>('/api/market/movers'),
-  heatmap: (limit = 100) => request<Heatmap>(`/api/market/heatmap?limit=${limit}`),
+  heatmap: (limit = 100, market?: { kind: 'country' | 'sector'; value: string }) =>
+    request<Heatmap>(
+      `/api/market/heatmap?limit=${limit}` +
+        (market ? `&${market.kind}=${enc(market.value)}` : ''),
+    ),
   compare: (symbols: string[]) =>
     request<CompareRow[]>(`/api/compare?symbols=${enc(symbols.join(','))}`),
   performance: (symbols: string[], period: Period) =>

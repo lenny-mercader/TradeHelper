@@ -18,7 +18,17 @@ def _movers(session: Session) -> Movers:
 
 
 @ttl_cache(DAILY)
-def _heatmap(session: Session, limit: int) -> Heatmap:
+def _heatmap(session: Session, limit: int, country: str | None, sector: str | None) -> Heatmap:
+    if sector:
+        date, tiles = market.heatmap_of(session, sector=sector, limit=limit)
+        return Heatmap(
+            date=date, size_basis="market_cap", cap_currency="EUR", group_by="country", tiles=tiles
+        )
+    if country and country != market.US_COUNTRY:
+        date, tiles = market.heatmap_of(session, country=country, limit=limit)
+        return Heatmap(
+            date=date, size_basis="market_cap", cap_currency="EUR", group_by="sector", tiles=tiles
+        )
     basis, tiles = market.heatmap(session, limit)
     return Heatmap(date=market.snapshot_date(session), size_basis=basis, tiles=tiles)
 
@@ -30,6 +40,15 @@ def get_movers(session: SessionDep) -> Movers:
 
 
 @router.get("/heatmap", dependencies=[cache_for(DAILY)])
-def get_heatmap(session: SessionDep, limit: Annotated[int, Query(ge=1, le=200)] = 100) -> Heatmap:
-    """Largest liquid US stocks of the last session, by market cap, with their sector."""
-    return _heatmap(session, limit)
+def get_heatmap(
+    session: SessionDep,
+    limit: Annotated[int, Query(ge=1, le=200)] = 100,
+    country: Annotated[str | None, Query(max_length=64)] = None,
+    sector: Annotated[str | None, Query(max_length=64)] = None,
+) -> Heatmap:
+    """The largest stocks of the last session, sized by market cap, colored by the day's move.
+
+    Default: the US market, grouped by sector. `country`: that country's stocks, grouped by
+    sector. `sector`: that sector's stocks in every country, grouped by country (wins over
+    `country`). Names are the catalog's (English), see /catalog/facets."""
+    return _heatmap(session, limit, country or None, sector or None)

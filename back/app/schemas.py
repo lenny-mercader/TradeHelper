@@ -67,14 +67,20 @@ class HeatmapTile(BaseModel):
     volume: int
     # Dollar volume (close * volume): the tile size while too few profiles have a market cap.
     dollar_volume: float
-    market_cap: float | None  # USD (Yahoo profile)
+    market_cap: float | None  # in Heatmap.cap_currency
     sector: str | None  # Yahoo sector (English), null when the profile has none
+    country: str | None = None  # English name, as in the catalog
 
 
 class Heatmap(BaseModel):
     date: dt.date | None
     # What sizes the tiles: "market_cap", or "dollar_volume" while profiles are missing.
     size_basis: str
+    # Currency of the tiles' market_cap: USD for the US market, EUR when countries are mixed
+    # or compared (one country outside the US, or one sector worldwide).
+    cap_currency: str = "USD"
+    # How the map groups its tiles: "sector" (one country), or "country" (one sector).
+    group_by: str = "sector"
     tiles: list[HeatmapTile]
 
 

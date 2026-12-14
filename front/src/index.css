@@ -1176,6 +1176,134 @@ button.link:hover:not(:disabled) {
   margin: 0;
 }
 
+/* Heatmap: the market picker next to the title (a country, or a sector worldwide). */
+.heatmap-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.market-picker {
+  position: relative;
+}
+
+button.market-picker-button {
+  min-height: 36px;
+  padding: 5px 12px 5px 14px;
+  font-size: 0.9rem;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+}
+
+button.market-picker-button:hover:not(:disabled) {
+  opacity: 1;
+  border-color: var(--text);
+}
+
+.market-picker-caret {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.market-picker-popup {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  width: min(320px, calc(100vw - 32px));
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.market-picker-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 8px;
+  background: var(--surface-2);
+  border-radius: 999px;
+}
+
+.market-picker-tabs button {
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 0.82rem;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+}
+
+.market-picker-tabs button[aria-selected='true'] {
+  color: var(--ink-text);
+  background: var(--ink);
+}
+
+.market-picker-hint {
+  margin: 0 2px 8px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+.market-picker-popup input {
+  width: 100%;
+}
+
+.market-picker-list {
+  max-height: min(300px, 50vh);
+  margin: 8px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.market-picker-group {
+  display: block;
+  padding: 8px 8px 2px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.market-picker-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.market-picker-option.is-active {
+  background: var(--hover);
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.market-picker-option[aria-selected='true'] {
+  font-weight: 600;
+}
+
+.market-picker-check {
+  color: var(--accent);
+}
+
+.market-picker-empty {
+  padding: 8px;
+}
+
 .heatmap-legend {
   display: flex;
   border-radius: 999px;
@@ -4020,6 +4148,15 @@ main > p,
 
   .heatmap-head {
     flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 767px) {
+  /* The market picker under the title: its list then opens from the panel's left edge and
+     fits the screen. */
+  .heatmap-title-row {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 

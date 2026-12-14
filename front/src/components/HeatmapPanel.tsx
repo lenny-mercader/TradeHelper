@@ -1,12 +1,14 @@
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { api, type HeatmapTile } from '../api'
+import { countryLabel } from '../countryGroups'
 import { formatCompactLocal, formatEur, formatPercent } from '../format'
 import { useApi } from '../hooks/useApi'
 import { useElementSize } from '../hooks/useElementSize'
 import { useI18n } from '../i18n/context'
 import { sectorLabel } from '../sectors'
 import { type Rect, squarify } from '../treemap'
+import { MarketPicker, type MarketChoice } from './MarketPicker'
 import { Status } from './Status'
 
 // Fixed, theme-independent colors: a heatmap is its own self-contained visual zone (like a
@@ -43,11 +45,17 @@ type Tile = HeatmapTile & { value: number }
 type Sector = { name: string; value: number; change: number; tiles: Tile[] }
 type PlacedSector = Sector & Rect & { header: number; placed: (Tile & Rect)[] }
 
-/** Two-level treemap: sectors sized by their total, then each sector's stocks inside it (px). */
-function layout(tiles: Tile[], width: number, height: number): PlacedSector[] {
+/** Two-level treemap: groups (sectors, or countries) sized by their total, then each group's
+ * stocks inside it (px). */
+function layout(
+  tiles: Tile[],
+  width: number,
+  height: number,
+  groupOf: (tile: Tile) => string,
+): PlacedSector[] {
   const bySector = new Map<string, Tile[]>()
   for (const t of tiles) {
-    const name = sectorLabel(t.sector)
+    const name = groupOf(t)
     bySector.set(name, [...(bySector.get(name) ?? []), t])
   }
   const sectors: Sector[] = [...bySector.entries()]
@@ -74,33 +82,76 @@ function layout(tiles: Tile[], width: number, height: number): PlacedSector[] {
 
 type Props = { limit?: number }
 
-/** The largest US stocks of the last session, grouped by sector, sized by market cap. */
+const DEFAULT_CHOICE: MarketChoice = { kind: 'country', value: 'United States' }
+const CHOICE_KEY = 'tradehelper:heatmap'
+
+/** The last market picked on this browser (the US market the first time). */
+function storedChoice(): MarketChoice {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CHOICE_KEY) ?? 'null') as MarketChoice | null
+    if (raw && (raw.kind === 'country' || raw.kind === 'sector') && typeof raw.value === 'string') {
+      return raw
+    }
+  } catch {
+    // unreadable: back to the default
+  }
+  return DEFAULT_CHOICE
+}
+
+/** The largest stocks of the last session in one country (grouped by sector) or in one sector
+ * worldwide (grouped by country), sized by market cap. The US market by default. */
 export function HeatmapPanel({ limit = 150 }: Props) {
   const { t, locale } = useI18n()
-  const heat = useApi(`heatmap:${limit}`, () => api.heatmap(limit))
+  const [choice, setChoice] = useState(storedChoice)
+  const facets = useApi('catalog-facets', api.catalogFacets)
+  const heat = useApi(
+    `heatmap:${limit}:${choice.kind}:${choice.value}`,
+    () => api.heatmap(limit, choice),
+    { keepPrevious: true },
+  )
   const gridRef = useRef<HTMLDivElement>(null)
   const { width, height } = useElementSize(gridRef)
 
+  function choose(next: MarketChoice) {
+    setChoice(next)
+    try {
+      localStorage.setItem(CHOICE_KEY, JSON.stringify(next))
+    } catch {
+      // private mode: the choice lasts for this visit only
+    }
+  }
+
   const byCap = heat.data?.size_basis === 'market_cap'
+  const byCountry = heat.data?.group_by === 'country'
+  const capCurrency = heat.data?.cap_currency ?? 'USD'
+  const groupOf = (tile: HeatmapTile) =>
+    byCountry ? countryLabel(tile.country ?? '') || sectorLabel(null) : sectorLabel(tile.sector)
   const sectors = useMemo(() => {
     if (!heat.data || !width || !height) return []
     const tiles = heat.data.tiles
       .map((t) => ({ ...t, value: (byCap ? t.market_cap : t.dollar_volume) ?? 0 }))
       .filter((t) => t.value > 0)
-    return layout(tiles, width, height)
-    // locale: sector names are translated inside layout().
+    return layout(tiles, width, height, groupOf)
+    // locale: group names are translated inside layout().
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [heat.data, byCap, width, height, locale])
+  }, [heat.data, byCap, byCountry, width, height, locale])
+  const count = heat.data?.tiles.length ?? 0
 
   return (
     <section className="panel heatmap-panel">
       <div className="heatmap-head">
         <div>
-          <h2>{t.heatmap.title}</h2>
+          <div className="heatmap-title-row">
+            <h2>{t.heatmap.title}</h2>
+            <MarketPicker
+              value={choice}
+              onChange={choose}
+              countries={facets.data?.countries ?? [DEFAULT_CHOICE.value]}
+              sectors={facets.data?.sectors ?? []}
+            />
+          </div>
           <p className="muted small">
-            {byCap
-              ? t.heatmap.byCap(heat.data?.tiles.length ?? 0)
-              : t.heatmap.byTurnover}
+            {!byCap ? t.heatmap.byTurnover : byCountry ? t.heatmap.bySector(count) : t.heatmap.byCap(count)}
           </p>
         </div>
         <div className="heatmap-legend" aria-label={t.heatmap.legend}>
@@ -111,7 +162,8 @@ export function HeatmapPanel({ limit = 150 }: Props) {
           ))}
         </div>
       </div>
-      <Status loading={heat.loading} error={heat.error} />
+      <Status loading={heat.loading && !heat.data} error={heat.error} />
+      {heat.data && count === 0 && <p className="muted">{t.heatmap.empty}</p>}
 
       {/* 150 links: keyboard users can jump over them (each stock is also in the search). */}
       <a className="skip-inline" href="#apres-carte">
@@ -154,9 +206,9 @@ export function HeatmapPanel({ limit = 150 }: Props) {
                 }}
                 title={[
                   `${tile.symbol} — ${tile.name ?? ''}`,
-                  `${sectorLabel(tile.sector)} · ${formatPercent(tile.change_percent)}`,
+                  `${byCountry ? `${countryLabel(tile.country ?? '')} · ${sectorLabel(tile.sector)}` : sectorLabel(tile.sector)} · ${formatPercent(tile.change_percent)}`,
                   t.heatmap.price(formatEur(tile.close)),
-                  tile.market_cap != null ? t.heatmap.cap(formatCompactLocal(tile.market_cap, 'USD')) : '',
+                  tile.market_cap != null ? t.heatmap.cap(formatCompactLocal(tile.market_cap, capCurrency)) : '',
                 ]
                   .filter(Boolean)
                   .join('\n')}

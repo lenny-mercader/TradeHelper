@@ -6,10 +6,11 @@ from sqlalchemy import Float, case, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models import DailyPrice, Instrument, UsSnapshot
+from app.models import DailyPrice, Instrument, UsSnapshot, WorldSnapshot
 from app.providers.common import Bar, NotAvailableYetError
 from app.providers.massive import MassiveClient
 from app.services import fx
+from app.services.catalog_browse import COUNTRY, MARKET_CAP_EUR, SECTOR, _LATEST_FX_RATE
 from app.services.instruments import save_bars
 
 # How far back to look for the last trading day (weekends, holidays, data not published yet).
@@ -192,9 +193,98 @@ def heatmap(session: Session, limit: int = 100) -> tuple[str, list[dict]]:
             # USD, like the snapshot prices (an EUR figure would just rescale every tile).
             "market_cap": float(cap) if cap is not None else None,
             "sector": sec or None,
+            "country": US_COUNTRY,
         }
         for snap, name, chg, dv, cap, sec in rows
     ]
+
+
+US_COUNTRY = "United States"
+
+
+def _world_candidates():
+    """Every stock with a last session and a market cap in EUR: liquid US stocks (US snapshot,
+    profile market cap) and the stocks outside the US (world snapshot). One row per listing."""
+
+    us_change = (UsSnapshot.close - UsSnapshot.prev_close) / UsSnapshot.prev_close * 100
+    us = (
+        select(
+            Instrument.symbol,
+            Instrument.name,
+            COUNTRY.label("country"),
+            SECTOR.label("sector"),
+            Instrument.currency,
+            UsSnapshot.date,
+            UsSnapshot.close.label("close_local"),
+            us_change.label("change_percent"),
+            UsSnapshot.volume,
+            MARKET_CAP_EUR.label("market_cap"),
+        )
+        .join(UsSnapshot, UsSnapshot.symbol == Instrument.symbol)
+        .where(
+            Instrument.is_us,
+            UsSnapshot.prev_close > 0,
+            UsSnapshot.split.is_(False),
+            UsSnapshot.close >= MIN_PRICE,
+            UsSnapshot.volume >= MIN_VOLUME,
+            Instrument.type.in_(("CS", "ADRC")),
+        )
+    )
+    cap = WorldSnapshot.market_cap.cast(Float)
+    world_cap = case((Instrument.currency == "EUR", cap), else_=cap / _LATEST_FX_RATE)
+    world_change = (WorldSnapshot.close - WorldSnapshot.prev_close) / WorldSnapshot.prev_close * 100
+    world = (
+        select(
+            Instrument.symbol,
+            Instrument.name,
+            COUNTRY.label("country"),
+            SECTOR.label("sector"),
+            Instrument.currency,
+            WorldSnapshot.date,
+            WorldSnapshot.close.label("close_local"),
+            world_change.label("change_percent"),
+            func.coalesce(WorldSnapshot.volume, 0).label("volume"),
+            func.coalesce(world_cap, MARKET_CAP_EUR).label("market_cap"),
+        )
+        .join(WorldSnapshot, WorldSnapshot.symbol == Instrument.symbol)
+        .where(~Instrument.is_us, WorldSnapshot.prev_close > 0)
+    )
+    return us.union_all(world).subquery()
+
+
+def heatmap_of(
+    session: Session, *, country: str | None = None, sector: str | None = None, limit: int = 100
+) -> tuple[dt.date | None, list[dict]]:
+    """The `limit` largest stocks of one country (grouped by sector on the map) or of one sector
+    across every country (grouped by country), sized by market cap in EUR.
+
+    Returns the latest session date among the tiles and the tiles."""
+    rows_q = _world_candidates()
+    query = select(rows_q).where(rows_q.c.market_cap.is_not(None), rows_q.c.market_cap > 0)
+    if country:
+        query = query.where(rows_q.c.country == country)
+    if sector:
+        query = query.where(rows_q.c.sector == sector)
+    rows = session.execute(query.order_by(rows_q.c.market_cap.desc()).limit(limit)).all()
+
+    converters = fx.converters(session, {r.currency for r in rows})
+    tiles = [
+        {
+            "symbol": r.symbol,
+            "name": r.name,
+            "close": converters[r.currency].to_eur(float(r.close_local), r.date),
+            "close_local": float(r.close_local),
+            "currency": r.currency or "USD",
+            "change_percent": float(r.change_percent),
+            "volume": int(r.volume or 0),
+            "dollar_volume": float(r.close_local) * int(r.volume or 0),
+            "market_cap": float(r.market_cap),
+            "sector": r.sector or None,
+            "country": r.country,
+        }
+        for r in rows
+    ]
+    return max((r.date for r in rows), default=None), tiles
 
 
 def snapshot_date(session: Session) -> dt.date | None:
