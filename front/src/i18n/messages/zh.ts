@@ -1,4 +1,4 @@
-import { day, eur, num, type Params } from '../params'
+import { day, eur, num, qty, type Params } from '../params'
 import type { Messages } from './fr'
 
 /** Simplified Chinese. */
@@ -320,7 +320,7 @@ export const zh: Messages = {
     disclaimer: '使用模拟资金的仿真交易，不构成投资建议。交易时段内按最多延迟 15 分钟的价格估值，订单按日线价格成交，不计股息。',
   },
   order: {
-    placed: (side: 'buy' | 'sell', qty: number, symbol: string) =>
+    placed: (side: 'buy' | 'sell', qty: string, symbol: string) =>
       `订单已记录：${side === 'buy' ? '买入' : '卖出'} ${qty} 股 ${symbol}。将在接下来的交易日成交，可在待成交订单中查看。`,
     sideLabel: '方向',
     typeLabel: '订单类型',
@@ -336,6 +336,8 @@ export const zh: Messages = {
     estimate: (amount: string) => `预估金额：${amount}`,
     held: (n: number) => `您持有 ${n} 股`,
     wholeShares: '数量必须是整数股。',
+    heldUnits: (n: string, symbol: string) => `您持有 ${n} ${symbol}`,
+    fractionRule: '请输入大于 0 的数量，最多 8 位小数（例如 0.0005）。',
   },
   portfolio: {
     title: '投资组合',
@@ -614,6 +616,11 @@ export const zh: Messages = {
     unknown_type: () => '未知的订单类型。',
     stop_sell_only: () => '止损单只能用于卖出。',
     bad_quantity: (p: Params) => `数量必须是 1 到 ${num(p.max)} 之间的整数。`,
+    bad_fraction: (p: Params) => `请输入大于 0 的数量，最多 ${num(p.digits)} 位小数。`,
+    below_minimum: (p: Params) => `最低买入金额为 ${eur(p.minimum)}。`,
+    too_many_units: (p: Params) =>
+      `最多可卖出 ${qty(p.sellable)} ${String(p.symbol)}` +
+      (Number(p.engaged) > 0 ? `（${qty(p.engaged)} 已在待成交订单中）。` : '。'),
     bad_price: () => '请输入大于 0 的价格。',
     too_many_pending: (p: Params) => `最多 ${num(p.max)} 笔待成交订单：请先撤销一笔。`,
     no_price: () => '这只股票暂无价格。',

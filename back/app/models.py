@@ -115,7 +115,8 @@ class Order(Base):
     symbol: Mapped[str] = mapped_column(String(32), ForeignKey("instruments.symbol"))
     side: Mapped[str] = mapped_column(String(4))  # buy | sell
     type: Mapped[str] = mapped_column(String(8))  # market | limit | stop (stop: sell only)
-    quantity: Mapped[int] = mapped_column(BigInteger)
+    # Whole shares for stocks; up to 8 decimals for cryptocurrencies (see services/trading).
+    quantity: Mapped[Decimal] = mapped_column(Numeric(24, 8))
     # Limit price (limit orders) or trigger price (stop orders); null for market orders.
     price: Mapped[Decimal | None] = mapped_column(PRICE)
     status: Mapped[str] = mapped_column(String(10), index=True)  # pending|filled|cancelled|rejected

@@ -1,3 +1,4 @@
+import { CRYPTO_MARKET, countryLabel } from './countryGroups'
 import { currentLocale, type Locale } from './i18n/locale'
 
 /** Yahoo's sectors (the API returns them in English) in each of the site's languages. */
@@ -72,6 +73,8 @@ const SECTORS: Record<Locale, Record<string, string>> = {
 const OTHER: Record<Locale, string> = { en: 'Other', fr: 'Autres', es: 'Otros', ru: 'Прочее', zh: '其他' }
 
 export const sectorLabel = (sector: string | null | undefined) => {
+  // The portfolio files coins under "Crypto", like ETFs under "ETF".
+  if (sector === CRYPTO_MARKET) return countryLabel(CRYPTO_MARKET)
   const locale = currentLocale()
   return sector ? (SECTORS[locale][sector] ?? sector) : OTHER[locale]
 }

@@ -1,4 +1,4 @@
-import { day, eur, num, type Params } from '../params'
+import { day, eur, num, qty, type Params } from '../params'
 import { ruPlural } from '../plural'
 import type { Messages } from './fr'
 
@@ -333,7 +333,7 @@ export const ru: Messages = {
       'Симуляция на виртуальные деньги, не инвестиционная рекомендация. Оценка по ценам с задержкой до 15 мин во время сессий, ордера исполняются по дневным ценам, дивиденды не учитываются.',
   },
   order: {
-    placed: (side: 'buy' | 'sell', qty: number, symbol: string) =>
+    placed: (side: 'buy' | 'sell', qty: string, symbol: string) =>
       `Ордер сохранён: ${side === 'buy' ? 'покупка' : 'продажа'} ${qty} ${symbol}. Он исполнится в одну из ближайших сессий — смотрите его в ожидающих ордерах.`,
     sideLabel: 'Направление',
     typeLabel: 'Тип ордера',
@@ -349,6 +349,8 @@ export const ru: Messages = {
     estimate: (amount: string) => `Ориентировочная сумма: ${amount}`,
     held: (n: number) => `У вас ${stocks(n)}`,
     wholeShares: 'Количество должно быть целым числом акций.',
+    heldUnits: (n: string, symbol: string) => `У вас ${n} ${symbol}`,
+    fractionRule: 'Укажите количество больше 0, не более 8 знаков после запятой (например, 0,0005).',
   },
   portfolio: {
     title: 'Портфель',
@@ -640,6 +642,11 @@ export const ru: Messages = {
     unknown_type: () => 'Неизвестный тип ордера.',
     stop_sell_only: () => 'Стоп-ордера служат только для продажи (стоп-лосс).',
     bad_quantity: (p: Params) => `Количество должно быть целым числом от 1 до ${num(p.max)}.`,
+    bad_fraction: (p: Params) => `Укажите количество больше 0, не более ${num(p.digits)} знаков после запятой.`,
+    below_minimum: (p: Params) => `Минимальная покупка — ${eur(p.minimum)}.`,
+    too_many_units: (p: Params) =>
+      `Можно продать не более ${qty(p.sellable)} ${String(p.symbol)}` +
+      (Number(p.engaged) > 0 ? ` (${qty(p.engaged)} уже в ожидающем ордере).` : '.'),
     bad_price: () => 'Укажите цену больше 0.',
     too_many_pending: (p: Params) => `Не более ${num(p.max)} ожидающих ордеров: сначала отмените один.`,
     no_price: () => 'Цены по этой акции пока нет.',

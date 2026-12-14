@@ -35,6 +35,7 @@ def build_quote(
         name=instrument.name,
         exchange=instrument.exchange,
         currency=instrument.currency,
+        type=instrument.type,
         date=None,
         close=None,
         close_local=None,

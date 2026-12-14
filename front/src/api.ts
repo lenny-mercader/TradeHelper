@@ -6,6 +6,8 @@ export type Quote = {
   name: string | null
   exchange: string | null
   currency: string | null
+  /** CS, ETF, EQUITY, CRYPTOCURRENCY (orders down to 8 decimals)... */
+  type?: string | null
   date: string | null
   close: number | null
   close_local: number | null

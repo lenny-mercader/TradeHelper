@@ -10,7 +10,7 @@ import { Status } from '../components/Status'
 import {
   formatDate,
   formatEur,
-  formatFraction,
+  formatQuantity,
   formatLocal,
   formatPercent,
   formatRatio,
@@ -223,7 +223,7 @@ function Positions({ p }: { p: Portfolio }) {
                 <Link to={`/stock/${encodeURIComponent(pos.symbol)}`}>{pos.symbol}</Link>{' '}
                 <span className="muted">{pos.name ?? ''}</span>
               </td>
-              <td>{formatFraction(pos.quantity)}</td>
+              <td>{formatQuantity(pos.quantity)}</td>
               <td className="hide-mobile">{formatEur(pos.average_cost)}</td>
               <td
                 className="hide-mobile"
@@ -270,7 +270,7 @@ function NewOrder({ p, onPlaced }: { p: Portfolio; onPlaced: () => void }) {
           <h3 className="order-title">
             {quote.data.symbol} <span className="muted">{quote.data.name ?? ''}</span>
           </h3>
-          <OrderForm quote={quote.data} held={Math.floor(held)} onPlaced={onPlaced} />
+          <OrderForm quote={quote.data} held={held} onPlaced={onPlaced} />
         </>
       )}
     </div>
@@ -314,7 +314,7 @@ function Orders({ orders, onChange }: { orders: Order[]; onChange: () => void })
                 <td className="left hide-mobile">{formatDate(o.placed_on)}</td>
                 <td className="left">
                   <span className={o.side === 'buy' ? 'up' : 'down'}>{t.trading.side[o.side]}</span>{' '}
-                  {o.quantity} <Link to={`/stock/${encodeURIComponent(o.symbol)}`}>{o.symbol}</Link>
+                  {formatQuantity(o.quantity)} <Link to={`/stock/${encodeURIComponent(o.symbol)}`}>{o.symbol}</Link>
                   <div className="muted small">{t.trading.type[o.type]}</div>
                   <div className="muted small mobile-only">
                     {t.portfolio.placedOn(formatDate(o.placed_on))}

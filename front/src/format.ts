@@ -46,6 +46,10 @@ export const formatNumber = (n: number | null | undefined) => (n == null ? DASH 
 export const formatFraction = (n: number | null | undefined) =>
   n == null ? DASH : cached('fraction', (tag) => new Intl.NumberFormat(tag, { maximumFractionDigits: 4 })).format(n)
 
+/** Order and holding quantities: whole shares, or coins down to 8 decimals (0,00012345). */
+export const formatQuantity = (n: number | null | undefined) =>
+  n == null ? DASH : cached('quantity', (tag) => new Intl.NumberFormat(tag, { maximumFractionDigits: 8 })).format(n)
+
 export function formatLocal(n: number | null | undefined, currency: string | null | undefined) {
   if (n == null) return DASH
   if (!currency) return number().format(n)

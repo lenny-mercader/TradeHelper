@@ -1,4 +1,4 @@
-import { day, eur, num, type Params } from '../params'
+import { day, eur, num, qty, type Params } from '../params'
 import type { Messages } from './fr'
 
 const s = (n: number) => (n === 1 ? '' : 's')
@@ -330,7 +330,7 @@ export const en: Messages = {
       'Simulation with paper money: not investment advice. Valued at prices delayed up to 15 min during sessions, orders filled on daily prices, dividends not counted.',
   },
   order: {
-    placed: (side: 'buy' | 'sell', qty: number, symbol: string) =>
+    placed: (side: 'buy' | 'sell', qty: string, symbol: string) =>
       `Order saved: ${side === 'buy' ? 'buy' : 'sell'} ${qty} ${symbol}. It will fill in an upcoming session: find it in your pending orders.`,
     sideLabel: 'Side',
     typeLabel: 'Order type',
@@ -346,6 +346,8 @@ export const en: Messages = {
     estimate: (amount: string) => `Estimated amount: ${amount}`,
     held: (n: number) => `You hold ${n} share${s(n)}`,
     wholeShares: 'The quantity must be a whole number of shares.',
+    heldUnits: (n: string, symbol: string) => `You hold ${n} ${symbol}`,
+    fractionRule: 'Enter a quantity above 0, with at most 8 decimals (0.0005 for example).',
   },
   portfolio: {
     title: 'Portfolio',
@@ -637,6 +639,11 @@ export const en: Messages = {
     unknown_type: () => 'Unknown order type.',
     stop_sell_only: () => 'Stop orders can only sell (stop-loss).',
     bad_quantity: (p: Params) => `The quantity must be a whole number from 1 to ${num(p.max)}.`,
+    bad_fraction: (p: Params) => `Enter a quantity above 0, with at most ${num(p.digits)} decimals.`,
+    below_minimum: (p: Params) => `Buy at least ${eur(p.minimum)} worth.`,
+    too_many_units: (p: Params) =>
+      `You can sell at most ${qty(p.sellable)} ${String(p.symbol)}` +
+      (Number(p.engaged) > 0 ? ` (${qty(p.engaged)} already in a pending order).` : '.'),
     bad_price: () => 'Enter a price above 0.',
     too_many_pending: (p: Params) => `At most ${num(p.max)} pending orders: cancel one first.`,
     no_price: () => 'No price for this stock yet.',

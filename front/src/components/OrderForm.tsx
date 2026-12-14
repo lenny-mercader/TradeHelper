@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { api, type OrderSide, type OrderType, type Quote } from '../api'
-import { formatEur, formatLocal } from '../format'
+import { formatEur, formatLocal, formatQuantity } from '../format'
 import { useT } from '../i18n/context'
 
 type Props = {
@@ -10,19 +10,24 @@ type Props = {
   onPlaced?: () => void
 }
 
-/** Paper-trading order form for one stock. Whole shares only; prices in the stock's currency. */
+/** Paper-trading order form for one stock or coin: whole shares, or coins down to 8 decimals
+ * (the server checks the same rules); prices in the instrument's currency. */
 export function OrderForm({ quote, held, onPlaced }: Props) {
   const t = useT()
   const [side, setSide] = useState<OrderSide>('buy')
   const [type, setType] = useState<OrderType>('market')
-  const [quantity, setQuantity] = useState('1')
+  const fractional = quote.type === 'CRYPTOCURRENCY'
+  const [quantity, setQuantity] = useState(fractional ? '' : '1')
   const [price, setPrice] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
 
-  const qty = Number(quantity)
-  const validQty = Number.isInteger(qty) && qty >= 1
+  const qty = Number(quantity.trim().replace(',', '.'))
+  const decimals = (quantity.trim().split(/[.,]/)[1] ?? '').length
+  const validQty = fractional
+    ? Number.isFinite(qty) && qty > 0 && decimals <= 8
+    : Number.isInteger(qty) && qty >= 1
   const priceValue = Number(price.replace(',', '.'))
   const needsPrice = type !== 'market'
   const validPrice = !needsPrice || (Number.isFinite(priceValue) && priceValue > 0)
@@ -52,7 +57,7 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
         quantity: qty,
         price: needsPrice ? priceValue : null,
       })
-      setDone(t.order.placed(side, qty, quote.symbol))
+      setDone(t.order.placed(side, formatQuantity(qty), quote.symbol))
       onPlaced?.()
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
@@ -87,11 +92,11 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
       <div className="order-form-row">
         <label>
           {t.order.quantity}
+          {/* Coins: a text field, so "0,5" with a comma works in every browser. */}
           <input
-            type="number"
-            min={1}
-            step={1}
-            inputMode="numeric"
+            {...(fractional
+              ? { type: 'text', inputMode: 'decimal' as const, placeholder: '0,01' }
+              : { type: 'number', min: 1, step: 1, inputMode: 'numeric' as const })}
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
             required
@@ -118,9 +123,18 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
       <p className="muted order-help">
         {t.order.lastPrice(formatLocal(quote.close_local, quote.currency), formatEur(quote.close))}
         {estimate != null && <> · {t.order.estimate(formatEur(estimate))}</>}
-        {held != null && side === 'sell' && <> · {t.order.held(held)}</>}
+        {held != null && side === 'sell' && (
+          <>
+            {' · '}
+            {fractional
+              ? t.order.heldUnits(formatQuantity(held), quote.symbol)
+              : t.order.held(Math.floor(held))}
+          </>
+        )}
       </p>
-      {!validQty && <p className="error">{t.order.wholeShares}</p>}
+      {!validQty && quantity.trim() !== '' && (
+        <p className="error">{fractional ? t.order.fractionRule : t.order.wholeShares}</p>
+      )}
       {error && <p className="error">{error}</p>}
       {done && <p className="up">{done}</p>}
     </form>

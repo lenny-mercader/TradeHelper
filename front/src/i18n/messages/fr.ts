@@ -1,4 +1,4 @@
-import { day, eur, num, type Params } from '../params'
+import { day, eur, num, qty, type Params } from '../params'
 
 /**
  * French texts, the reference: every other language must have exactly these keys (checked by
@@ -332,7 +332,7 @@ export const fr = {
       'Simulation avec de l’argent fictif : pas un conseil en investissement. Valorisation aux cours différés jusqu’à 15 min pendant les séances, ordres exécutés sur les cours journaliers, dividendes non comptés.',
   },
   order: {
-    placed: (side: 'buy' | 'sell', qty: number, symbol: string) =>
+    placed: (side: 'buy' | 'sell', qty: string, symbol: string) =>
       `Ordre enregistré : ${side === 'buy' ? 'achat' : 'vente'} de ${qty} ${symbol}. Il s’exécutera sur une prochaine séance : retrouvez-le dans vos ordres en attente.`,
     sideLabel: 'Sens',
     typeLabel: 'Type d’ordre',
@@ -348,6 +348,8 @@ export const fr = {
     estimate: (amount: string) => `Montant estimé : ${amount}`,
     held: (n: number) => `Vous détenez ${n} action${n > 1 ? 's' : ''}`,
     wholeShares: 'La quantité doit être un nombre entier d’actions.',
+    heldUnits: (n: string, symbol: string) => `Vous détenez ${n} ${symbol}`,
+    fractionRule: 'Indiquez une quantité supérieure à 0, avec 8 décimales au plus (0,0005 par exemple).',
   },
   portfolio: {
     title: 'Portefeuille',
@@ -641,6 +643,11 @@ export const fr = {
     unknown_type: () => 'Type d’ordre inconnu.',
     stop_sell_only: () => 'Les ordres stop servent uniquement à vendre (stop-loss).',
     bad_quantity: (p: Params) => `La quantité doit être un nombre entier entre 1 et ${num(p.max)}.`,
+    bad_fraction: (p: Params) => `Indiquez une quantité supérieure à 0, avec ${num(p.digits)} décimales au plus.`,
+    below_minimum: (p: Params) => `Achetez pour au moins ${eur(p.minimum)}.`,
+    too_many_units: (p: Params) =>
+      `Vous pouvez vendre au plus ${qty(p.sellable)} ${String(p.symbol)}` +
+      (Number(p.engaged) > 0 ? ` (${qty(p.engaged)} déjà engagé dans un ordre en attente).` : '.'),
     bad_price: () => 'Indiquez un prix supérieur à 0.',
     too_many_pending: (p: Params) => `Maximum ${num(p.max)} ordres en attente : annulez-en un d’abord.`,
     no_price: () => 'Pas encore de cours pour cette action.',

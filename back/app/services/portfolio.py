@@ -192,8 +192,17 @@ def summary(session: Session, portfolio: Portfolio) -> Summary:
                 pnl=value - cost if value is not None else None,
                 pnl_percent=(value / cost - 1) * 100 if value is not None and cost else None,
                 weight=None,
-                sector=profile.get("sector") or ("ETF" if instrument.type == "ETF" else UNKNOWN),
-                country=("United States" if instrument.is_us else profile.get("country")) or UNKNOWN,
+                # Coins have neither: "Crypto" in both breakdowns, like ETFs in the sectors.
+                sector=profile.get("sector")
+                or {"ETF": "ETF", crypto.TYPE: crypto.MARKET}.get(instrument.type or "", UNKNOWN),
+                country=(
+                    "United States"
+                    if instrument.is_us
+                    else crypto.MARKET
+                    if instrument.type == crypto.TYPE
+                    else instrument.country or profile.get("country")
+                )
+                or UNKNOWN,
                 live_as_of=(
                     live_quote.as_of
                     if live_quote and prices.last_date == live_quote.session_date

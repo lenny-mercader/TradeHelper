@@ -5,7 +5,7 @@ from decimal import Decimal as D
 
 import pytest
 
-from app.services.trading import Fill, build_book, fill_price, split_factor
+from app.services.trading import Fill, build_book, fill_price, is_fractional, split_factor, valid_quantity
 
 DAY = dt.date(2026, 12, 1)
 
@@ -115,7 +115,7 @@ def test_split_after_a_buy_multiplies_the_shares():
     book = build_book([buy("NVDA", 10, "1000", factor=D("0.5"))])
     pos = book.positions["NVDA"]
     assert pos.quantity == 20
-    assert pos.sellable == 20
+    assert pos.sellable() == 20
     assert pos.cost == D("1000")  # what was paid does not change
 
 
@@ -140,4 +140,26 @@ def test_split_rounding_keeps_whole_shares():
 def test_reverse_split_can_leave_a_fraction_that_cannot_be_sold():
     pos = build_book([buy("X", 15, "150", factor=D("10"))]).positions["X"]
     assert pos.quantity == D("1.5")
-    assert pos.sellable == 1
+    assert pos.sellable() == 1
+
+
+def test_crypto_quantities_go_down_to_eight_decimals():
+    assert valid_quantity(D("0.00000001"), fractional=True)
+    assert valid_quantity(D("0.5"), fractional=True)
+    assert not valid_quantity(D("0.000000001"), fractional=True)
+    assert not valid_quantity(D("0"), fractional=True)
+    assert not valid_quantity(D("0.5"), fractional=False)
+    assert valid_quantity(D("3"), fractional=False)
+    assert is_fractional("CRYPTOCURRENCY") and not is_fractional("CS")
+
+
+def test_a_crypto_holding_is_sold_whole_and_never_snapped():
+    pos = build_book([buy("BTC-USD", D("0.9995"), "40000")]).positions["BTC-USD"]
+    assert pos.quantity == D("0.9995")  # not rounded to 1 like split dust
+    assert pos.sellable(fractional=True) == D("0.9995")
+    assert pos.sellable() == 0
+
+
+def test_a_tiny_crypto_holding_stays_in_the_book():
+    book = build_book([buy("BTC-USD", D("0.0002"), "8"), sell("BTC-USD", D("0.0001"), "4")])
+    assert book.positions["BTC-USD"].quantity == D("0.0001")

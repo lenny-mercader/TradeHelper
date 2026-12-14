@@ -12,6 +12,8 @@ class Quote(BaseModel):
     name: str | None
     exchange: str | None
     currency: str | None
+    # Yahoo/Massive type: CS, ETF, EQUITY, CRYPTOCURRENCY (fractional orders)...
+    type: str | None = None
     date: dt.date | None
     close: float | None
     close_local: float | None
@@ -276,7 +278,8 @@ class OrderIn(BaseModel):
     symbol: str
     side: Literal["buy", "sell"]
     type: Literal["market", "limit", "stop"]
-    quantity: int
+    # Whole shares for stocks; up to 8 decimals for cryptocurrencies (checked by the service).
+    quantity: Decimal
     # Limit price or stop trigger; ignored for market orders.
     price: Decimal | None = None
 
@@ -288,7 +291,7 @@ class OrderOut(BaseModel):
     currency: str | None
     side: str
     type: str
-    quantity: int
+    quantity: float
     price: float | None
     status: str
     placed_at: dt.datetime

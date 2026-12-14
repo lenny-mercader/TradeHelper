@@ -5,8 +5,9 @@ Rules (see also models.Order):
   on a price that is already known. Market orders fill at that session's open.
 - Limit buy: fills at the open if it is at or below the limit, else at the limit if the day's low
   reaches it. Limit sell and stop sell mirror that on the high / low.
-- Whole shares only, no short selling, no leverage, no fees. Amounts are in EUR, converted at the
-  fill day's rate; prices stay in the instrument's currency.
+- Whole shares for stocks; cryptocurrencies down to 8 decimals (a buy of at least 1 EUR). No
+  short selling, no leverage, no fees. Amounts are in EUR, converted at the fill day's rate;
+  prices stay in the instrument's currency.
 - Pending buys reserve cash, pending sells reserve shares. A buy that no longer fits the cash
   when it fills (the price moved up) is rejected, never partially filled.
 """
@@ -15,18 +16,22 @@ import datetime as dt
 import json
 import math
 from dataclasses import dataclass, field
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
 from sqlalchemy import delete, select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.models import DailyPrice, Instrument, Order, Portfolio
-from app.services import fx
+from app.services import crypto, fx
 
 INITIAL_CASH = Decimal("10000.00")
 MAX_PENDING_ORDERS = 50
 MAX_QUANTITY = 1_000_000
+# Cryptocurrencies: down to 8 decimals (a satoshi), and a buy of at least 1 EUR, so a tiny
+# fraction never costs 0.00 once rounded to the cent.
+FRACTION_DIGITS = 8
+MIN_FRACTIONAL_BUY_EUR = Decimal("1")
 CENT = Decimal("0.01")
 SPLIT_THRESHOLD = Decimal("0.2")
 
@@ -109,14 +114,17 @@ def _snap(quantity: Decimal) -> Decimal:
 class Fill:
     symbol: str
     side: str
-    quantity: int
+    quantity: Decimal
     amount: Decimal  # EUR
     filled_on: dt.date
     factor: Decimal = Decimal(1)  # see split_factor
 
     @property
     def shares(self) -> Decimal:
-        """Quantity on today's (split-adjusted) scale."""
+        """Quantity on today's (split-adjusted) scale. Unsplit quantities stay exact: snapping
+        is for split rounding, and would turn 0.9995 BTC into 1."""
+        if self.factor == 1:
+            return Decimal(self.quantity)
         return _snap(Decimal(self.quantity) / self.factor)
 
 
@@ -126,9 +134,24 @@ class Position:
     quantity: Decimal = Decimal(0)
     cost: Decimal = Decimal(0)  # EUR paid for the shares still held (average cost method)
 
-    @property
-    def sellable(self) -> int:
-        return math.floor(self.quantity)
+    def sellable(self, fractional: bool = False) -> Decimal:
+        """Whole shares (a split can leave a fraction, which orders can't sell), or the whole
+        holding down to 8 decimals for cryptocurrencies."""
+        if fractional:
+            return self.quantity.quantize(Decimal(1).scaleb(-FRACTION_DIGITS), rounding=ROUND_DOWN)
+        return Decimal(math.floor(self.quantity))
+
+
+def is_fractional(instrument_type: str | None) -> bool:
+    return instrument_type == crypto.TYPE
+
+
+def valid_quantity(quantity: Decimal, fractional: bool) -> bool:
+    if not 0 < quantity <= MAX_QUANTITY:
+        return False
+    if fractional:
+        return -quantity.normalize().as_tuple().exponent <= FRACTION_DIGITS
+    return quantity == quantity.to_integral_value()
 
 
 @dataclass
@@ -155,7 +178,8 @@ def build_book(fills: list[Fill]) -> Book:
         book.cash_flow += f.amount
         pos.quantity -= shares
         pos.cost -= cost_out
-        if pos.quantity <= Decimal("0.0001"):
+        # Below a satoshi: rounding dust, not a holding (0.0001 BTC is a few euros).
+        if pos.quantity < Decimal(1).scaleb(-FRACTION_DIGITS):
             del book.positions[f.symbol]
     return book
 
@@ -251,7 +275,7 @@ def place_order(
     instrument: Instrument,
     side: str,
     type_: str,
-    quantity: int,
+    quantity: Decimal,
     price: Decimal | None,
 ) -> Order:
     """Validate and record a pending order. `instrument` must have its history loaded."""
@@ -259,7 +283,15 @@ def place_order(
         raise OrderError("unknown_type", "Unknown order type")
     if type_ == "stop" and side != "sell":
         raise OrderError("stop_sell_only", "Stop orders can only sell (stop-loss)")
-    if not 1 <= quantity <= MAX_QUANTITY:
+    quantity = Decimal(quantity)
+    fractional = is_fractional(instrument.type)
+    if not valid_quantity(quantity, fractional):
+        if fractional:
+            raise OrderError(
+                "bad_fraction",
+                f"Quantity must be above 0, with at most {FRACTION_DIGITS} decimals",
+                digits=FRACTION_DIGITS,
+            )
         raise OrderError(
             "bad_quantity", f"Quantity must be a whole number from 1 to {MAX_QUANTITY:,}", max=MAX_QUANTITY
         )
@@ -285,10 +317,16 @@ def place_order(
 
     if side == "buy":
         unit = price if price is not None else latest.close
-        estimate = fx.Converter(session, instrument.currency).to_eur(float(unit) * quantity, today)
+        estimate = fx.Converter(session, instrument.currency).to_eur(float(unit) * float(quantity), today)
         if estimate is None:
             raise OrderError("no_rate", "No exchange rate for this currency")
         reserved = money(estimate)
+        if fractional and reserved < MIN_FRACTIONAL_BUY_EUR:
+            raise OrderError(
+                "below_minimum",
+                f"Buy at least {eur(MIN_FRACTIONAL_BUY_EUR)} worth",
+                minimum=float(MIN_FRACTIONAL_BUY_EUR),
+            )
         available = portfolio.cash - reserved_cash(pending)
         if reserved > available:
             raise OrderError(
@@ -300,15 +338,19 @@ def place_order(
     else:
         book = build_book(fills(session, user_id))
         held = book.positions.get(instrument.symbol)
-        engaged = sum(o.quantity for o in pending if o.side == "sell" and o.symbol == instrument.symbol)
-        sellable = (held.sellable if held else 0) - engaged
+        engaged = sum(
+            (o.quantity for o in pending if o.side == "sell" and o.symbol == instrument.symbol),
+            Decimal(0),
+        )
+        sellable = max((held.sellable(fractional) if held else Decimal(0)) - engaged, Decimal(0))
         if quantity > sellable:
+            unit = "units" if fractional else "shares"
             raise OrderError(
-                "too_many_shares",
-                f"You can sell at most {max(sellable, 0)} shares of {instrument.symbol}"
-                + (f" ({engaged} already in a pending order)" if engaged else ""),
-                sellable=max(sellable, 0),
-                engaged=engaged,
+                "too_many_units" if fractional else "too_many_shares",
+                f"You can sell at most {sellable.normalize():f} {unit} of {instrument.symbol}"
+                + (f" ({engaged.normalize():f} already in a pending order)" if engaged else ""),
+                sellable=float(sellable),
+                engaged=float(engaged),
                 symbol=instrument.symbol,
             )
 
@@ -390,19 +432,20 @@ def process_user(session: Session, user_id: str) -> tuple[int, int]:
                 break
     candidates.sort(key=lambda c: c[:4])
 
-    currencies = dict(
-        session.execute(
-            select(Instrument.symbol, Instrument.currency).where(
+    instruments = {
+        symbol: (currency, instrument_type)
+        for symbol, currency, instrument_type in session.execute(
+            select(Instrument.symbol, Instrument.currency, Instrument.type).where(
                 Instrument.symbol.in_({o.symbol for o in pending})
             )
-        ).all()
-    )
+        )
+    }
     converters: dict[str | None, fx.Converter] = {}
     filled = rejected = 0
     for day, _, _, _, order, bar, price in candidates:
-        currency = currencies.get(order.symbol)
+        currency, instrument_type = instruments.get(order.symbol, (None, None))
         converter = converters.setdefault(currency, fx.Converter(session, currency))
-        in_eur = converter.to_eur(float(price) * order.quantity, day)
+        in_eur = converter.to_eur(float(price) * float(order.quantity), day)
         if in_eur is None:
             continue  # no exchange rate yet: retried on the next run
         amount = money(in_eur)
@@ -424,7 +467,7 @@ def process_user(session: Session, user_id: str) -> tuple[int, int]:
         else:
             session.flush()
             held = build_book(fills(session, user_id)).positions.get(order.symbol)
-            if order.quantity > (held.sellable if held else 0):
+            if order.quantity > (held.sellable(is_fractional(instrument_type)) if held else 0):
                 _reject(order, "not_enough_shares")
                 rejected += 1
                 continue
