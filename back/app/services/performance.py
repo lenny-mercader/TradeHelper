@@ -58,17 +58,17 @@ def compute(session: Session, settings: Settings, symbols: list[str], period: st
         try:
             instrument = instruments.ensure_loaded(session, settings, symbol)
         except InvalidSymbolError:
-            errors[symbol] = "Symbole invalide"
+            errors[symbol] = "invalid_symbol"
             continue
         except NotFoundError:
-            errors[symbol] = "Symbole inconnu"
+            errors[symbol] = "unknown_symbol"
             continue
         except ProviderError:
-            errors[symbol] = "Source de données indisponible"
+            errors[symbol] = "source_unavailable"
             continue
         points = _eur_points(session, instrument)
         if len(points) < 2:
-            errors[instrument.symbol] = "Historique insuffisant"
+            errors[instrument.symbol] = "short_history"
             continue
         loaded.append((instrument, points))
 

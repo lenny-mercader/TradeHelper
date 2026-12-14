@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { NewsFeed } from '../api'
 import { formatRelativeDate } from '../format'
+import { useT } from '../i18n/context'
 
 type Props = {
   feed: NewsFeed
@@ -8,6 +9,7 @@ type Props = {
 
 /** One RSS source as a full-width band: its name/logo, then its articles in a scrollable row. */
 export function NewsFeedRow({ feed }: Props) {
+  const t = useT()
   const rowRef = useRef<HTMLDivElement>(null)
   // Which way the row can still move: an arrow that would do nothing is shown disabled.
   const [edges, setEdges] = useState({ start: true, end: false })
@@ -40,7 +42,7 @@ export function NewsFeedRow({ feed }: Props) {
           <a className="news-row-head" href={feed.site_url} target="_blank" rel="noreferrer">
             <img src={feed.logo_url} alt="" width={20} height={20} />
             <span>{feed.name}</span>
-            <span className="sr-only"> (site de la source, nouvel onglet)</span>
+            <span className="sr-only">{t.news.sourceNewTab}</span>
           </a>
         </h2>
         {feed.articles.length > 0 && (
@@ -48,7 +50,7 @@ export function NewsFeedRow({ feed }: Props) {
             <button
               type="button"
               className="icon-button"
-              aria-label={`Articles précédents de ${feed.name}`}
+              aria-label={t.news.previousOf(feed.name)}
               disabled={edges.start}
               onClick={() => scroll(-1)}
             >
@@ -57,7 +59,7 @@ export function NewsFeedRow({ feed }: Props) {
             <button
               type="button"
               className="icon-button"
-              aria-label={`Articles suivants de ${feed.name}`}
+              aria-label={t.news.nextOf(feed.name)}
               disabled={edges.end}
               onClick={() => scroll(1)}
             >
@@ -69,12 +71,11 @@ export function NewsFeedRow({ feed }: Props) {
 
       {feed.error && (
         <p className="muted news-row-error" title={feed.error}>
-          Cette source ne répond pas pour l’instant. Ses articles reviendront au prochain
-          rafraîchissement.
+          {t.news.sourceDownLong}
         </p>
       )}
       {!feed.error && feed.articles.length === 0 && (
-        <p className="muted news-row-error">Aucun article pour l’instant.</p>
+        <p className="muted news-row-error">{t.news.noArticle}</p>
       )}
 
       {feed.articles.length > 0 && (
@@ -96,7 +97,7 @@ export function NewsFeedRow({ feed }: Props) {
               <span className="news-article-title" lang="en">
                 {article.title}
               </span>
-              <span className="sr-only"> (article en anglais, nouvel onglet)</span>
+              <span className="sr-only">{t.news.articleNewTab}</span>
               {article.published_at && (
                 <span className="muted news-article-date">
                   {formatRelativeDate(article.published_at)}

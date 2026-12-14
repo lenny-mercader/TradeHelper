@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router'
 import { compareUrl, COMPARE_MAX, useCompareList } from '../hooks/useCompareList'
+import { useT } from '../i18n/context'
 
 /**
  * Bar at the bottom of every page while stocks are picked for comparison: what is in the
@@ -7,19 +8,20 @@ import { compareUrl, COMPARE_MAX, useCompareList } from '../hooks/useCompareList
  */
 export function CompareTray() {
   const compare = useCompareList()
+  const t = useT()
   const { pathname } = useLocation()
   if (compare.symbols.length === 0 || pathname.startsWith('/compare')) return null
 
   return (
-    <aside className="compare-tray" aria-label="Actions à comparer">
+    <aside className="compare-tray" aria-label={t.tray.label}>
       <span className="eyebrow">
-        À comparer · {compare.symbols.length}/{COMPARE_MAX}
+        {t.tray.eyebrow} · {compare.symbols.length}/{COMPARE_MAX}
       </span>
       <ul className="compare-tray-chips">
         {compare.symbols.map((s) => (
           <li key={s}>
             <Link to={`/stock/${encodeURIComponent(s)}`}>{s}</Link>
-            <button type="button" className="link" aria-label={`Retirer ${s}`} onClick={() => compare.remove(s)}>
+            <button type="button" className="link" aria-label={t.tray.remove(s)} onClick={() => compare.remove(s)}>
               ×
             </button>
           </li>
@@ -27,10 +29,10 @@ export function CompareTray() {
       </ul>
       <div className="compare-tray-actions">
         <button type="button" className="link" onClick={compare.clear}>
-          Vider
+          {t.tray.clear}
         </button>
         <Link className="button" to={compareUrl(compare.symbols)}>
-          {compare.symbols.length > 1 ? 'Comparer →' : 'Ouvrir le comparateur →'}
+          {compare.symbols.length > 1 ? t.tray.compare : t.tray.open}
         </Link>
       </div>
     </aside>

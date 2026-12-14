@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { COMPARE_MAX, useCompareList } from '../hooks/useCompareList'
 import { useFollowed } from '../hooks/useFollowed'
+import { useT } from '../i18n/context'
 
 type Props = {
   symbol: string
@@ -11,9 +12,10 @@ type Props = {
 /** Adds a stock to (or removes it from) "Ma liste", from any page. */
 export function FollowToggle({ symbol, variant = 'icon' }: Props) {
   const { isFollowed, isBusy, toggle } = useFollowed()
+  const t = useT()
   const [error, setError] = useState(false)
   const followed = isFollowed(symbol)
-  const label = followed ? `Retirer ${symbol} de Ma liste` : `Ajouter ${symbol} à Ma liste`
+  const label = followed ? t.quick.unfollow(symbol) : t.quick.follow(symbol)
 
   return (
     <button
@@ -21,7 +23,7 @@ export function FollowToggle({ symbol, variant = 'icon' }: Props) {
       className={variant === 'icon' ? `quick-action${followed ? ' on' : ''}` : followed ? 'secondary' : undefined}
       aria-pressed={followed}
       aria-label={variant === 'icon' ? label : undefined}
-      title={error ? 'Échec, réessayez' : label}
+      title={error ? t.quick.failed : label}
       disabled={isBusy(symbol)}
       onClick={(e) => {
         e.stopPropagation()
@@ -29,21 +31,22 @@ export function FollowToggle({ symbol, variant = 'icon' }: Props) {
         toggle(symbol).catch(() => setError(true))
       }}
     >
-      {variant === 'icon' ? (followed ? '✓' : '+') : followed ? '✓ Dans Ma liste' : '+ Suivre'}
+      {variant === 'icon' ? (followed ? '✓' : '+') : followed ? t.quick.inList : t.quick.followFull}
     </button>
   )
 }
 
 /** Puts a stock in the comparison selection (see CompareTray), from any page. */
 export function CompareToggle({ symbol, variant = 'icon' }: Props) {
+  const t = useT()
   const compare = useCompareList()
   const selected = compare.has(symbol)
   const blocked = !selected && compare.full
   const label = selected
-    ? `Retirer ${symbol} du comparateur`
+    ? t.quick.compareRemove(symbol)
     : blocked
-      ? `Comparateur plein (${COMPARE_MAX} actions)`
-      : `Ajouter ${symbol} au comparateur`
+      ? t.quick.compareFull(COMPARE_MAX)
+      : t.quick.compareAdd(symbol)
 
   return (
     <button
@@ -58,23 +61,24 @@ export function CompareToggle({ symbol, variant = 'icon' }: Props) {
         compare.toggle(symbol)
       }}
     >
-      {variant === 'icon' ? '⇄' : selected ? '✓ Au comparateur' : '⇄ Comparer'}
+      {variant === 'icon' ? '⇄' : selected ? t.quick.inCompare : t.quick.compareFull2}
     </button>
   )
 }
 
 /** Says once, in words, what the two icon buttons do (criterion H2: an icon alone is ambiguous). */
 export function QuickActionsLegend() {
+  const t = useT()
   return (
     <span className="muted small quick-legend">
       <span className="quick-legend-icon" aria-hidden="true">
         +
       </span>{' '}
-      ajoute à Ma liste ·{' '}
+      {t.quick.legendFollow} ·{' '}
       <span className="quick-legend-icon" aria-hidden="true">
         ⇄
       </span>{' '}
-      ajoute au comparateur
+      {t.quick.legendCompare}
     </span>
   )
 }

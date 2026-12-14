@@ -1,3 +1,5 @@
+import { useT } from '../i18n/context'
+
 type Props = {
   loading?: boolean
   error?: string
@@ -5,11 +7,12 @@ type Props = {
 }
 
 /** Loading / error line shared by every page. Renders nothing once data is there. */
-export function Status({ loading, error, loadingText = 'Chargement…' }: Props) {
+export function Status({ loading, error, loadingText }: Props) {
+  const t = useT()
   if (error) {
     return (
       <p className="status status-error" role="alert">
-        Impossible de charger ces données pour l’instant ({error}). Réessayez dans un moment.
+        {t.status.error(error)}
       </p>
     )
   }
@@ -17,7 +20,7 @@ export function Status({ loading, error, loadingText = 'Chargement…' }: Props)
     return (
       <p className="status muted" role="status">
         <span className="status-spinner" aria-hidden="true" />
-        {loadingText}
+        {loadingText ?? t.status.loading}
       </p>
     )
   }

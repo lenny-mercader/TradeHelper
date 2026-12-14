@@ -3,6 +3,7 @@ import { api } from '../api'
 import { countryLabel } from '../countryGroups'
 import { formatCompactLocal, formatPercent, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
+import { useT } from '../i18n/context'
 import { compareUrl } from '../hooks/useCompareList'
 import { catalogUrl, stockUrl } from '../links'
 import { sectorLabel } from '../sectors'
@@ -21,6 +22,7 @@ type Props = {
  * follow or compare each: the way on from a stock page.
  */
 export function SimilarStocks({ symbol, sector, country }: Props) {
+  const t = useT()
   // Same country first (more comparable), the whole sector if that leaves too few.
   const local = useApi(sector ? `similar:${sector}:${country ?? ''}` : null, () =>
     api.catalog({ sector: sector ?? undefined, countries: country ? [country] : [], sort: 'market_cap', order: 'desc', page: 1 }),
@@ -34,29 +36,29 @@ export function SimilarStocks({ symbol, sector, country }: Props) {
   const source = needWorld ? world.data : local.data
   const rows = (source?.rows ?? []).filter((r) => r.symbol !== symbol).slice(0, SHOWN)
   if (rows.length === 0) return null
-  const scope = needWorld || !country ? 'dans le monde' : countryLabel(country)
+  const scope = needWorld || !country ? t.similar.world : countryLabel(country)
 
   return (
     <section className="panel similar">
       <div className="panel-head">
         <div>
-          <span className="eyebrow">Même secteur · {scope}</span>
+          <span className="eyebrow">{t.similar.sameSector(scope)}</span>
           <h2>{sectorLabel(sector)}</h2>
         </div>
         <div className="similar-links">
           <Link className="panel-link" to={compareUrl([symbol, ...rows.slice(0, 4).map((r) => r.symbol)])}>
-            Comparer avec les 4 premières →
+            {t.similar.compareTop}
           </Link>
           <Link className="panel-link" to={catalogUrl({ sector, country: needWorld ? null : country })}>
-            Tout le secteur →
+            {t.similar.wholeSector}
           </Link>
         </div>
       </div>
       <ul className="similar-list">
         <li className="similar-head" aria-hidden="true">
-          <span>Action</span>
-          <span>Variation</span>
-          <span>Capitalisation</span>
+          <span>{t.similar.colStock}</span>
+          <span>{t.similar.colChange}</span>
+          <span>{t.similar.colCap}</span>
           <span />
         </li>
         {rows.map((r) => (

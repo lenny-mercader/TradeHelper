@@ -9,67 +9,66 @@ import {
   formatVolume,
 } from '../format'
 import { countryLabel } from '../countryGroups'
+import { useT } from '../i18n/context'
+import { intlTag } from '../i18n/locale'
 import { catalogUrl } from '../links'
 import { sectorLabel } from '../sectors'
 import { Hint } from './Hint'
 import { Status } from './Status'
 
-const TABS = ['Profil', 'Valorisation', 'Analystes', 'Dividende', 'Marché'] as const
+const TABS = ['profile', 'valuation', 'analysts', 'dividend', 'market'] as const
 type Tab = (typeof TABS)[number]
 
 const DASH = '—'
 
-const RECOMMENDATION_LABELS: Record<string, string> = {
-  strong_buy: 'Achat fort',
-  buy: 'Achat',
-  hold: 'Conserver',
-  underperform: 'Sous-performance',
-  sell: 'Vente',
-}
+/** Conventional VIX bands (CBOE rule of thumb): under 12, 20, 30, 40, and above. */
+const VIX_CEILINGS = [12, 20, 30, 40]
 
-/** French decimals ("28,8"), as everywhere else on the site. */
+/** Decimals in the site's language ("28,8" / "28.8"), as everywhere else on the site. */
 const decimal = (v: number | null | undefined, digits: number) =>
-  v == null ? DASH : v.toLocaleString('fr-FR', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  v == null ? DASH : v.toLocaleString(intlTag(), { minimumFractionDigits: digits, maximumFractionDigits: digits })
 
 function Field({ label, value, hint, to, lang }: { label: string; value: string; hint?: string; to?: string; lang?: string }) {
+  const t = useT()
   return (
     <div className="profile-field">
       <span className="eyebrow">{hint ? <Hint text={hint}>{label}</Hint> : label}</span>
-      <strong lang={lang}>{to ? <Link to={to} title="Voir ces actions dans le catalogue">{value}</Link> : value}</strong>
+      <strong lang={lang}>{to ? <Link to={to} title={t.profile.seeInCatalog}>{value}</Link> : value}</strong>
     </div>
   )
 }
 
-function ProfilTab({ p }: { p: InstrumentProfile }) {
+function ProfileTab({ p }: { p: InstrumentProfile }) {
+  const t = useT()
   const [expanded, setExpanded] = useState(false)
   const long = (p.summary?.length ?? 0) > 420
   return (
     <>
       {p.summary && (
         <div className="profile-summary-wrap">
-          <p className="muted small profile-summary-note">Description fournie par Yahoo Finance, en anglais.</p>
+          {t.profile.summaryNote && <p className="muted small profile-summary-note">{t.profile.summaryNote}</p>}
           <p className={`profile-summary${long && !expanded ? ' clamped' : ''}`} lang="en">
             {p.summary}
           </p>
           {long && (
             <button type="button" className="link read-more" onClick={() => setExpanded((e) => !e)}>
-              {expanded ? 'Réduire' : 'Lire la suite'}
+              {expanded ? t.profile.readLess : t.profile.readMore}
             </button>
           )}
         </div>
       )}
       <div className="profile-grid">
-        <Field label="Secteur" value={p.sector ? sectorLabel(p.sector) : DASH} to={p.sector ? catalogUrl({ sector: p.sector }) : undefined} />
-        <Field label="Industrie" value={p.industry ?? DASH} lang={p.industry ? 'en' : undefined} />
-        <Field label="Pays" value={p.country ? countryLabel(p.country) : DASH} to={p.country ? catalogUrl({ country: p.country }) : undefined} />
-        <Field label="Employés" value={p.employees != null ? formatVolume(p.employees) : DASH} />
+        <Field label={t.profile.sector} value={p.sector ? sectorLabel(p.sector) : DASH} to={p.sector ? catalogUrl({ sector: p.sector }) : undefined} />
+        <Field label={t.profile.industry} value={p.industry ?? DASH} lang={p.industry ? 'en' : undefined} />
+        <Field label={t.profile.country} value={p.country ? countryLabel(p.country) : DASH} to={p.country ? catalogUrl({ country: p.country }) : undefined} />
+        <Field label={t.profile.employees} value={p.employees != null ? formatVolume(p.employees) : DASH} />
         {p.website && (
           <div className="profile-field">
-            <span className="eyebrow">Site web</span>
+            <span className="eyebrow">{t.profile.website}</span>
             <a href={p.website} target="_blank" rel="noreferrer">
               {p.website.replace(/^https?:\/\//, '')}
               <span aria-hidden="true"> ↗</span>
-              <span className="sr-only"> (nouvel onglet)</span>
+              <span className="sr-only">{t.profile.newTab}</span>
             </a>
           </div>
         )}
@@ -78,58 +77,63 @@ function ProfilTab({ p }: { p: InstrumentProfile }) {
   )
 }
 
-function ValorisationTab({ p, currency }: { p: InstrumentProfile; currency: string | null }) {
+function ValuationTab({ p, currency }: { p: InstrumentProfile; currency: string | null }) {
+  const t = useT()
   return (
     <div className="profile-grid">
-      <Field label="Capitalisation" value={formatCompactLocal(p.market_cap, currency)} hint="Valeur en bourse de toutes les actions de l’entreprise." />
-      <Field label="Valeur d'entreprise" value={formatCompactLocal(p.enterprise_value, currency)} hint="Capitalisation plus la dette nette : le prix pour racheter toute l’entreprise." />
-      <Field label="PER" value={decimal(p.trailing_pe, 1)} hint="Price Earnings Ratio : cours divisé par le bénéfice par action des 12 derniers mois. Plus il est élevé, plus l’action est chère." />
-      <Field label="PER prévisionnel" value={decimal(p.forward_pe, 1)} hint="Même ratio, calculé sur le bénéfice attendu l’an prochain par les analystes." />
-      <Field label="Prix / valeur comptable" value={decimal(p.price_to_book, 2)} hint="Capitalisation divisée par les fonds propres inscrits au bilan." />
-      <Field label="Bénéfice par action" value={formatLocal(p.eps, currency)} hint="Bénéfice net des 12 derniers mois divisé par le nombre d’actions." />
-      <Field label="Marge bénéficiaire" value={formatFractionPercent(p.profit_margin)} hint="Part du chiffre d’affaires qui reste en bénéfice net." />
-      <Field label="Rentabilité des capitaux (ROE)" value={formatFractionPercent(p.return_on_equity)} hint="Return On Equity : bénéfice net rapporté aux fonds propres." />
-      <Field label="Dette / fonds propres" value={formatRatio(p.debt_to_equity)} hint="Endettement rapporté aux fonds propres : plus il est haut, plus l’entreprise est endettée." />
+      <Field label={t.profile.marketCap} value={formatCompactLocal(p.market_cap, currency)} hint={t.profile.marketCapHint} />
+      <Field label={t.profile.enterpriseValue} value={formatCompactLocal(p.enterprise_value, currency)} hint={t.profile.enterpriseValueHint} />
+      <Field label={t.profile.pe} value={decimal(p.trailing_pe, 1)} hint={t.profile.peHint} />
+      <Field label={t.profile.forwardPe} value={decimal(p.forward_pe, 1)} hint={t.profile.forwardPeHint} />
+      <Field label={t.profile.priceToBook} value={decimal(p.price_to_book, 2)} hint={t.profile.priceToBookHint} />
+      <Field label={t.profile.eps} value={formatLocal(p.eps, currency)} hint={t.profile.epsHint} />
+      <Field label={t.profile.margin} value={formatFractionPercent(p.profit_margin)} hint={t.profile.marginHint} />
+      <Field label={t.profile.roe} value={formatFractionPercent(p.return_on_equity)} hint={t.profile.roeHint} />
+      <Field label={t.profile.debt} value={formatRatio(p.debt_to_equity)} hint={t.profile.debtHint} />
     </div>
   )
 }
 
-function AnalystesTab({ p, currency }: { p: InstrumentProfile; currency: string | null }) {
+function AnalystsTab({ p, currency }: { p: InstrumentProfile; currency: string | null }) {
+  const t = useT()
   if (p.analyst_count == null) {
-    return <p className="muted">Aucun avis d'analyste disponible pour cette action.</p>
+    return <p className="muted">{t.profile.noAnalyst}</p>
   }
   return (
     <div className="profile-grid">
       <Field
-        label="Recommandation"
-        value={p.recommendation ? (RECOMMENDATION_LABELS[p.recommendation] ?? p.recommendation) : DASH}
+        label={t.profile.recommendationLabel}
+        value={p.recommendation ? (t.profile.recommendation[p.recommendation] ?? p.recommendation) : DASH}
       />
-      <Field label="Objectif de cours moyen" value={formatLocal(p.target_mean_price, currency)} />
-      <Field label="Nombre d'analystes" value={String(p.analyst_count)} />
+      <Field label={t.profile.target} value={formatLocal(p.target_mean_price, currency)} />
+      <Field label={t.profile.analystCount} value={String(p.analyst_count)} />
     </div>
   )
 }
 
-function DividendeTab({ p, currency }: { p: InstrumentProfile; currency: string | null }) {
+function DividendTab({ p, currency }: { p: InstrumentProfile; currency: string | null }) {
+  const t = useT()
   return (
     <div className="profile-grid">
-      <Field label="Rendement du dividende" value={formatRatio(p.dividend_yield)} hint="Dividende annuel divisé par le cours." />
-      <Field label="Plus haut (52 sem.)" value={formatLocal(p.week52_high, currency)} />
-      <Field label="Plus bas (52 sem.)" value={formatLocal(p.week52_low, currency)} />
-      <Field label="Volume moyen" value={formatVolume(p.average_volume)} />
+      <Field label={t.profile.dividendYield} value={formatRatio(p.dividend_yield)} hint={t.profile.dividendYieldHint} />
+      <Field label={t.profile.high52} value={formatLocal(p.week52_high, currency)} />
+      <Field label={t.profile.low52} value={formatLocal(p.week52_low, currency)} />
+      <Field label={t.profile.avgVolume} value={formatVolume(p.average_volume)} />
     </div>
   )
 }
 
-function MarcheTab({ p }: { p: InstrumentProfile }) {
+function MarketTab({ p }: { p: InstrumentProfile }) {
+  const t = useT()
+  const band = p.vix ? VIX_CEILINGS.findIndex((c) => p.vix!.value < c) : -1
   return (
     <div className="profile-grid">
       <Field
-        label="Transactions aujourd'hui"
-        value={p.is_us ? (p.transactions_today != null ? formatVolume(p.transactions_today) : DASH) : 'Non disponible'}
+        label={t.profile.tradesToday}
+        value={p.is_us ? (p.transactions_today != null ? formatVolume(p.transactions_today) : DASH) : t.profile.notAvailable}
       />
-      <Field label="VIX (volatilité du marché US)" value={decimal(p.vix?.value, 1)} hint="Indice de la peur : la volatilité attendue du S&P 500 sur 30 jours." />
-      {p.vix && <Field label="Niveau" value={p.vix.label} />}
+      <Field label={t.profile.vix} value={decimal(p.vix?.value, 1)} hint={t.profile.vixHint} />
+      {p.vix && <Field label={t.profile.vixLevel} value={t.profile.vixBands[band === -1 ? VIX_CEILINGS.length : band]} />}
     </div>
   )
 }
@@ -141,14 +145,15 @@ type Props = {
 }
 
 export function ProfileTabs({ profile, currency }: Props) {
-  const [tab, setTab] = useState<Tab>('Profil')
+  const t = useT()
+  const [tab, setTab] = useState<Tab>('profile')
 
   return (
     <section className="panel profile-tabs">
-      <div className="segmented" role="group" aria-label="Informations complémentaires">
-        {TABS.map((t) => (
-          <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}>
-            {t}
+      <div className="segmented" role="group" aria-label={t.profile.tabsLabel}>
+        {TABS.map((id) => (
+          <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>
+            {t.profile.tabs[id]}
           </button>
         ))}
       </div>
@@ -156,19 +161,14 @@ export function ProfileTabs({ profile, currency }: Props) {
       <Status loading={profile.loading} error={profile.error} />
       {profile.data && (
         <div className="profile-content">
-          {tab === 'Profil' && <ProfilTab p={profile.data} />}
-          {tab === 'Valorisation' && <ValorisationTab p={profile.data} currency={currency} />}
-          {tab === 'Analystes' && <AnalystesTab p={profile.data} currency={currency} />}
-          {tab === 'Dividende' && <DividendeTab p={profile.data} currency={currency} />}
-          {tab === 'Marché' && <MarcheTab p={profile.data} />}
+          {tab === 'profile' && <ProfileTab p={profile.data} />}
+          {tab === 'valuation' && <ValuationTab p={profile.data} currency={currency} />}
+          {tab === 'analysts' && <AnalystsTab p={profile.data} currency={currency} />}
+          {tab === 'dividend' && <DividendTab p={profile.data} currency={currency} />}
+          {tab === 'market' && <MarketTab p={profile.data} />}
         </div>
       )}
-      {profile.data && (
-        <p className="muted profile-footnote">
-          Données Yahoo Finance{profile.data.vix ? ' et CBOE (VIX)' : ''}, informatives, non mises
-          à jour en continu.
-        </p>
-      )}
+      {profile.data && <p className="muted profile-footnote">{t.profile.footnote(profile.data.vix != null)}</p>}
     </section>
   )
 }

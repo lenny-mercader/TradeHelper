@@ -1,4 +1,5 @@
 import { SignInButton, SignUpButton } from '@clerk/react'
+import { useT } from '../i18n/context'
 
 type Props = {
   message?: string
@@ -9,17 +10,19 @@ type Props = {
 
 /** Shown instead of personal pages (watchlist, portfolio) to anonymous visitors. */
 export function SignInPrompt({
-  message = 'Connectez-vous pour accéder à la liste de suivi.',
+  message: messageProp,
   title,
   points,
 }: Props) {
+  const t = useT()
+  const message = messageProp ?? t.signInPrompt.default
   if (!title) {
     return (
       <div className="signin-prompt compact">
         <p className="muted">{message}</p>
         <SignInButton mode="modal">
           <button type="button" className="secondary">
-            Se connecter
+            {t.site.signIn}
           </button>
         </SignInButton>
       </div>
@@ -42,11 +45,11 @@ export function SignInPrompt({
       )}
       <div className="welcome-actions">
         <SignUpButton mode="modal">
-          <button type="button">Créer un compte</button>
+          <button type="button">{t.site.createAccount}</button>
         </SignUpButton>
         <SignInButton mode="modal">
           <button type="button" className="secondary">
-            Se connecter
+            {t.site.signIn}
           </button>
         </SignInButton>
       </div>

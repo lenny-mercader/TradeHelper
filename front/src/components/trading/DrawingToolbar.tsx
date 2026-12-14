@@ -1,5 +1,6 @@
 import { useMediaQuery } from '../../hooks/useMediaQuery'
-import { type DrawingTool, TOOL_LABEL, TWO_POINTS } from '../../trading/drawings'
+import { useT } from '../../i18n/context'
+import { type DrawingTool, TWO_POINTS } from '../../trading/drawings'
 import type { Tool } from './useDrawingTools'
 
 const TOOL_ICON: Record<DrawingTool, string> = {
@@ -25,16 +26,17 @@ export function DrawingToolbar({
   onClear: () => void
   clearLabel: string
 }) {
+  const t = useT()
   return (
-    <div className="segmented draw-tools" role="group" aria-label="Outils de dessin">
-      {(['pen', 'trend', 'hline', 'rect', 'fib', 'text'] as DrawingTool[]).map((t) => (
-        <button key={t} type="button" title={TOOL_LABEL[t]} aria-pressed={tool === t} onClick={() => onPick(t)}>
-          {TOOL_ICON[t]}
+    <div className="segmented draw-tools" role="group" aria-label={t.draw.toolsLabel}>
+      {(['pen', 'trend', 'hline', 'rect', 'fib', 'text'] as DrawingTool[]).map((id) => (
+        <button key={id} type="button" title={t.draw.tools[id]} aria-pressed={tool === id} onClick={() => onPick(id)}>
+          {TOOL_ICON[id]}
         </button>
       ))}
       <button
         type="button"
-        title="Gomme : cliquer sur un dessin pour l’effacer"
+        title={t.draw.eraserTitle}
         aria-pressed={tool === 'eraser'}
         onClick={() => onPick('eraser')}
       >
@@ -55,18 +57,19 @@ export function DrawingToolbar({
 /** One line under the toolbar explaining the active tool. */
 export function DrawingHint({ tool }: { tool: Tool | null }) {
   // G2, M8: the same "vous" as the rest of the site, and touch words on a touch screen.
+  const t = useT()
   const touch = useMediaQuery('(pointer: coarse)')
   if (!tool) return null
   return (
     <p className="muted small trading-hint">
       {tool === 'eraser'
-        ? `${touch ? 'Touchez' : 'Cliquez sur'} un dessin pour l’effacer.`
+        ? t.draw.eraser(touch)
         : tool === 'pen'
-          ? `${TOOL_LABEL[tool]} : ${touch ? 'gardez le doigt appuyé' : 'maintenez le clic'} et dessinez (le graphique ne se déplace plus tant que le crayon est actif).`
+          ? t.draw.pen(t.draw.tools[tool], touch)
           : TWO_POINTS.includes(tool)
-            ? `${TOOL_LABEL[tool]} : ${touch ? 'touchez' : 'cliquez sur'} le point de départ, puis le point d’arrivée.`
-            : `${TOOL_LABEL[tool]} : ${touch ? 'touchez' : 'cliquez'} à l’endroit voulu.`}
-      {!touch && ' Échap pour annuler.'}
+            ? t.draw.twoPoints(t.draw.tools[tool], touch)
+            : t.draw.onePoint(t.draw.tools[tool], touch)}
+      {!touch && t.draw.escape}
     </p>
   )
 }

@@ -2,12 +2,14 @@ import { useRef } from 'react'
 import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/react'
 import { Link, NavLink, Route, Routes, useNavigate } from 'react-router'
 import { CompareTray } from './components/CompareTray'
+import { LanguagePicker, LanguageSelect } from './components/LanguagePicker'
 import { SearchBox } from './components/SearchBox'
 import { ServerWakeNotice } from './components/ServerWakeNotice'
 import { useCompareList } from './hooks/useCompareList'
 import { useDocumentTitle } from './hooks/useDocumentTitle'
 import { useRouteFocus } from './hooks/useRouteFocus'
 import { useServerWake } from './hooks/useServerWake'
+import { useT } from './i18n/context'
 import { CatalogPage } from './pages/CatalogPage'
 import { ComparePage } from './pages/ComparePage'
 import { MarketPage } from './pages/MarketPage'
@@ -18,6 +20,7 @@ import { WatchlistPage } from './pages/WatchlistPage'
 
 function App() {
   const navigate = useNavigate()
+  const t = useT()
   // Checked once per page load: the free-tier API may be asleep (see useServerWake).
   const server = useServerWake()
   const compare = useCompareList()
@@ -27,41 +30,41 @@ function App() {
   return (
     <>
       <a className="skip-link" href="#contenu">
-        Aller au contenu
+        {t.site.skipToContent}
       </a>
       <header className="topbar">
         <Link to="/" className="brand">
           Trade<em>Helper</em>
         </Link>
-        <nav aria-label="Sections">
+        <nav aria-label={t.site.sections}>
           <NavLink to="/" end>
-            Marché
+            {t.site.nav.market}
           </NavLink>
-          <NavLink to="/catalog">Catalogue</NavLink>
+          <NavLink to="/catalog">{t.site.nav.catalog}</NavLink>
           <NavLink to="/compare">
-            Comparer
+            {t.site.nav.compare}
             {compare.symbols.length > 0 && (
               <span className="nav-count">
                 {compare.symbols.length}
-                <span className="sr-only"> actions sélectionnées</span>
+                <span className="sr-only"> {t.site.selectedCount}</span>
               </span>
             )}
           </NavLink>
-          <NavLink to="/news">Actualité</NavLink>
+          <NavLink to="/news">{t.site.nav.news}</NavLink>
           <span className="nav-divider" aria-hidden="true" />
-          <NavLink to="/watchlist">Ma liste</NavLink>
-          <NavLink to="/portfolio">Portefeuille</NavLink>
+          <NavLink to="/watchlist">{t.site.nav.watchlist}</NavLink>
+          <NavLink to="/portfolio">{t.site.nav.portfolio}</NavLink>
         </nav>
         <SearchBox shortcut onSelect={(r) => navigate(`/stock/${encodeURIComponent(r.symbol)}`)} />
         <div className="account">
           <Show when="signed-out">
             <SignInButton mode="modal">
               <button type="button" className="secondary">
-                Se connecter
+                {t.site.signIn}
               </button>
             </SignInButton>
             <SignUpButton mode="modal">
-              <button type="button">S’inscrire</button>
+              <button type="button">{t.site.signUp}</button>
             </SignUpButton>
           </Show>
           <Show when="signed-in">
@@ -94,12 +97,11 @@ function App() {
         <span className="brand-small">
           Trade<em>Helper</em>
         </span>
-        <span className="muted">
-          Données Massive, Yahoo Finance et BCE, à titre informatif. Cours différés, aucun conseil
-          en investissement.
-        </span>
+        <span className="muted">{t.site.footer}</span>
+        <LanguageSelect />
       </footer>
       <CompareTray />
+      <LanguagePicker />
     </>
   )
 }
@@ -107,14 +109,15 @@ function App() {
 export default App
 
 function NotFound() {
-  useDocumentTitle('Page introuvable')
+  const t = useT()
+  useDocumentTitle(t.notFound.title)
   return (
     <div className="empty-state">
-      <h1 className="empty-title">Page introuvable</h1>
-      <p className="muted">Cette adresse ne mène nulle part. Cherchez une action ou revenez au marché.</p>
+      <h1 className="empty-title">{t.notFound.title}</h1>
+      <p className="muted">{t.notFound.text}</p>
       <p className="empty-actions">
         <Link className="button" to="/">
-          Retour au marché
+          {t.notFound.back}
         </Link>
       </p>
     </div>

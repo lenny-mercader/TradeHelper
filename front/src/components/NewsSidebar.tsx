@@ -3,6 +3,7 @@ import { api, type NewsFeed } from '../api'
 import { formatRelativeDate } from '../format'
 import { useApi } from '../hooks/useApi'
 import { Status } from './Status'
+import { useT } from '../i18n/context'
 
 const ARTICLES_PER_FEED = 5
 const AUTO_ADVANCE_MS = 60_000
@@ -12,6 +13,7 @@ type Props = {
 }
 
 function FeedCarousel({ feed }: { feed: NewsFeed }) {
+  const t = useT()
   const [index, setIndex] = useState(0)
   const count = feed.articles.length
   const article = count > 0 ? feed.articles[index % count] : null
@@ -40,12 +42,12 @@ function FeedCarousel({ feed }: { feed: NewsFeed }) {
       <a className="news-row-head" href={feed.site_url} target="_blank" rel="noreferrer">
         <img src={feed.logo_url} alt="" width={18} height={18} />
         <span>{feed.name}</span>
-        <span className="sr-only"> (site de la source, nouvel onglet)</span>
+        <span className="sr-only">{t.news.sourceNewTab}</span>
       </a>
 
       {feed.error && (
         <p className="muted news-row-error" title={feed.error}>
-          Cette source ne répond pas pour l’instant.
+          {t.news.sourceDown}
         </p>
       )}
 
@@ -61,7 +63,7 @@ function FeedCarousel({ feed }: { feed: NewsFeed }) {
             <span className="news-sidebar-title" lang="en">
               {article.title}
             </span>
-            <span className="sr-only"> (article en anglais, nouvel onglet)</span>
+            <span className="sr-only">{t.news.articleNewTab}</span>
             {article.published_at && (
               <span className="muted news-sidebar-date">
                 {formatRelativeDate(article.published_at)}
@@ -73,7 +75,7 @@ function FeedCarousel({ feed }: { feed: NewsFeed }) {
               <button
                 type="button"
                 className="carousel-arrow"
-                aria-label="Article précédent"
+                aria-label={t.news.previous}
                 onClick={() => {
                   setManual(true)
                   move(-1)
@@ -87,7 +89,7 @@ function FeedCarousel({ feed }: { feed: NewsFeed }) {
               <button
                 type="button"
                 className="carousel-arrow"
-                aria-label="Article suivant"
+                aria-label={t.news.next}
                 onClick={() => {
                   setManual(true)
                   move(1)
@@ -105,14 +107,15 @@ function FeedCarousel({ feed }: { feed: NewsFeed }) {
 
 /** Narrow left column: the 5 RSS sources, one article at a time per feed, cycled with ‹ ›. */
 export function NewsSidebar({ onClose }: Props) {
+  const t = useT()
   const news = useApi(`news:${ARTICLES_PER_FEED}`, () => api.news(ARTICLES_PER_FEED))
 
   return (
     <aside className="news-sidebar">
       <div className="news-sidebar-head">
-        <h2>Actualité</h2>
+        <h2>{t.news.title}</h2>
         <button type="button" className="link" onClick={onClose}>
-          Masquer
+          {t.news.hide}
         </button>
       </div>
       <Status loading={news.loading} error={news.error} />

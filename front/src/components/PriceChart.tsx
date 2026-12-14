@@ -14,46 +14,31 @@ import { formatDate, formatEur, formatLocal, formatPercent, formatTime, trendCla
 import { useApi } from '../hooks/useApi'
 import { usePolling } from '../hooks/usePolling'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import { useT } from '../i18n/context'
+import { intlTag } from '../i18n/locale'
 import { Status } from './Status'
 
 type RangeId = '1D' | '5D' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '5Y' | 'MAX'
 
-const RANGES: { id: RangeId; label: string; title: string }[] = [
-  { id: '1D', label: '1J', title: 'Aujourd’hui (toutes les 5 minutes)' },
-  { id: '5D', label: '5J', title: '5 dernières séances (toutes les 15 minutes)' },
-  { id: '1M', label: '1M', title: '1 mois' },
-  { id: '3M', label: '3M', title: '3 mois' },
-  { id: '6M', label: '6M', title: '6 mois' },
-  { id: 'YTD', label: 'YTD', title: 'Depuis le 1er janvier' },
-  { id: '1Y', label: '1A', title: '1 an' },
-  { id: '5Y', label: '5A', title: '5 ans' },
-  { id: 'MAX', label: 'Max', title: 'Depuis l’introduction en bourse (chaque semaine)' },
-]
-
-const PERIOD_TEXT: Record<RangeId, string> = {
-  '1D': 'aujourd’hui',
-  '5D': 'sur 5 jours',
-  '1M': 'sur 1 mois',
-  '3M': 'sur 3 mois',
-  '6M': 'sur 6 mois',
-  YTD: 'depuis le 1er janvier',
-  '1Y': 'sur 1 an',
-  '5Y': 'sur 5 ans',
-  MAX: 'depuis l’introduction',
-}
+const RANGES: RangeId[] = ['1D', '5D', '1M', '3M', '6M', 'YTD', '1Y', '5Y', 'MAX']
 
 const REMOTE: Partial<Record<RangeId, ChartRange>> = { '1D': '1D', '5D': '5D', MAX: 'MAX' }
 
-const dayShort = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' })
-const monthYear = new Intl.DateTimeFormat('fr-FR', { month: 'short', year: 'numeric' })
-const year = new Intl.DateTimeFormat('fr-FR', { year: 'numeric' })
-const dayTime = new Intl.DateTimeFormat('fr-FR', {
+/** Axis and tooltip dates in the site's language (built per render: the language can change). */
+function dateFormats(tag: string) {
+  return {
+    dayShort: new Intl.DateTimeFormat(tag, { day: 'numeric', month: 'short' }),
+    monthYear: new Intl.DateTimeFormat(tag, { month: 'short', year: 'numeric' }),
+    year: new Intl.DateTimeFormat(tag, { year: 'numeric' }),
+    dayTime: new Intl.DateTimeFormat(tag, {
   weekday: 'short',
   day: 'numeric',
   month: 'short',
   hour: '2-digit',
   minute: '2-digit',
-})
+    }),
+  }
+}
 
 type Point = { t: string; value: number; local: number }
 
@@ -115,6 +100,9 @@ type Props = {
 }
 
 export function PriceChart({ symbol, currency, history, live }: Props) {
+  const t = useT()
+  const tag = intlTag()
+  const { dayShort, monthYear, year, dayTime } = useMemo(() => dateFormats(tag), [tag])
   const narrow = useMediaQuery('(max-width: 767px)')
   const [range, setRange] = useState<RangeId>('1Y')
   const remote = REMOTE[range]
@@ -162,10 +150,10 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
     return formatDate(t)
   }
 
-  function tooltipLabel(t: string) {
-    if (intraday) return dayTime.format(new Date(t))
-    if (range === 'MAX') return `Semaine du ${formatDate(t)}`
-    return formatDate(t)
+  function tooltipLabel(time: string) {
+    if (intraday) return dayTime.format(new Date(time))
+    if (range === 'MAX') return t.priceChart.weekOf(formatDate(time))
+    return formatDate(time)
   }
 
   return (
@@ -173,34 +161,34 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
       <div className="price-chart-head">
         <div>
           <h2>
-            Cours en {series && !series.inEur ? `${currency ?? 'devise locale'} (devise de cotation)` : 'EUR'}
+            {series && !series.inEur ? t.priceChart.inQuoteCurrency(currency ?? t.stock.localCurrency) : t.priceChart.inEur}
           </h2>
           {change != null && (
             <span className={trendClass(change)}>
-              <strong>{formatPercent(change)}</strong> {PERIOD_TEXT[range]}
+              <strong>{formatPercent(change)}</strong> {t.ranges.period[range]}
             </span>
           )}
         </div>
-        <div className="segmented range-picker" role="group" aria-label="Période du graphique">
-          {RANGES.map((r) => (
+        <div className="segmented range-picker" role="group" aria-label={t.priceChart.label}>
+          {RANGES.map((id) => (
             <button
-              key={r.id}
+              key={id}
               type="button"
-              title={r.title}
-              aria-pressed={r.id === range}
-              onClick={() => setRange(r.id)}
+              title={t.ranges.title[id]}
+              aria-pressed={id === range}
+              onClick={() => setRange(id)}
             >
-              {r.label}
+              {t.ranges.short[id]}
             </button>
           ))}
         </div>
       </div>
 
       {remote && (
-        <Status loading={!series && chart.loading} error={chart.error} loadingText="Chargement du graphique…" />
+        <Status loading={!series && chart.loading} error={chart.error} loadingText={t.priceChart.loading} />
       )}
       {series && points.length < 2 && (
-        <p className="muted">Pas assez de données pour cette période.</p>
+        <p className="muted">{t.priceChart.notEnough}</p>
       )}
       {series && points.length >= 2 && (
         <ResponsiveContainer width="100%" height={340}>
@@ -241,7 +229,7 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
                 ifOverflow="extendDomain"
                 stroke="var(--muted)"
                 strokeDasharray="4 4"
-                label={{ value: 'Clôture veille', position: 'insideTopLeft', fill: 'var(--muted)', fontSize: 12 }}
+                label={{ value: t.priceChart.previousClose, position: 'insideTopLeft', fill: 'var(--muted)', fontSize: 12 }}
               />
             )}
             <Tooltip
@@ -274,7 +262,7 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
         </ResponsiveContainer>
       )}
       {intraday && series && (
-        <p className="muted small">Cours Yahoo différé jusqu’à 15 min, heures de votre fuseau horaire.</p>
+        <p className="muted small">{t.priceChart.note}</p>
       )}
     </section>
   )

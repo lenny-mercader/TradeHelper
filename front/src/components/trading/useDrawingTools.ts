@@ -1,3 +1,5 @@
+import { currentLocale } from '../../i18n/locale'
+import { MESSAGES } from '../../i18n/messages'
 import type { IChartApi, MouseEventParams, Time } from 'lightweight-charts'
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import {
@@ -109,7 +111,7 @@ export function useDrawingTools({
       const point = layer.pointAt(x, y)
       if (!point) return
       if (!TWO_POINTS.includes(tool)) {
-        const text = tool === 'text' ? window.prompt('Texte à afficher sur le graphique :')?.trim() : undefined
+        const text = tool === 'text' ? window.prompt(MESSAGES[currentLocale()].chart.textPrompt)?.trim() : undefined
         if (tool === 'text' && !text) return
         commitRef.current({ tool, points: [point], text })
         return

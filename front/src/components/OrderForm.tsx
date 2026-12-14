@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { api, type OrderSide, type OrderType, type Quote } from '../api'
 import { formatEur, formatLocal } from '../format'
-import { TYPE_HELP, TYPE_LABEL } from '../trading'
+import { useT } from '../i18n/context'
 
 type Props = {
   quote: Quote
@@ -12,6 +12,7 @@ type Props = {
 
 /** Paper-trading order form for one stock. Whole shares only; prices in the stock's currency. */
 export function OrderForm({ quote, held, onPlaced }: Props) {
+  const t = useT()
   const [side, setSide] = useState<OrderSide>('buy')
   const [type, setType] = useState<OrderType>('market')
   const [quantity, setQuantity] = useState('1')
@@ -51,10 +52,7 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
         quantity: qty,
         price: needsPrice ? priceValue : null,
       })
-      setDone(
-        `Ordre enregistré : ${side === 'buy' ? 'achat' : 'vente'} de ${qty} ${quote.symbol}. ` +
-          'Il s’exécutera sur une prochaine séance : retrouvez-le dans vos ordres en attente.',
-      )
+      setDone(t.order.placed(side, qty, quote.symbol))
       onPlaced?.()
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
@@ -68,27 +66,27 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
   return (
     <form className="order-form" onSubmit={submit}>
       <div className="order-form-row">
-        <div className="segmented" role="group" aria-label="Sens">
+        <div className="segmented" role="group" aria-label={t.order.sideLabel}>
           <button type="button" aria-pressed={side === 'buy'} onClick={() => pickSide('buy')}>
-            Acheter
+            {t.order.buy}
           </button>
           <button type="button" aria-pressed={side === 'sell'} onClick={() => pickSide('sell')}>
-            Vendre
+            {t.order.sell}
           </button>
         </div>
-        <div className="segmented" role="group" aria-label="Type d'ordre">
-          {types.map((t) => (
-            <button key={t} type="button" aria-pressed={type === t} onClick={() => setType(t)}>
-              {TYPE_LABEL[t]}
+        <div className="segmented" role="group" aria-label={t.order.typeLabel}>
+          {types.map((id) => (
+            <button key={id} type="button" aria-pressed={type === id} onClick={() => setType(id)}>
+              {t.trading.type[id]}
             </button>
           ))}
         </div>
       </div>
-      <p className="muted order-help">{TYPE_HELP[type]}</p>
+      <p className="muted order-help">{t.trading.typeHelp[type]}</p>
 
       <div className="order-form-row">
         <label>
-          Quantité
+          {t.order.quantity}
           <input
             type="number"
             min={1}
@@ -101,7 +99,7 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
         </label>
         {needsPrice && (
           <label>
-            {type === 'stop' ? 'Seuil de déclenchement' : 'Prix limite'} ({quote.currency ?? '?'})
+            {type === 'stop' ? t.order.stopPrice : t.order.limitPrice} ({quote.currency ?? '?'})
             <input
               type="text"
               inputMode="decimal"
@@ -113,16 +111,16 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
           </label>
         )}
         <button type="submit" disabled={busy || !validQty || !validPrice}>
-          {busy ? 'Envoi…' : side === 'buy' ? 'Passer l’ordre d’achat' : 'Passer l’ordre de vente'}
+          {busy ? t.order.sending : side === 'buy' ? t.order.submitBuy : t.order.submitSell}
         </button>
       </div>
 
       <p className="muted order-help">
-        Dernier cours : {formatLocal(quote.close_local, quote.currency)} ({formatEur(quote.close)})
-        {estimate != null && <> · Montant estimé : {formatEur(estimate)}</>}
-        {held != null && side === 'sell' && <> · Tu détiens {held} action(s)</>}
+        {t.order.lastPrice(formatLocal(quote.close_local, quote.currency), formatEur(quote.close))}
+        {estimate != null && <> · {t.order.estimate(formatEur(estimate))}</>}
+        {held != null && side === 'sell' && <> · {t.order.held(held)}</>}
       </p>
-      {!validQty && <p className="error">La quantité doit être un nombre entier d’actions.</p>}
+      {!validQty && <p className="error">{t.order.wholeShares}</p>}
       {error && <p className="error">{error}</p>}
       {done && <p className="up">{done}</p>}
     </form>

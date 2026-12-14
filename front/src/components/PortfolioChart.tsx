@@ -12,6 +12,7 @@ import {
 import type { PortfolioHistory } from '../api'
 import { seriesColor } from '../chartColors'
 import { formatDate, formatEur } from '../format'
+import { useT } from '../i18n/context'
 
 const PORTFOLIO_COLOR = seriesColor(0)
 const BENCHMARK_COLOR = seriesColor(1)
@@ -20,6 +21,7 @@ type Props = { history: PortfolioHistory; initialCash: number }
 
 /** Portfolio value per day, next to the same initial cash put in the S&P 500. */
 export function PortfolioChart({ history, initialCash }: Props) {
+  const t = useT()
   const rows = useMemo(
     () =>
       history.dates.map((date, i) => ({
@@ -32,9 +34,7 @@ export function PortfolioChart({ history, initialCash }: Props) {
 
   if (rows.length < 2) {
     return (
-      <p className="muted">
-        La courbe apparaîtra après la première séance qui suit la création du portefeuille.
-      </p>
+      <p className="muted">{t.portfolioChart.tooEarly}</p>
     )
   }
 
@@ -42,11 +42,10 @@ export function PortfolioChart({ history, initialCash }: Props) {
     <>
       <div className="chart-legend">
         <span>
-          <span className="swatch" style={{ background: PORTFOLIO_COLOR }} /> Mon portefeuille
+          <span className="swatch" style={{ background: PORTFOLIO_COLOR }} /> {t.portfolioChart.mine}
         </span>
         <span>
-          <span className="swatch" style={{ background: BENCHMARK_COLOR }} /> S&amp;P 500 (même
-          capital de départ)
+          <span className="swatch" style={{ background: BENCHMARK_COLOR }} /> {t.portfolioChart.benchmark}
         </span>
       </div>
       <div className="perf-chart-plot">

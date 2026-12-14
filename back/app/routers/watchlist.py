@@ -57,7 +57,10 @@ def favorite(symbol: str, session: SessionDep, user_id: CurrentUser) -> Quote:
     symbol = normalize_symbol(symbol)
     row = session.get(WatchlistItem, (user_id, symbol))
     if row is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Cette action n'est pas suivie")
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            {"code": "not_followed", "params": {}, "message": "This stock is not followed"},
+        )
     if not row.favorite:
         count = session.scalar(
             select(func.count())
@@ -66,7 +69,12 @@ def favorite(symbol: str, session: SessionDep, user_id: CurrentUser) -> Quote:
         )
         if count >= MAX_FAVORITES:
             raise HTTPException(
-                status.HTTP_409_CONFLICT, f"Maximum {MAX_FAVORITES} favoris : retires-en un d'abord"
+                status.HTTP_409_CONFLICT,
+                {
+                    "code": "too_many_favorites",
+                    "params": {"max": MAX_FAVORITES},
+                    "message": f"At most {MAX_FAVORITES} favorites: unstar one first",
+                },
             )
         row.favorite = True
         row.favorited_at = dt.datetime.now(dt.UTC)
@@ -87,5 +95,8 @@ def unfavorite(symbol: str, session: SessionDep, user_id: CurrentUser) -> Quote:
     session.commit()
     instrument = session.get(Instrument, symbol)
     if instrument is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Cette action n'est pas suivie")
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND,
+            {"code": "not_followed", "params": {}, "message": "This stock is not followed"},
+        )
     return build_quote(session, instrument, followed=True, favorite=False)

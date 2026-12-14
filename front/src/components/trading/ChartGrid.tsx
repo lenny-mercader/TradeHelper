@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useStoredState } from '../../hooks/useStoredState'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import { useT } from '../../i18n/context'
+import type { Messages } from '../../i18n/messages/fr'
 import type { Timeframe } from '../../trading/bars'
 import { saveDrawings } from '../../trading/drawings'
 import { type ChartSettings, DEFAULT_SETTINGS } from '../../trading/settings'
@@ -12,16 +14,16 @@ import { TradingChart } from './TradingChart'
 export const MAX_CHARTS = 6
 
 /** Colors offered for drawings (null: the default colors, which follow the light/dark theme). */
-const DRAW_COLORS: { value: string | null; label: string }[] = [
-  { value: null, label: 'Couleurs par défaut' },
-  { value: '#3b82f6', label: 'Bleu' },
-  { value: '#ef4444', label: 'Rouge' },
-  { value: '#22c55e', label: 'Vert' },
-  { value: '#f97316', label: 'Orange' },
-  { value: '#eab308', label: 'Jaune' },
-  { value: '#a855f7', label: 'Violet' },
-  { value: '#ec4899', label: 'Rose' },
-  { value: '#9ca3af', label: 'Gris' },
+const DRAW_COLORS: { value: string | null; id: keyof Messages['grid']['colors'] }[] = [
+  { value: null, id: 'default' },
+  { value: '#3b82f6', id: 'blue' },
+  { value: '#ef4444', id: 'red' },
+  { value: '#22c55e', id: 'green' },
+  { value: '#f97316', id: 'orange' },
+  { value: '#eab308', id: 'yellow' },
+  { value: '#a855f7', id: 'purple' },
+  { value: '#ec4899', id: 'pink' },
+  { value: '#9ca3af', id: 'grey' },
 ]
 
 type GridState = {
@@ -56,6 +58,7 @@ type Props = {
  * screen, synchronization and drawing options.
  */
 export function ChartGrid({ symbols, onChange }: Props) {
+  const t = useT()
   const [state, update] = useStoredState<GridState>('th:chart-grid', DEFAULT_GRID)
   const [expanded, setExpanded] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
@@ -133,7 +136,7 @@ export function ChartGrid({ symbols, onChange }: Props) {
   }
 
   function clearAllDrawings() {
-    if (!window.confirm('Effacer tous les dessins de tous les graphiques de la grille ? C’est définitif.')) return
+    if (!window.confirm(t.grid.clearAllConfirm)) return
     drawHub.clearAll()
     // Charts hidden behind an expanded one aren't mounted: clear what they saved too.
     for (const s of shown) saveDrawings(s, [])
@@ -153,9 +156,9 @@ export function ChartGrid({ symbols, onChange }: Props) {
 
   const addSearch = (
     <div className="chart-add-search">
-      <SearchBox placeholder="Nom ou symbole de l’action…" onSelect={(r) => add(r.symbol)} autoFocus />
+      <SearchBox placeholder={t.grid.search} onSelect={(r) => add(r.symbol)} autoFocus />
       <button type="button" className="link" onClick={() => setAdding(false)}>
-        Annuler
+        {t.grid.cancel}
       </button>
     </div>
   )
@@ -169,54 +172,53 @@ export function ChartGrid({ symbols, onChange }: Props) {
       className={`chart-grid-root${fullscreen ? ' is-fullscreen' : ''}${fullscreen === 'window' ? ' is-window-fullscreen' : ''}`}
     >
       <div className="toolbar chart-grid-toolbar">
-        <label className="sync-toggle" title="Toutes les actions sur un seul graphique, axe en % depuis le début de la zone affichée">
+        <label className="sync-toggle" title={t.grid.overlayTitle}>
           <input type="checkbox" checked={state.overlay} onChange={() => update({ overlay: !state.overlay })} />
-          Courbes superposées (%)
+          {t.grid.overlay}
         </label>
         {!state.overlay && (
           <>
-            <label className="sync-toggle" title="Même unité de temps et même période sur tous les graphiques, réticule commun">
+            <label className="sync-toggle" title={t.grid.syncTitle}>
               <input type="checkbox" checked={state.sync} onChange={toggleSync} />
-              Synchroniser les graphiques
+              {t.grid.sync}
             </label>
             <label
               className="sync-toggle"
-              title="Un dessin tracé sur un graphique est recopié sur les autres, au même endroit de l’écran"
+              title={t.grid.drawAllTitle}
             >
               <input type="checkbox" checked={state.drawAll} onChange={() => update({ drawAll: !state.drawAll })} />
-              Dessiner sur tous les graphiques
+              {t.grid.drawAll}
             </label>
           </>
         )}
-        <div className="draw-colors" role="group" aria-label="Couleur des nouveaux dessins">
-          <span className="muted small">Couleur :</span>
+        <div className="draw-colors" role="group" aria-label={t.grid.colorLabel}>
+          <span className="muted small">{t.grid.color}</span>
           {DRAW_COLORS.map((c) => (
             <button
-              key={c.label}
+              key={c.id}
               type="button"
               className={`color-swatch${c.value ? '' : ' default'}`}
               style={c.value ? { background: c.value } : undefined}
-              title={c.label}
-              aria-label={c.label}
+              title={t.grid.colors[c.id]}
+              aria-label={t.grid.colors[c.id]}
               aria-pressed={state.drawColor === c.value}
               onClick={() => update({ drawColor: c.value })}
             />
           ))}
         </div>
         <button type="button" className="link" onClick={clearAllDrawings}>
-          Effacer tous les dessins
+          {t.grid.clearAll}
         </button>
         <span className="muted small">
-          {shown.length}/{MAX_CHARTS} actions · {touch ? 'pincez pour zoomer' : 'molette pour zoomer'}, glissez pour
-          vous déplacer
+          {t.grid.help(shown.length, MAX_CHARTS, touch)}
         </span>
         <button type="button" className="secondary" onClick={toggleFullscreen}>
-          {fullscreen ? 'Quitter le plein écran' : 'Plein écran'}
+          {fullscreen ? t.grid.exitFullscreen : t.grid.fullscreen}
         </button>
       </div>
       {symbols.length > MAX_CHARTS && (
         <p className="muted small">
-          Seules les {MAX_CHARTS} premières actions du comparateur sont affichées en graphique.
+          {t.grid.onlyFirst(MAX_CHARTS)}
         </p>
       )}
 
@@ -235,7 +237,7 @@ export function ChartGrid({ symbols, onChange }: Props) {
                 addSearch
               ) : (
                 <button type="button" className="link" onClick={() => setAdding(true)}>
-                  + Ajouter une action
+                  {t.grid.addStock}
                 </button>
               ))
             }
@@ -267,7 +269,7 @@ export function ChartGrid({ symbols, onChange }: Props) {
                   <span className="chart-add-plus" aria-hidden="true">
                     +
                   </span>
-                  Ajouter une action à afficher
+                  {t.grid.addChart}
                 </button>
               )}
             </div>

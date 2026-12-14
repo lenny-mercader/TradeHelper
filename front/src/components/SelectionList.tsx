@@ -1,4 +1,5 @@
 import type { Quote } from '../api'
+import { useT } from '../i18n/context'
 
 type Props = {
   quotes: Quote[]
@@ -10,14 +11,15 @@ type Props = {
 
 /** Checkable list of instruments; doubles as the chart legend (color swatch + name). */
 export function SelectionList({ quotes, selected, max, colorOf, onToggle }: Props) {
+  const t = useT()
   const full = selected.length >= max
   return (
     <div className="selection-list">
       <div className="selection-head">
-        <strong>Actions</strong>
+        <strong>{t.selection.title}</strong>
         <span className="muted">
           {selected.length}/{max}
-          {full && ` · ${max} maximum`}
+          {full && ` · ${t.selection.max(max)}`}
         </span>
       </div>
       <ul>
@@ -26,7 +28,7 @@ export function SelectionList({ quotes, selected, max, colorOf, onToggle }: Prop
           const disabled = !checked && full
           return (
             <li key={q.symbol} className={disabled ? 'disabled' : undefined}>
-              <label title={disabled ? `${max} actions maximum` : undefined}>
+              <label title={disabled ? t.selection.maxStocks(max) : undefined}>
                 <input
                   type="checkbox"
                   checked={checked}

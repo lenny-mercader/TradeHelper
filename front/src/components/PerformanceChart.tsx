@@ -12,14 +12,11 @@ import {
 import { api, type Period } from '../api'
 import { formatDate, formatPercent } from '../format'
 import { useApi } from '../hooks/useApi'
+import { coded } from '../i18n/errors'
+import { useT } from '../i18n/context'
 import { Status } from './Status'
 
-const PERIODS: { value: Period; label: string }[] = [
-  { value: '1M', label: '1M' },
-  { value: '6M', label: '6M' },
-  { value: '1Y', label: '1A' },
-  { value: '5Y', label: '5A' },
-]
+const PERIODS: Period[] = ['1M', '6M', '1Y', '5Y']
 
 type Props = {
   symbols: string[]
@@ -36,6 +33,7 @@ type Row = { date: string } & Record<string, number | null | string>
  * Reusable: the watchlist chart today, the comparator later.
  */
 export function PerformanceChart({ symbols, period, onPeriodChange, colorOf }: Props) {
+  const t = useT()
   const key = symbols.length ? `${symbols.join(',')}|${period}` : null
   const data = useApi(key, () => api.performance(symbols, period))
   const [hovered, setHovered] = useState<number | null>(null)
@@ -59,26 +57,26 @@ export function PerformanceChart({ symbols, period, onPeriodChange, colorOf }: P
   return (
     <section className="perf-chart">
       <div className="toolbar">
-        <div className="segmented" role="group" aria-label="Période">
-          {PERIODS.map((p) => (
+        <div className="segmented" role="group" aria-label={t.perfChart.label}>
+          {PERIODS.map((id) => (
             <button
-              key={p.value}
+              key={id}
               type="button"
-              aria-pressed={p.value === period}
-              onClick={() => onPeriodChange(p.value)}
+              aria-pressed={id === period}
+              onClick={() => onPeriodChange(id)}
             >
-              {p.label}
+              {t.ranges.short[id]}
             </button>
           ))}
         </div>
-        <span className="muted">Variation en EUR depuis le début de la période</span>
+        <span className="muted">{t.perfChart.axis}</span>
       </div>
 
-      {symbols.length === 0 && <p className="muted">Cochez au moins une action.</p>}
+      {symbols.length === 0 && <p className="muted">{t.perfChart.pickOne}</p>}
       <Status loading={data.loading} error={data.error} />
       {errors.length > 0 && (
         <p className="error">
-          {errors.map(([symbol, reason]) => `${symbol} : ${reason}`).join(' · ')}
+          {errors.map(([symbol, reason]) => t.perfChart.error(symbol, coded({ code: reason, message: reason }))).join(' · ')}
         </p>
       )}
 

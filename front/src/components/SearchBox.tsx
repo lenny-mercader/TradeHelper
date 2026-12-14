@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, type SearchResult } from '../api'
+import { useT } from '../i18n/context'
 
 type Props = {
   placeholder?: string
@@ -13,11 +14,13 @@ type Props = {
 const DEBOUNCE_MS = 300
 
 export function SearchBox({
-  placeholder = 'Rechercher une action',
+  placeholder: placeholderProp,
   onSelect,
   autoFocus = false,
   shortcut = false,
 }: Props) {
+  const t = useT()
+  const placeholder = placeholderProp ?? t.search.placeholder
   const inputRef = useRef<HTMLInputElement>(null)
   const [active, setActive] = useState(0)
   const [query, setQuery] = useState('')
@@ -104,8 +107,8 @@ export function SearchBox({
       />
       {open && trimmed && (
         <ul className="search-results">
-          {searching && items.length === 0 && <li className="muted">Recherche…</li>}
-          {!searching && items.length === 0 && <li className="muted">Aucun résultat</li>}
+          {searching && items.length === 0 && <li className="muted">{t.search.searching}</li>}
+          {!searching && items.length === 0 && <li className="muted">{t.search.noResult}</li>}
           {items.map((r, i) => (
             <li key={r.symbol}>
               <button

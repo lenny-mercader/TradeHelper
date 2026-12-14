@@ -10,6 +10,7 @@ import { Status } from '../components/Status'
 import {
   formatDate,
   formatEur,
+  formatFraction,
   formatLocal,
   formatPercent,
   formatRatio,
@@ -19,13 +20,15 @@ import {
 import { useApi } from '../hooks/useApi'
 import { compareUrl, COMPARE_MAX } from '../hooks/useCompareList'
 import { usePolling } from '../hooks/usePolling'
-import { DISCLAIMER, SIDE_LABEL, STATUS_LABEL, TYPE_LABEL } from '../trading'
+import { countryLabel } from '../countryGroups'
+import { orderReason } from '../i18n/errors'
+import { useT } from '../i18n/context'
+import { sectorLabel } from '../sectors'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
-const number = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 4 })
-
 export function PortfolioPage() {
-  useDocumentTitle('Portefeuille')
+  const t = useT()
+  useDocumentTitle(t.portfolio.title)
   const [resetError, setResetError] = useState<string | null>(null)
   const { isLoaded, isSignedIn, userId } = useAuth()
   // Bumped after every action: reloads the summary first (it fills pending orders), then the rest.
@@ -48,19 +51,15 @@ export function PortfolioPage() {
     return (
       <>
         <header className="page-intro">
-          <span className="eyebrow">Argent fictif</span>
-          <h1>Portefeuille</h1>
+          <span className="eyebrow">{t.portfolio.eyebrow}</span>
+          <h1>{t.portfolio.title}</h1>
         </header>
         <SignInPrompt
-          title="Investissez sans risquer un euro"
-          message="Un portefeuille fictif de 10 000 € pour tester vos idées sur les vrais cours."
-          points={[
-            "Achetez et vendez n’importe quelle action du catalogue",
-            "Suivez la valeur, les plus-values et la répartition",
-            "Comparez votre performance au S&P 500",
-          ]}
+          title={t.portfolio.pitchTitle}
+          message={t.portfolio.pitch}
+          points={t.portfolio.pitchPoints}
         />
-        <p className="muted small welcome-footnote">{DISCLAIMER}</p>
+        <p className="muted small welcome-footnote">{t.trading.disclaimer}</p>
       </>
     )
   }
@@ -69,10 +68,7 @@ export function PortfolioPage() {
 
   async function reset() {
     if (
-      !window.confirm(
-        'Réinitialiser le portefeuille ? Toutes les positions et tous les ordres seront ' +
-          'effacés, et vous repartirez de 10 000 €. C’est définitif.',
-      )
+      !window.confirm(t.portfolio.resetConfirm)
     )
       return
     setResetError(null)
@@ -80,7 +76,7 @@ export function PortfolioPage() {
       await api.resetPortfolio()
       reload()
     } catch {
-      setResetError('La réinitialisation a échoué, le portefeuille n’a pas changé. Réessayez dans un moment.')
+      setResetError(t.portfolio.resetFailed)
     }
   }
 
@@ -88,14 +84,14 @@ export function PortfolioPage() {
     <>
       <div className="page-head">
         <div>
-          <span className="eyebrow page-eyebrow">Argent fictif</span>
-          <h1>Portefeuille</h1>
+          <span className="eyebrow page-eyebrow">{t.portfolio.eyebrow}</span>
+          <h1>{t.portfolio.title}</h1>
         </div>
         <button type="button" className="secondary" onClick={reset} disabled={!p}>
-          Repartir de 10 000 €
+          {t.portfolio.reset}
         </button>
       </div>
-      <p className="muted">{DISCLAIMER}</p>
+      <p className="muted">{t.trading.disclaimer}</p>
       {resetError && (
         <p className="status status-error" role="alert">
           {resetError}
@@ -105,48 +101,47 @@ export function PortfolioPage() {
       <Status
         loading={portfolio.loading}
         error={portfolio.error}
-        loadingText="Mise à jour du portefeuille…"
+        loadingText={t.portfolio.updating}
       />
       {p && (
         <>
           <Summary p={p} />
           {p.live_as_of && (
             <p className="muted small live-note">
-              Valorisé avec les cours de {formatTime(p.live_as_of)} (Yahoo, différé jusqu’à 15 min),
-              actualisé toutes les 3 minutes.
+              {t.portfolio.liveNote(formatTime(p.live_as_of))}
             </p>
           )}
 
-          <h2 className="section-title">Performance depuis le {formatDate(p.started_on)}</h2>
+          <h2 className="section-title">{t.portfolio.performanceSince(formatDate(p.started_on))}</h2>
           <div className="panel">
             <Status loading={history.loading} error={history.error} />
             {history.data && <PortfolioChart history={history.data} initialCash={p.initial_cash} />}
           </div>
 
           <div className="section-head">
-            <h2 className="section-title">Positions</h2>
+            <h2 className="section-title">{t.portfolio.positions}</h2>
             {p.positions.length > 1 && (
               <Link className="panel-link" to={compareUrl(p.positions.slice(0, COMPARE_MAX).map((pos) => pos.symbol))}>
-                Comparer mes positions →
+                {t.portfolio.comparePositions}
               </Link>
             )}
           </div>
           <Positions p={p} />
 
-          <h2 className="section-title">Passer un ordre</h2>
+          <h2 className="section-title">{t.portfolio.placeOrder}</h2>
           <NewOrder p={p} onPlaced={reload} />
 
-          <h2 className="section-title">Ordres</h2>
+          <h2 className="section-title">{t.portfolio.orders}</h2>
           <Status loading={orders.loading} error={orders.error} />
           {orders.data && <Orders orders={orders.data} onChange={reload} />}
 
           {p.positions.length > 0 && (
             <>
-              <h2 className="section-title">Répartition des positions</h2>
+              <h2 className="section-title">{t.portfolio.allocation}</h2>
               <div className="allocation-grid">
-                <Allocation title="Secteur" slices={p.allocation.sector} />
-                <Allocation title="Pays" slices={p.allocation.country} />
-                <Allocation title="Devise" slices={p.allocation.currency} />
+                <Allocation title={t.portfolio.bySector} slices={p.allocation.sector} name={sectorLabel} />
+                <Allocation title={t.portfolio.byCountry} slices={p.allocation.country} name={countryLabel} />
+                <Allocation title={t.portfolio.byCurrency} slices={p.allocation.currency} />
               </div>
             </>
           )}
@@ -157,44 +152,45 @@ export function PortfolioPage() {
 }
 
 function Summary({ p }: { p: Portfolio }) {
+  const t = useT()
   const beat =
     p.benchmark_percent == null ? null : p.pnl_percent - p.benchmark_percent
   return (
     <div className="stats">
       <div>
-        <span className="muted">Valeur totale</span>
+        <span className="muted">{t.portfolio.total}</span>
         <strong>{formatEur(p.total)}</strong>
       </div>
       <div>
-        <span className="muted">Performance</span>
+        <span className="muted">{t.portfolio.performance}</span>
         <strong className={trendClass(p.pnl)}>
           {formatPercent(p.pnl_percent)} ({formatEur(p.pnl)})
         </strong>
       </div>
       <div>
-        <span className="muted">S&amp;P 500 sur la période</span>
+        <span className="muted">{t.portfolio.benchmark}</span>
         <strong className={trendClass(p.benchmark_percent)}>{formatPercent(p.benchmark_percent)}</strong>
         {beat != null && (
           <span className={`muted small ${trendClass(beat)}`}>
             {Math.abs(beat) < 0.005
-              ? 'À égalité avec l’indice'
-              : `${beat > 0 ? 'Tu fais mieux de ' : 'Tu fais moins bien de '}${formatRatio(Math.abs(beat))}`}
+              ? t.portfolio.even
+              : (beat > 0 ? t.portfolio.better : t.portfolio.worse)(formatRatio(Math.abs(beat)))}
           </span>
         )}
       </div>
       <div>
-        <span className="muted">Liquidités disponibles</span>
+        <span className="muted">{t.portfolio.cash}</span>
         <strong>{formatEur(p.available)}</strong>
         {p.reserved > 0 && (
-          <span className="muted small">{formatEur(p.reserved)} réservés par des ordres</span>
+          <span className="muted small">{t.portfolio.reserved(formatEur(p.reserved))}</span>
         )}
       </div>
       <div>
-        <span className="muted">Valeur des positions</span>
+        <span className="muted">{t.portfolio.positionsValue}</span>
         <strong>{formatEur(p.positions_value)}</strong>
       </div>
       <div>
-        <span className="muted">Plus-values réalisées</span>
+        <span className="muted">{t.portfolio.realized}</span>
         <strong className={trendClass(p.realized)}>{formatEur(p.realized)}</strong>
       </div>
     </div>
@@ -202,21 +198,22 @@ function Summary({ p }: { p: Portfolio }) {
 }
 
 function Positions({ p }: { p: Portfolio }) {
+  const t = useT()
   if (p.positions.length === 0) {
-    return <p className="muted">Aucune position pour l’instant : passez votre premier ordre ci-dessous.</p>
+    return <p className="muted">{t.portfolio.noPosition}</p>
   }
   return (
     <div className="table-wrap">
       <table className="data">
         <thead>
           <tr>
-            <th className="left">Action</th>
-            <th>Quantité</th>
-            <th className="hide-mobile">Prix de revient</th>
-            <th className="hide-mobile">Dernier cours</th>
-            <th>Valeur</th>
-            <th>+/- value</th>
-            <th className="hide-mobile">Poids</th>
+            <th className="left">{t.portfolio.colStock}</th>
+            <th>{t.portfolio.colQuantity}</th>
+            <th className="hide-mobile">{t.portfolio.colCost}</th>
+            <th className="hide-mobile">{t.portfolio.colLast}</th>
+            <th>{t.portfolio.colValue}</th>
+            <th>{t.portfolio.colPnl}</th>
+            <th className="hide-mobile">{t.portfolio.colWeight}</th>
           </tr>
         </thead>
         <tbody>
@@ -226,11 +223,11 @@ function Positions({ p }: { p: Portfolio }) {
                 <Link to={`/stock/${encodeURIComponent(pos.symbol)}`}>{pos.symbol}</Link>{' '}
                 <span className="muted">{pos.name ?? ''}</span>
               </td>
-              <td>{number.format(pos.quantity)}</td>
+              <td>{formatFraction(pos.quantity)}</td>
               <td className="hide-mobile">{formatEur(pos.average_cost)}</td>
               <td
                 className="hide-mobile"
-                title={pos.live_as_of ? `Cours de ${formatTime(pos.live_as_of)}` : formatDate(pos.date)}
+                title={pos.live_as_of ? t.portfolio.priceAt(formatTime(pos.live_as_of)) : formatDate(pos.date)}
               >
                 {pos.live_as_of && <span className="live-dot" aria-hidden="true" />}
                 {formatEur(pos.close)}
@@ -253,19 +250,20 @@ function Positions({ p }: { p: Portfolio }) {
 }
 
 function NewOrder({ p, onPlaced }: { p: Portfolio; onPlaced: () => void }) {
+  const t = useT()
   const [symbol, setSymbol] = useState<string | null>(null)
   const quote = useApi<Quote>(symbol, () => api.instrument(symbol!))
   const held = p.positions.find((pos) => pos.symbol === quote.data?.symbol)?.quantity ?? 0
   return (
     <div className="panel">
       <SearchBox
-        placeholder="Action à acheter ou à vendre…"
+        placeholder={t.portfolio.orderSearch}
         onSelect={(r) => setSymbol(r.symbol)}
       />
       <Status
         loading={quote.loading}
         error={quote.error}
-        loadingText={`Chargement de ${symbol} (première ouverture : quelques secondes)…`}
+        loadingText={t.stock.loading(symbol ?? '')}
       />
       {quote.data && (
         <>
@@ -280,8 +278,9 @@ function NewOrder({ p, onPlaced }: { p: Portfolio; onPlaced: () => void }) {
 }
 
 function Orders({ orders, onChange }: { orders: Order[]; onChange: () => void }) {
+  const t = useT()
   const [error, setError] = useState<string | null>(null)
-  if (orders.length === 0) return <p className="muted">Aucun ordre pour l’instant.</p>
+  if (orders.length === 0) return <p className="muted">{t.portfolio.noOrder}</p>
 
   async function cancel(id: number) {
     setError(null)
@@ -300,12 +299,12 @@ function Orders({ orders, onChange }: { orders: Order[]; onChange: () => void })
         <table className="data">
           <thead>
             <tr>
-              <th className="left hide-mobile">Passé le</th>
-              <th className="left">Ordre</th>
-              <th className="hide-mobile">Prix demandé</th>
-              <th className="left">Statut</th>
-              <th className="hide-mobile">Prix d’exécution</th>
-              <th>Montant</th>
+              <th className="left hide-mobile">{t.portfolio.colPlaced}</th>
+              <th className="left">{t.portfolio.colOrder}</th>
+              <th className="hide-mobile">{t.portfolio.colAsked}</th>
+              <th className="left">{t.portfolio.colStatus}</th>
+              <th className="hide-mobile">{t.portfolio.colFill}</th>
+              <th>{t.portfolio.colAmount}</th>
               <th className="hide-mobile" />
             </tr>
           </thead>
@@ -314,30 +313,30 @@ function Orders({ orders, onChange }: { orders: Order[]; onChange: () => void })
               <tr key={o.id}>
                 <td className="left hide-mobile">{formatDate(o.placed_on)}</td>
                 <td className="left">
-                  <span className={o.side === 'buy' ? 'up' : 'down'}>{SIDE_LABEL[o.side]}</span>{' '}
+                  <span className={o.side === 'buy' ? 'up' : 'down'}>{t.trading.side[o.side]}</span>{' '}
                   {o.quantity} <Link to={`/stock/${encodeURIComponent(o.symbol)}`}>{o.symbol}</Link>
-                  <div className="muted small">{TYPE_LABEL[o.type]}</div>
+                  <div className="muted small">{t.trading.type[o.type]}</div>
                   <div className="muted small mobile-only">
-                    Passé le {formatDate(o.placed_on)}
-                    {o.price != null && ` · prix demandé ${formatLocal(o.price, o.currency)}`}
+                    {t.portfolio.placedOn(formatDate(o.placed_on))}
+                    {o.price != null && ` · ${t.portfolio.askedPrice(formatLocal(o.price, o.currency))}`}
                   </div>
                 </td>
                 <td className="hide-mobile">{o.price != null ? formatLocal(o.price, o.currency) : '—'}</td>
                 <td className="left">
-                  {STATUS_LABEL[o.status]}
+                  {t.trading.status[o.status]}
                   {o.status === 'filled' && o.filled_on && (
-                    <div className="muted small">le {formatDate(o.filled_on)}</div>
+                    <div className="muted small">{t.portfolio.filledOn(formatDate(o.filled_on))}</div>
                   )}
-                  {o.reason && <div className="muted small wrap">{o.reason}</div>}
+                  {o.reason && <div className="muted small wrap">{orderReason(o.reason)}</div>}
                   {o.status === 'pending' && (
                     <div className="mobile-only">
                       <button
                         type="button"
                         className="link"
-                        aria-label={`Annuler l’ordre sur ${o.symbol}`}
+                        aria-label={t.portfolio.cancelLabel(o.symbol)}
                         onClick={() => cancel(o.id)}
                       >
-                        Annuler
+                        {t.portfolio.cancel}
                       </button>
                     </div>
                   )}
@@ -353,7 +352,7 @@ function Orders({ orders, onChange }: { orders: Order[]; onChange: () => void })
                 <td className="hide-mobile">
                   {o.status === 'pending' && (
                     <button type="button" className="link" onClick={() => cancel(o.id)}>
-                      Annuler
+                      {t.portfolio.cancel}
                     </button>
                   )}
                 </td>
@@ -366,13 +365,23 @@ function Orders({ orders, onChange }: { orders: Order[]; onChange: () => void })
   )
 }
 
-function Allocation({ title, slices }: { title: string; slices: AllocationSlice[] }) {
+function Allocation({
+  title,
+  slices,
+  name = (label) => label,
+}: {
+  title: string
+  slices: AllocationSlice[]
+  /** Words the server's English label (sector, country) in the site's language. */
+  name?: (label: string) => string
+}) {
+  const t = useT()
   return (
     <div className="panel">
       <h3>{title}</h3>
       {slices.map((s) => (
         <div key={s.label} className="allocation-row">
-          <span>{s.label}</span>
+          <span>{s.label === 'Unknown' ? t.portfolio.unknown : name(s.label)}</span>
           <span className="allocation-bar">
             <span style={{ width: `${s.percent}%` }} />
           </span>

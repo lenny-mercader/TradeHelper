@@ -96,7 +96,7 @@ def place_order(
         )
     except trading.OrderError as exc:
         session.rollback()
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from None
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, exc.detail()) from None
     return _order_out(order, instrument)
 
 
@@ -106,7 +106,7 @@ def cancel_order(order_id: int, session: SessionDep, user_id: CurrentUser) -> Or
         order = trading.cancel_order(session, user_id, order_id)
     except trading.OrderError as exc:
         session.rollback()
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, str(exc)) from None
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, exc.detail()) from None
     return _order_out(order, session.get(Instrument, order.symbol))
 
 

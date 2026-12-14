@@ -19,6 +19,7 @@ import { type BarSet, isIntraday, loadBars, type Timeframe, TIMEFRAMES } from '.
 import { DrawingLayer, TimeAxis } from '../../trading/drawings'
 import { Status } from '../Status'
 import type { DrawHub } from './sync'
+import { useT } from '../../i18n/context'
 import { DrawingHint, DrawingToolbar } from './DrawingToolbar'
 import { useDrawingTools } from './useDrawingTools'
 
@@ -56,6 +57,7 @@ type Props = {
  * or scrolling moves the reference).
  */
 export function OverlayChart({ symbols, timeframe: tf, onTimeframe, onRemove, drawColor, drawHub, addSlot }: Props) {
+  const t = useT()
   const tick = usePolling(120_000, tf === '1D')
   const key = `${symbols.join(',')}:${tf}:${tf === '1D' ? tick : 0}`
   const data = useApi(
@@ -212,7 +214,7 @@ export function OverlayChart({ symbols, timeframe: tf, onTimeframe, onRemove, dr
             {legend[symbol] != null && (
               <span className={`small ${trendClass(legend[symbol])}`}>{formatPercent(legend[symbol])}</span>
             )}
-            <button type="button" className="link" title={`Retirer ${symbol}`} onClick={() => onRemove(symbol)}>
+            <button type="button" className="link" title={t.chart.remove(symbol)} onClick={() => onRemove(symbol)}>
               ×
             </button>
           </span>
@@ -221,25 +223,25 @@ export function OverlayChart({ symbols, timeframe: tf, onTimeframe, onRemove, dr
       </header>
 
       <div className="trading-toolbar">
-        <div className="segmented" role="group" aria-label="Unité de temps">
-          {TIMEFRAMES.map((t) => (
-            <button key={t.id} type="button" title={t.title} aria-pressed={t.id === tf} onClick={() => onTimeframe(t.id)}>
-              {t.label}
+        <div className="segmented" role="group" aria-label={t.chart.timeframe}>
+          {TIMEFRAMES.map((id) => (
+            <button key={id} type="button" title={t.ranges.candles[id]} aria-pressed={id === tf} onClick={() => onTimeframe(id)}>
+              {t.ranges.short[id]}
             </button>
           ))}
         </div>
-        <span className="muted small">Variation en % depuis le début de la zone affichée</span>
+        <span className="muted small">{t.chart.overlayAxis}</span>
         <DrawingToolbar
           tool={tool}
           onPick={pickTool}
           count={drawings.length}
           onClear={() => setDrawings([])}
-          clearLabel="Effacer les dessins du graphique superposé"
+          clearLabel={t.chart.overlayClear}
         />
       </div>
       <DrawingHint tool={tool} />
       {errors.length > 0 && (
-        <p className="error small">{errors.map((e) => `${e.symbol} : ${e.error}`).join(' · ')}</p>
+        <p className="error small">{errors.map((e) => t.perfChart.error(e.symbol, e.error ?? "")).join(' · ')}</p>
       )}
 
       <div className="trading-chart-body">
@@ -247,9 +249,9 @@ export function OverlayChart({ symbols, timeframe: tf, onTimeframe, onRemove, dr
         {(!loaded || symbols.length === 0) && (
           <div className="trading-chart-overlay">
             {symbols.length === 0 ? (
-              <p className="muted">Ajoutez une action pour afficher sa courbe.</p>
+              <p className="muted">{t.chart.overlayEmpty}</p>
             ) : (
-              <Status loading={data.loading} error={data.error} loadingText="Chargement des courbes…" />
+              <Status loading={data.loading} error={data.error} loadingText={t.chart.overlayLoading} />
             )}
           </div>
         )}

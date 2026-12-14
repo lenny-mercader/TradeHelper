@@ -107,7 +107,8 @@ class PerformanceOut(BaseModel):
     end: dt.date | None
     dates: list[dt.date]
     series: list[PerformanceSeries]
-    # Symbols that could not be computed, with the reason (displayed as-is).
+    # Symbols that could not be computed: invalid_symbol, unknown_symbol, source_unavailable,
+    # short_history (the site words them in the user's language).
     errors: dict[str, str]
 
 
@@ -230,6 +231,7 @@ class OrderOut(BaseModel):
     fill_price: float | None
     fill_amount: float | None
     closed_at: dt.datetime | None
+    # Rejected orders: JSON {code, params} (older rows: plain French text).
     reason: str | None
 
 

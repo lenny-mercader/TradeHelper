@@ -17,7 +17,8 @@ from app.providers.common import ProviderError
 from app.services import fx, instruments, live, trading
 
 BENCHMARK = "SPY"  # S&P 500 ETF, converted to EUR like everything else
-UNKNOWN = "Inconnu"
+# Sector and country labels stay in English (as the data has them): the site translates them.
+UNKNOWN = "Unknown"
 
 
 def refresh(session: Session, settings: Settings, user_id: str) -> Portfolio:

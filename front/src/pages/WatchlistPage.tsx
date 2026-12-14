@@ -14,6 +14,7 @@ import { compareUrl } from '../hooks/useCompareList'
 import { markFollowed } from '../hooks/useFollowed'
 import { useStoredState } from '../hooks/useStoredState'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useT } from '../i18n/context'
 
 const DEFAULT_CHECKED = 3
 
@@ -49,6 +50,7 @@ function ChartView({
   state: ViewState
   update: (patch: Partial<ViewState>) => void
 }) {
+  const t = useT()
   const [panelOpen, setPanelOpen] = useState(false)
   const symbols = quotes.map((q) => q.symbol)
   const selected = (state.selected ?? symbols.slice(0, DEFAULT_CHECKED)).filter((s) =>
@@ -84,11 +86,11 @@ function ChartView({
         <button
           type="button"
           className="secondary panel-toggle"
-          aria-label="Choisir les actions affichées"
+          aria-label={t.watchlist.chooseShown}
           aria-expanded={panelOpen}
           onClick={() => setPanelOpen(true)}
         >
-          ☰ Actions ({selected.length}/{SERIES_SLOTS})
+          {t.watchlist.shownButton(selected.length, SERIES_SLOTS)}
         </button>
         <PerformanceChart
           symbols={selected}
@@ -107,13 +109,13 @@ function ChartView({
           <aside
             className="drawer"
             role="dialog"
-            aria-label="Actions affichées"
+            aria-label={t.watchlist.shown}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               className="link drawer-close"
-              aria-label="Fermer"
+              aria-label={t.watchlist.close}
               onClick={() => setPanelOpen(false)}
             >
               ✕
@@ -127,7 +129,8 @@ function ChartView({
 }
 
 export function WatchlistPage() {
-  useDocumentTitle('Ma liste')
+  const t = useT()
+  useDocumentTitle(t.watchlist.title)
   const { isLoaded, isSignedIn, userId } = useAuth()
   const watchlist = useApi(isSignedIn ? `watchlist:${userId}` : null, api.watchlist)
   const [viewState, updateView] = useStoredState<ViewState>(
@@ -178,22 +181,18 @@ export function WatchlistPage() {
     }
   }
 
-  if (!isLoaded) return <p className="muted">Chargement…</p>
+  if (!isLoaded) return <p className="muted">{t.watchlist.loading}</p>
   if (!isSignedIn) {
     return (
       <>
         <header className="page-intro">
-          <span className="eyebrow">Votre sélection</span>
-          <h1>Ma liste</h1>
+          <span className="eyebrow">{t.watchlist.eyebrow}</span>
+          <h1>{t.watchlist.title}</h1>
         </header>
         <SignInPrompt
-          title="Gardez un œil sur vos valeurs"
-          message="Composez votre liste d’actions, partout dans le monde, et retrouvez-la sur chaque appareil."
-          points={[
-            "Cours et variations du jour en un coup d’œil",
-            "Jusqu’à 5 favoris mis en avant sur l’accueil",
-            "Performances comparées sur un même graphique",
-          ]}
+          title={t.watchlist.pitchTitle}
+          message={t.watchlist.pitch}
+          points={t.watchlist.pitchPoints}
         />
       </>
     )
@@ -207,28 +206,28 @@ export function WatchlistPage() {
   return (
     <>
       <div className="page-head">
-        <h1>Ma liste</h1>
-        <div className="segmented" role="group" aria-label="Affichage">
+        <h1>{t.watchlist.title}</h1>
+        <div className="segmented" role="group" aria-label={t.watchlist.viewLabel}>
           <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>
-            Liste
+            {t.watchlist.viewList}
           </button>
           <button type="button" aria-pressed={view === 'chart'} onClick={() => setView('chart')}>
-            Graphique
+            {t.watchlist.viewChart}
           </button>
         </div>
       </div>
-      <p className="muted">Mises à jour chaque soir après la clôture américaine.</p>
+      <p className="muted">{t.watchlist.updated}</p>
 
       <div className="toolbar">
         <SearchBox
-          placeholder="Ajouter une action…"
+          placeholder={t.watchlist.add}
           onSelect={(r) =>
-            run(`Ajout de ${r.symbol}…`, () => api.follow(r.symbol).then(() => markFollowed(r.symbol, true)))
+            run(t.watchlist.adding(r.symbol), () => api.follow(r.symbol).then(() => markFollowed(r.symbol, true)))
           }
         />
         {symbols.length > 1 && (
           <Link className="button" to={compareUrl(symbols.slice(0, 10))}>
-            Comparer {Math.min(symbols.length, 10)} actions
+            {t.watchlist.compare(Math.min(symbols.length, 10))}
           </Link>
         )}
       </div>
@@ -237,35 +236,36 @@ export function WatchlistPage() {
         {pending && <p className="status muted">{pending}</p>}
         {removed && !pending && (
           <p className="status undo-note">
-            {removed.symbol} est retirée de Ma liste.{' '}
+            {t.watchlist.removed(removed.symbol)}{' '}
             <button
               type="button"
               className="link"
               onClick={() => {
                 const { symbol, favorite } = removed
                 setRemoved(null)
-                run(`Remise de ${symbol}…`, async () => {
+                run(t.watchlist.restoring(symbol), async () => {
                   await api.follow(symbol)
                   markFollowed(symbol, true)
                   if (favorite) await api.favorite(symbol)
                 })
               }}
             >
-              Annuler
+              {t.watchlist.undo}
             </button>
           </p>
         )}
       </div>
       {actionError && (
         <p className="status status-error" role="alert" title={actionError}>
-          L’opération n’a pas abouti, Ma liste n’a pas changé. Réessayez dans un moment.
+          {t.watchlist.failed}
         </p>
       )}
       <Status loading={watchlist.loading} error={watchlist.error} />
       {watchlist.data?.length === 0 && (
         <p className="muted">
-          Aucune action suivie pour l’instant. Ajoutez-en une avec le champ ci-dessus, ou depuis le{' '}
-          <Link to="/catalog">catalogue</Link> avec le bouton +.
+          {t.watchlist.emptyBefore}
+          <Link to="/catalog">{t.watchlist.emptyLink}</Link>
+          {t.watchlist.emptyAfter}
         </p>
       )}
 
@@ -274,7 +274,7 @@ export function WatchlistPage() {
           quotes={quotes}
           onRemove={(symbol) => {
             const favorite = quotes.find((q) => q.symbol === symbol)?.favorite ?? false
-            run(`Retrait de ${symbol}…`, async () => {
+            run(t.watchlist.removing(symbol), async () => {
               await api.unfollow(symbol)
               markFollowed(symbol, false)
               // Removing is one click: it can be undone from the message above (E2).

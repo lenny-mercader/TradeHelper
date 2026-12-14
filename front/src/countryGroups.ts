@@ -1,8 +1,13 @@
+import { currentLocale, intlTag, type Locale } from './i18n/locale'
+
 /** Groups countries by continent for the catalogue's filter accordion: checking a continent
  * selects every one of its countries that's actually present in the data. */
-export const CONTINENTS: { name: string; countries: string[] }[] = [
+export type ContinentId = 'europe' | 'northAmerica' | 'asia' | 'oceania' | 'southAmerica'
+
+/** Continent names are translated (t.continents[id]). */
+export const CONTINENTS: { id: ContinentId; countries: string[] }[] = [
   {
-    name: 'Europe',
+    id: 'europe',
     countries: [
       'France',
       'Germany',
@@ -28,11 +33,11 @@ export const CONTINENTS: { name: string; countries: string[] }[] = [
     ],
   },
   {
-    name: 'Amérique du Nord',
+    id: 'northAmerica',
     countries: ['United States', 'Canada', 'Mexico'],
   },
   {
-    name: 'Asie',
+    id: 'asia',
     countries: [
       'Japan',
       'South Korea',
@@ -45,61 +50,85 @@ export const CONTINENTS: { name: string; countries: string[] }[] = [
     ],
   },
   {
-    name: 'Océanie',
+    id: 'oceania',
     countries: ['Australia', 'New Zealand'],
   },
   {
-    name: 'Amérique du Sud',
+    id: 'southAmerica',
     countries: ['Brazil', 'Argentina', 'Chile', 'Colombia'],
   },
 ]
 
-/** French names for the countries the data returns in English (Yahoo, Massive). */
-const COUNTRY_FR: Record<string, string> = {
-  France: 'France',
-  Germany: 'Allemagne',
-  'United Kingdom': 'Royaume-Uni',
-  Spain: 'Espagne',
-  Italy: 'Italie',
-  Netherlands: 'Pays-Bas',
-  Switzerland: 'Suisse',
-  Ireland: 'Irlande',
-  Luxembourg: 'Luxembourg',
-  Belgium: 'Belgique',
-  Sweden: 'Suède',
-  Denmark: 'Danemark',
-  Norway: 'Norvège',
-  Finland: 'Finlande',
-  Austria: 'Autriche',
-  Poland: 'Pologne',
-  Portugal: 'Portugal',
-  Greece: 'Grèce',
-  'Czech Republic': 'Tchéquie',
-  Hungary: 'Hongrie',
-  Romania: 'Roumanie',
-  'United States': 'États-Unis',
-  Canada: 'Canada',
-  Mexico: 'Mexique',
-  Japan: 'Japon',
-  'South Korea': 'Corée du Sud',
-  China: 'Chine',
-  'Hong Kong': 'Hong Kong',
-  Taiwan: 'Taïwan',
-  India: 'Inde',
-  Singapore: 'Singapour',
-  Israel: 'Israël',
-  Australia: 'Australie',
-  'New Zealand': 'Nouvelle-Zélande',
-  Brazil: 'Brésil',
-  Argentina: 'Argentine',
-  Chile: 'Chili',
-  Colombia: 'Colombie',
-  Bermuda: 'Bermudes',
-  'Cayman Islands': 'Îles Caïmans',
-  Jersey: 'Jersey',
-  Guernsey: 'Guernesey',
-  'South Africa': 'Afrique du Sud',
-  'United Arab Emirates': 'Émirats arabes unis',
+/** ISO codes of the countries the data names in English (Yahoo, Massive). */
+const COUNTRY_CODE: Record<string, string> = {
+  France: 'FR',
+  Germany: 'DE',
+  'United Kingdom': 'GB',
+  Spain: 'ES',
+  Italy: 'IT',
+  Netherlands: 'NL',
+  Switzerland: 'CH',
+  Ireland: 'IE',
+  Luxembourg: 'LU',
+  Belgium: 'BE',
+  Sweden: 'SE',
+  Denmark: 'DK',
+  Norway: 'NO',
+  Finland: 'FI',
+  Austria: 'AT',
+  Poland: 'PL',
+  Portugal: 'PT',
+  Greece: 'GR',
+  'Czech Republic': 'CZ',
+  Hungary: 'HU',
+  Romania: 'RO',
+  'United States': 'US',
+  Canada: 'CA',
+  Mexico: 'MX',
+  Japan: 'JP',
+  'South Korea': 'KR',
+  China: 'CN',
+  'Hong Kong': 'HK',
+  Taiwan: 'TW',
+  India: 'IN',
+  Singapore: 'SG',
+  Israel: 'IL',
+  Australia: 'AU',
+  'New Zealand': 'NZ',
+  Brazil: 'BR',
+  Argentina: 'AR',
+  Chile: 'CL',
+  Colombia: 'CO',
+  Bermuda: 'BM',
+  'Cayman Islands': 'KY',
+  Jersey: 'JE',
+  Guernsey: 'GG',
+  'South Africa': 'ZA',
+  'United Arab Emirates': 'AE',
 }
 
-export const countryLabel = (country: string) => COUNTRY_FR[country] ?? country
+/** Where Intl's official name is not the everyday one ("R.A.S. chinoise de Hong Kong"). */
+const EVERYDAY: Partial<Record<Locale, Record<string, string>>> = {
+  en: { HK: 'Hong Kong' },
+  fr: { HK: 'Hong Kong' },
+  es: { HK: 'Hong Kong' },
+  ru: { HK: 'Гонконг', US: 'США', KR: 'Южная Корея', ZA: 'ЮАР' },
+  zh: { HK: '中国香港' },
+}
+
+const displayNames = new Map<Locale, Intl.DisplayNames>()
+
+/** A country's name in the site's language, from its English name in the data. */
+export function countryLabel(country: string): string {
+  const code = COUNTRY_CODE[country]
+  if (!code) return country
+  const locale = currentLocale()
+  const everyday = EVERYDAY[locale]?.[code]
+  if (everyday) return everyday
+  let names = displayNames.get(locale)
+  if (!names) {
+    names = new Intl.DisplayNames([intlTag()], { type: 'region' })
+    displayNames.set(locale, names)
+  }
+  return names.of(code) ?? country
+}

@@ -3,15 +3,8 @@ import { api } from '../api'
 /** Chart time frames of the trading view: the range shown and the duration of each bar. */
 export type Timeframe = '1D' | '5D' | '1M' | '6M' | '1Y' | '5Y' | 'MAX'
 
-export const TIMEFRAMES: { id: Timeframe; label: string; title: string }[] = [
-  { id: '1D', label: '1J', title: 'Aujourd’hui, bougies de 5 minutes' },
-  { id: '5D', label: '5J', title: '5 séances, bougies de 15 minutes' },
-  { id: '1M', label: '1M', title: '1 mois, bougies d’1 heure' },
-  { id: '6M', label: '6M', title: '6 mois, bougies journalières' },
-  { id: '1Y', label: '1A', title: '1 an, bougies journalières' },
-  { id: '5Y', label: '5A', title: '5 ans, bougies journalières' },
-  { id: 'MAX', label: 'Max', title: 'Depuis l’introduction, bougies hebdomadaires' },
-]
+/** Labels and tooltips: t.ranges.short and t.ranges.candles. */
+export const TIMEFRAMES: Timeframe[] = ['1D', '5D', '1M', '6M', '1Y', '5Y', 'MAX']
 
 export const isIntraday = (tf: Timeframe) => tf === '1D' || tf === '5D' || tf === '1M'
 

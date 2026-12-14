@@ -24,9 +24,10 @@ import { usePolling } from '../hooks/usePolling'
 import { markFollowed } from '../hooks/useFollowed'
 import { catalogUrl } from '../links'
 import { sectorLabel } from '../sectors'
-import { DISCLAIMER } from '../trading'
+import { useT } from '../i18n/context'
 
 export function StockPage() {
+  const t = useT()
   const symbol = (useParams().symbol ?? '').toUpperCase()
   const { isLoaded, userId } = useAuth()
   // Keyed by user too: `followed` depends on who is signed in. Wait for Clerk to avoid a double load.
@@ -54,14 +55,11 @@ export function StockPage() {
   if (quote.error && /unknown symbol|not found|introuvable/i.test(quote.error)) {
     return (
       <div className="empty-state">
-        <h1 className="empty-title">Action introuvable</h1>
-        <p className="muted">
-          Aucune action ne porte le symbole « {symbol} ». Cherchez-la par son nom dans la barre de
-          recherche, ou parcourez le catalogue.
-        </p>
+        <h1 className="empty-title">{t.stock.notFoundTitle}</h1>
+        <p className="muted">{t.stock.notFoundText(symbol)}</p>
         <p className="empty-actions">
           <Link className="button" to="/catalog">
-            Ouvrir le catalogue
+            {t.stock.openCatalog}
           </Link>
         </p>
       </div>
@@ -73,7 +71,7 @@ export function StockPage() {
       <Status
         loading={quote.loading}
         error={quote.error}
-        loadingText={`Chargement de ${symbol} (première ouverture : quelques secondes)…`}
+        loadingText={t.stock.loading(symbol)}
       />
       {q && (
         <>
@@ -102,10 +100,10 @@ export function StockPage() {
                   {lq ? (
                     <>
                       {lq.recent && <span className="live-dot" aria-hidden="true" />}
-                      {lq.recent ? 'En direct' : 'Dernier cours'} · {formatTime(lq.as_of)}
+                      {lq.recent ? t.stock.live : t.stock.lastPrice} · {formatTime(lq.as_of)}
                     </>
                   ) : (
-                    `Clôture du ${formatDate(q.date)}`
+                    t.stock.closeOf(formatDate(q.date))
                   )}
                 </span>
               </p>
@@ -120,23 +118,22 @@ export function StockPage() {
             {/* Repeats the price above for a stock quoted in euros (D6). */}
             {q.currency !== 'EUR' && (
               <div>
-                <span className="muted">Prix en {q.currency ?? 'devise locale'}</span>
+                <span className="muted">{t.stock.priceIn(q.currency ?? t.stock.localCurrency)}</span>
                 <strong>{formatLocal(q.close_local, q.currency)}</strong>
               </div>
             )}
             <div>
-              <span className="muted">Volume</span>
+              <span className="muted">{t.stock.volume}</span>
               <strong>{formatVolume(q.volume)}</strong>
             </div>
             <div>
-              <span className="muted">Séance</span>
+              <span className="muted">{t.stock.session}</span>
               <strong>{formatDate(q.date)}</strong>
             </div>
           </div>
           {lq && (
             <p className="muted small live-note">
-              Cours Yahoo différé jusqu’à 15 min, actualisé chaque minute. Les ordres du
-              portefeuille s’exécutent toujours sur les séances journalières.
+              {t.stock.liveNote}
             </p>
           )}
 
@@ -162,6 +159,7 @@ export function StockPage() {
 
 /** Paper trading on this stock (signed-in users), with the shares already held. */
 function TradePanel({ quote }: { quote: Quote }) {
+  const t = useT()
   const { isSignedIn, userId } = useAuth()
   const [open, setOpen] = useState(false)
   // Loaded once when opened: after an order, the form keeps its confirmation on screen.
@@ -172,37 +170,37 @@ function TradePanel({ quote }: { quote: Quote }) {
     <section className="panel order-panel">
       <div className="page-head">
         <h2>
-          Trader {quote.symbol} <span className="muted small-caps">argent fictif</span>
+          {t.stock.trade(quote.symbol)} <span className="muted small-caps">{t.stock.paperMoney}</span>
         </h2>
         {isSignedIn && (
           <button type="button" className="secondary" onClick={() => setOpen((o) => !o)}>
-            {open ? 'Fermer' : 'Acheter / vendre'}
+            {open ? t.stock.close : t.stock.buySell}
           </button>
         )}
       </div>
       {!isSignedIn && (
         <div className="signin-prompt">
-          <p className="muted">Connectez-vous pour trader cette action avec 10 000 € fictifs.</p>
+          <p className="muted">{t.stock.signInToTrade}</p>
           <SignInButton mode="modal">
             <button type="button" className="secondary">
-              Se connecter
+              {t.site.signIn}
             </button>
           </SignInButton>
         </div>
       )}
       {open && isSignedIn && (
         <>
-          <Status loading={portfolio.loading} error={portfolio.error} loadingText="Chargement du portefeuille…" />
+          <Status loading={portfolio.loading} error={portfolio.error} loadingText={t.stock.loadingPortfolio} />
           {portfolio.data && (
             <>
               <p className="muted order-help">
-                Liquidités disponibles : {formatEur(portfolio.data.available)} ·{' '}
-                <Link to="/portfolio">Voir mon portefeuille</Link>
+                {t.stock.available(formatEur(portfolio.data.available))} ·{' '}
+                <Link to="/portfolio">{t.stock.seePortfolio}</Link>
               </p>
               <OrderForm quote={quote} held={Math.floor(held)} />
             </>
           )}
-          <p className="muted small">{DISCLAIMER}</p>
+          <p className="muted small">{t.trading.disclaimer}</p>
         </>
       )}
     </section>

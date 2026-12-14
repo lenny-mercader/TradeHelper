@@ -1,3 +1,4 @@
+import { type Coded, coded } from './i18n/errors'
 // Every `close` / `high_52w` / ... is in EUR; `close_local` is in the instrument's `currency`.
 
 export type Quote = {
@@ -317,6 +318,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     try {
       const body = (await res.json()) as { detail?: unknown }
       if (typeof body.detail === 'string') detail = body.detail
+      // {code, params, message}: worded in the site's language.
+      else if (body.detail && typeof body.detail === 'object') detail = coded(body.detail as Coded)
     } catch {
       // not JSON: keep the status
     }

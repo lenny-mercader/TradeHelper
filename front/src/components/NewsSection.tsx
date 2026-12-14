@@ -10,7 +10,7 @@ type Props = {
 }
 
 /** The 5 fixed RSS sources, one full-width band per source. Public: no sign-in needed. */
-export function NewsSection({ limit, title = 'Actualités' }: Props) {
+export function NewsSection({ limit, title }: Props) {
   const news = useApi(`news:${limit}`, () => api.news(limit))
 
   return (

@@ -1,45 +1,83 @@
-const eur = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' })
-const number = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 2 })
-const date = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' })
+import { currentLocale, intlTag } from './i18n/locale'
+
+/**
+ * Number and date formatting in the site's language (see i18n/locale). Formatters are cached
+ * per language: building an Intl formatter is costly and these run for every table cell.
+ */
+const cache = new Map<string, Intl.NumberFormat | Intl.DateTimeFormat | Intl.RelativeTimeFormat>()
+
+function cached<T extends Intl.NumberFormat | Intl.DateTimeFormat | Intl.RelativeTimeFormat>(
+  name: string,
+  make: (tag: string) => T,
+): T {
+  const tag = intlTag()
+  const key = `${tag}|${name}`
+  let f = cache.get(key) as T | undefined
+  if (!f) {
+    f = make(tag)
+    cache.set(key, f)
+  }
+  return f
+}
+
+const eur = () => cached('eur', (tag) => new Intl.NumberFormat(tag, { style: 'currency', currency: 'EUR' }))
+const number = () => cached('number', (tag) => new Intl.NumberFormat(tag, { maximumFractionDigits: 2 }))
+const date = () => cached('date', (tag) => new Intl.DateTimeFormat(tag, { dateStyle: 'medium', timeZone: 'UTC' }))
 
 const DASH = '—'
 
-export const formatEur = (n: number | null | undefined) => (n == null ? DASH : eur.format(n))
+/** Space before "%": French and Russian typography put one, English, Spanish and Chinese don't. */
+const percentSign = () => (['fr', 'ru'].includes(currentLocale()) ? ' %' : '%')
+
+export const formatEur = (n: number | null | undefined) => (n == null ? DASH : eur().format(n))
+
+/** Plain number in the site's language ("1 234,5" / "1,234.5"). */
+export const formatNumber = (n: number | null | undefined) => (n == null ? DASH : number().format(n))
+
+/** Share counts after a split can be fractional: up to 4 decimals. */
+export const formatFraction = (n: number | null | undefined) =>
+  n == null ? DASH : cached('fraction', (tag) => new Intl.NumberFormat(tag, { maximumFractionDigits: 4 })).format(n)
 
 export function formatLocal(n: number | null | undefined, currency: string | null | undefined) {
   if (n == null) return DASH
-  if (!currency) return number.format(n)
+  if (!currency) return number().format(n)
   try {
-    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency }).format(n)
+    return cached(`cur:${currency}`, (tag) => new Intl.NumberFormat(tag, { style: 'currency', currency })).format(n)
   } catch {
-    return `${number.format(n)} ${currency}`
+    return `${number().format(n)} ${currency}`
   }
 }
 
 export const formatPercent = (n: number | null | undefined) =>
-  n == null ? DASH : `${n > 0 ? '+' : ''}${number.format(n)} %`
+  n == null ? DASH : `${n > 0 ? '+' : ''}${number().format(n)}${percentSign()}`
 
 export const formatRatio = (n: number | null | undefined) =>
-  n == null ? DASH : `${number.format(n)} %`
+  n == null ? DASH : `${number().format(n)}${percentSign()}`
 
 /** For fields Yahoo gives as a fraction (0.276 = 27.6 %): profit margin, ROE. */
 export const formatFractionPercent = (n: number | null | undefined) =>
-  n == null ? DASH : `${number.format(n * 100)} %`
+  n == null ? DASH : `${number().format(n * 100)}${percentSign()}`
 
 /**
- * Compact French amounts, never beyond "Md" (milliard): Intl writes 4.67e12 as "4,67 Bn", where a
- * French "billion" means 10^12 but most readers see the English "bn" (10^9), a thousandfold
- * misreading. So 4.67e12 is "4 670 Md".
+ * Compact amounts ("4,67 Md", "4.67T", "4,67 трлн", "4.67万亿").
+ *
+ * French is capped at "Md" (milliard): Intl writes 4.67e12 as "4,67 Bn", where a French
+ * "billion" means 10^12 but most readers see the English "bn" (10^9), a thousandfold misreading.
+ * So in French 4.67e12 is "4 670 Md". The other languages use Intl's own units, which their
+ * readers read correctly (T, трлн, 万亿, and Spanish "mil M" / "B" for billón).
  */
 export function formatCompact(n: number | null | undefined): string {
   if (n == null) return DASH
+  if (currentLocale() !== 'fr') {
+    return cached('compact', (tag) => new Intl.NumberFormat(tag, { notation: 'compact', maximumSignificantDigits: 3 })).format(n)
+  }
   const abs = Math.abs(n)
   const scaled = (value: number, unit: string) =>
-    `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: Math.abs(value) >= 100 ? 0 : Math.abs(value) >= 10 ? 1 : 2 }).format(value)}\u00a0${unit}`
+    `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: Math.abs(value) >= 100 ? 0 : Math.abs(value) >= 10 ? 1 : 2 }).format(value)} ${unit}`
   if (abs >= 1e9) return scaled(n / 1e9, 'Md')
   if (abs >= 1e6) return scaled(n / 1e6, 'M')
   if (abs >= 1e4) return scaled(n / 1e3, 'k')
-  return number.format(n)
+  return number().format(n)
 }
 
 export const formatVolume = (n: number | null | undefined) => formatCompact(n)
@@ -51,26 +89,28 @@ export function formatCompactLocal(n: number | null | undefined, currency: strin
   let symbol = currency
   try {
     symbol =
-      new Intl.NumberFormat('fr-FR', { style: 'currency', currency }).formatToParts(0).find((p) => p.type === 'currency')?.value ?? currency
+      cached(`cur:${currency}`, (tag) => new Intl.NumberFormat(tag, { style: 'currency', currency }))
+        .formatToParts(0)
+        .find((p) => p.type === 'currency')?.value ?? currency
   } catch {
     // unknown code: keep it as is
   }
-  return `${amount}\u00a0${symbol}`
+  return `${amount} ${symbol}`
 }
 
 export const formatDate = (iso: string | null | undefined) =>
-  iso ? date.format(new Date(iso)) : DASH
+  iso ? date().format(new Date(iso)) : DASH
 
 export const trendClass = (n: number | null | undefined) =>
   n == null || n === 0 ? '' : n > 0 ? 'up' : 'down'
 
-const relative = new Intl.RelativeTimeFormat('fr-FR', { numeric: 'auto' })
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR
 
-/** "il y a 12 min" / "il y a 3 h" for a recent timestamp, falling back to the date beyond a week. */
+/** "il y a 12 min" / "3 hours ago" for a recent timestamp, falling back to the date beyond a week. */
 export function formatRelativeDate(iso: string) {
+  const relative = cached('relative', (tag) => new Intl.RelativeTimeFormat(tag, { numeric: 'auto' }))
   const diff = Date.now() - new Date(iso).getTime()
   if (diff < 0 || diff > 7 * DAY) return formatDate(iso)
   if (diff < HOUR) return relative.format(-Math.round(diff / MINUTE), 'minute')
@@ -78,7 +118,6 @@ export function formatRelativeDate(iso: string) {
   return relative.format(-Math.round(diff / DAY), 'day')
 }
 
-const time = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit' })
-
 /** Local time of a timestamp ("15:42"), in the viewer's time zone. */
-export const formatTime = (iso: string | null | undefined) => (iso ? time.format(new Date(iso)) : DASH)
+export const formatTime = (iso: string | null | undefined) =>
+  iso ? cached('time', (tag) => new Intl.DateTimeFormat(tag, { hour: '2-digit', minute: '2-digit' })).format(new Date(iso)) : DASH

@@ -12,6 +12,7 @@ Rules (see also models.Order):
 """
 
 import datetime as dt
+import json
 import math
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
@@ -34,7 +35,16 @@ TYPES = ("market", "limit", "stop")
 
 
 class OrderError(ValueError):
-    """The order is refused; the message is shown to the user (French)."""
+    """The order is refused. The site shows `code` + `params` in the user's language; the
+    English message is a fallback for other clients."""
+
+    def __init__(self, code: str, message: str, **params: object) -> None:
+        super().__init__(message)
+        self.code = code
+        self.params = params
+
+    def detail(self) -> dict[str, object]:
+        return {"code": self.code, "params": self.params, "message": str(self)}
 
 
 def money(value: Decimal | float) -> Decimal:
@@ -42,8 +52,8 @@ def money(value: Decimal | float) -> Decimal:
 
 
 def eur(value: Decimal) -> str:
-    """French formatting for messages: 12 345,67 €."""
-    return f"{value:,.2f}".replace(",", " ").replace(".", ",") + " €"
+    """English fallback messages: €12,345.67."""
+    return f"€{value:,.2f}"
 
 
 # --- Pure logic (unit tested) ------------------------------------------------------------
@@ -246,24 +256,30 @@ def place_order(
 ) -> Order:
     """Validate and record a pending order. `instrument` must have its history loaded."""
     if side not in SIDES or type_ not in TYPES:
-        raise OrderError("Type d'ordre inconnu")
+        raise OrderError("unknown_type", "Unknown order type")
     if type_ == "stop" and side != "sell":
-        raise OrderError("Les ordres stop servent uniquement à vendre (stop-loss)")
+        raise OrderError("stop_sell_only", "Stop orders can only sell (stop-loss)")
     if not 1 <= quantity <= MAX_QUANTITY:
-        raise OrderError(f"La quantité doit être un nombre entier entre 1 et {MAX_QUANTITY:,}")
+        raise OrderError(
+            "bad_quantity", f"Quantity must be a whole number from 1 to {MAX_QUANTITY:,}", max=MAX_QUANTITY
+        )
     if type_ == "market":
         price = None
     elif price is None or price <= 0:
-        raise OrderError("Indique un prix supérieur à 0")
+        raise OrderError("bad_price", "Enter a price above 0")
 
     portfolio = get_portfolio(session, user_id, lock=True)
     pending = pending_orders(session, user_id)
     if len(pending) >= MAX_PENDING_ORDERS:
-        raise OrderError(f"Maximum {MAX_PENDING_ORDERS} ordres en attente : annules-en d'abord")
+        raise OrderError(
+            "too_many_pending",
+            f"At most {MAX_PENDING_ORDERS} pending orders: cancel one first",
+            max=MAX_PENDING_ORDERS,
+        )
 
     latest = last_close(session, instrument.symbol)
     if latest is None:
-        raise OrderError("Pas encore de cours pour cette action")
+        raise OrderError("no_price", "No price for this stock yet")
     today = dt.date.today()
     reserved: Decimal | None = None
 
@@ -271,13 +287,15 @@ def place_order(
         unit = price if price is not None else latest.close
         estimate = fx.Converter(session, instrument.currency).to_eur(float(unit) * quantity, today)
         if estimate is None:
-            raise OrderError("Taux de change indisponible pour cette devise")
+            raise OrderError("no_rate", "No exchange rate for this currency")
         reserved = money(estimate)
         available = portfolio.cash - reserved_cash(pending)
         if reserved > available:
             raise OrderError(
-                f"Fonds insuffisants : environ {eur(reserved)} nécessaires, "
-                f"{eur(available)} disponibles"
+                "insufficient_funds",
+                f"Insufficient funds: about {eur(reserved)} needed, {eur(available)} available",
+                needed=float(reserved),
+                available=float(available),
             )
     else:
         book = build_book(fills(session, user_id))
@@ -286,8 +304,12 @@ def place_order(
         sellable = (held.sellable if held else 0) - engaged
         if quantity > sellable:
             raise OrderError(
-                f"Tu peux vendre au plus {max(sellable, 0)} action(s) de {instrument.symbol}"
-                + (f" ({engaged} déjà engagée(s) dans un ordre en attente)" if engaged else "")
+                "too_many_shares",
+                f"You can sell at most {max(sellable, 0)} shares of {instrument.symbol}"
+                + (f" ({engaged} already in a pending order)" if engaged else ""),
+                sellable=max(sellable, 0),
+                engaged=engaged,
+                symbol=instrument.symbol,
             )
 
     order = Order(
@@ -310,9 +332,9 @@ def cancel_order(session: Session, user_id: str, order_id: int) -> Order:
     get_portfolio(session, user_id, lock=True)
     order = session.get(Order, order_id)
     if order is None or order.user_id != user_id:
-        raise OrderError("Ordre introuvable")
+        raise OrderError("order_not_found", "Order not found")
     if order.status != "pending":
-        raise OrderError("Cet ordre n'est plus en attente")
+        raise OrderError("order_not_pending", "This order is no longer pending")
     order.status = "cancelled"
     order.reserved = None
     order.closed_at = dt.datetime.now(dt.UTC)
@@ -330,9 +352,10 @@ def reset_portfolio(session: Session, user_id: str) -> Portfolio:
     return portfolio
 
 
-def _reject(order: Order, reason: str) -> None:
+def _reject(order: Order, code: str, **params: object) -> None:
+    """`reason` holds {code, params} as JSON (160 chars): the site words it in the user's language."""
     order.status = "rejected"
-    order.reason = reason[:160]
+    order.reason = json.dumps({"code": code, "params": params}, separators=(",", ":"))[:160]
     order.reserved = None
     order.closed_at = dt.datetime.now(dt.UTC)
 
@@ -379,10 +402,10 @@ def process_user(session: Session, user_id: str) -> tuple[int, int]:
     for day, _, _, _, order, bar, price in candidates:
         currency = currencies.get(order.symbol)
         converter = converters.setdefault(currency, fx.Converter(session, currency))
-        eur = converter.to_eur(float(price) * order.quantity, day)
-        if eur is None:
+        in_eur = converter.to_eur(float(price) * order.quantity, day)
+        if in_eur is None:
             continue  # no exchange rate yet: retried on the next run
-        amount = money(eur)
+        amount = money(in_eur)
 
         if order.side == "buy":
             still_pending = [o for o in pending if o.status == "pending"]
@@ -390,8 +413,10 @@ def process_user(session: Session, user_id: str) -> tuple[int, int]:
             if amount > available:
                 _reject(
                     order,
-                    f"Fonds insuffisants le {day:%d/%m/%Y} : {eur(amount)} nécessaires, "
-                    f"{eur(available)} disponibles",
+                    "insufficient_funds_on",
+                    day=day.isoformat(),
+                    needed=float(amount),
+                    available=float(available),
                 )
                 rejected += 1
                 continue
@@ -400,7 +425,7 @@ def process_user(session: Session, user_id: str) -> tuple[int, int]:
             session.flush()
             held = build_book(fills(session, user_id)).positions.get(order.symbol)
             if order.quantity > (held.sellable if held else 0):
-                _reject(order, "Plus assez d'actions en portefeuille à l'exécution")
+                _reject(order, "not_enough_shares")
                 rejected += 1
                 continue
             portfolio.cash += amount

@@ -25,6 +25,7 @@ import { bollinger, ema, macd, rsi, type Series, sma } from '../../trading/indic
 import { type ChartSettings, type ChartType, type Indicators } from '../../trading/settings'
 import { Status } from '../Status'
 import type { DrawHub, SyncHub } from './sync'
+import { useT } from '../../i18n/context'
 import { DrawingHint, DrawingToolbar } from './DrawingToolbar'
 import { useDrawingTools } from './useDrawingTools'
 
@@ -83,6 +84,7 @@ export function TradingChart({
   drawAll,
   drawColor,
 }: Props) {
+  const t = useT()
   const tf = settings.timeframe
   // Today's bars follow the session: refetched every 2 minutes (the server caches as long).
   const tick = usePolling(120_000, tf === '1D')
@@ -347,41 +349,41 @@ export function TradingChart({
             </span>
           )}
           {!hover && periodChange != null && (
-            <span className={`small ${trendClass(periodChange)}`}>{formatPercent(periodChange)} sur la période</span>
+            <span className={`small ${trendClass(periodChange)}`}>{t.chart.periodChange(formatPercent(periodChange))}</span>
           )}
         </div>
         <div className="trading-chart-actions">
-          <button type="button" className="icon-button" title={expanded ? 'Réduire' : 'Agrandir'} onClick={onToggleExpand}>
+          <button type="button" className="icon-button" title={expanded ? t.chart.shrink : t.chart.expand} onClick={onToggleExpand}>
             {expanded ? '⤡' : '⤢'}
           </button>
-          <button type="button" className="icon-button" title="Retirer ce graphique" onClick={onRemove}>
+          <button type="button" className="icon-button" title={t.chart.removeChart} onClick={onRemove}>
             ×
           </button>
         </div>
       </header>
 
       <div className="trading-toolbar">
-        <div className="segmented" role="group" aria-label="Unité de temps">
-          {TIMEFRAMES.map((t) => (
+        <div className="segmented" role="group" aria-label={t.chart.timeframe}>
+          {TIMEFRAMES.map((id) => (
             <button
-              key={t.id}
+              key={id}
               type="button"
-              title={t.title}
-              aria-pressed={t.id === tf}
-              onClick={() => onSettings({ timeframe: t.id })}
+              title={t.ranges.candles[id]}
+              aria-pressed={id === tf}
+              onClick={() => onSettings({ timeframe: id })}
             >
-              {t.label}
+              {t.ranges.short[id]}
             </button>
           ))}
         </div>
         <select
           value={settings.type}
           onChange={(e) => onSettings({ type: e.target.value as ChartType })}
-          aria-label="Type de graphique"
+          aria-label={t.chart.chartType}
         >
-          <option value="candles">Chandeliers</option>
-          <option value="bars">Barres</option>
-          <option value="line">Ligne</option>
+          <option value="candles">{t.chart.candles}</option>
+          <option value="bars">{t.chart.bars}</option>
+          <option value="line">{t.chart.line}</option>
         </select>
         <IndicatorMenu value={settings.indicators} onChange={(indicators) => onSettings({ indicators })} />
         <DrawingToolbar
@@ -389,7 +391,7 @@ export function TradingChart({
           onPick={pickTool}
           count={drawings.length}
           onClear={() => setDrawings([])}
-          clearLabel={`Effacer les dessins de ${symbol}`}
+          clearLabel={t.chart.clearOf(symbol)}
         />
       </div>
       <DrawingHint tool={tool} />
@@ -398,7 +400,7 @@ export function TradingChart({
         <div ref={containerRef} className="trading-chart-canvas" />
         {!set && (
           <div className="trading-chart-overlay">
-            <Status loading={data.loading} error={data.error} loadingText="Chargement…" />
+            <Status loading={data.loading} error={data.error} loadingText={t.chart.loading} />
           </div>
         )}
       </div>
@@ -440,6 +442,7 @@ function NumberField({
 }
 
 function IndicatorMenu({ value, onChange }: { value: Indicators; onChange: (v: Indicators) => void }) {
+  const t = useT()
   const count = [value.sma.on, value.ema.on, value.bollinger.on, value.rsi.on, value.macd.on].filter(Boolean).length
   const set = <K extends keyof Indicators>(key: K, patch: Partial<Indicators[K]> | boolean) =>
     onChange({
@@ -449,49 +452,49 @@ function IndicatorMenu({ value, onChange }: { value: Indicators; onChange: (v: I
 
   return (
     <details className="indicator-menu">
-      <summary>Indicateurs{count ? ` (${count})` : ''}</summary>
+      <summary>{t.chart.indicators}{count ? ` (${count})` : ''}</summary>
       <div className="indicator-panel">
         <label className="indicator-row">
           <input type="checkbox" checked={value.volume} onChange={(e) => set('volume', e.target.checked)} />
-          Volumes
+          {t.chart.volume}
         </label>
         <div className="indicator-row">
           <label>
             <input type="checkbox" checked={value.sma.on} onChange={(e) => set('sma', { on: e.target.checked })} />
-            Moyenne mobile simple
+            {t.chart.sma}
           </label>
-          <NumberField label="Période" value={value.sma.period} onChange={(period) => set('sma', { period })} />
+          <NumberField label={t.chart.period} value={value.sma.period} onChange={(period) => set('sma', { period })} />
         </div>
         <div className="indicator-row">
           <label>
             <input type="checkbox" checked={value.ema.on} onChange={(e) => set('ema', { on: e.target.checked })} />
-            Moyenne mobile exponentielle
+            {t.chart.ema}
           </label>
-          <NumberField label="Période" value={value.ema.period} onChange={(period) => set('ema', { period })} />
+          <NumberField label={t.chart.period} value={value.ema.period} onChange={(period) => set('ema', { period })} />
         </div>
         <div className="indicator-row">
           <label>
             <input type="checkbox" checked={value.bollinger.on} onChange={(e) => set('bollinger', { on: e.target.checked })} />
-            Bandes de Bollinger
+            {t.chart.bollinger}
           </label>
-          <NumberField label="Période" value={value.bollinger.period} onChange={(period) => set('bollinger', { period })} />
-          <NumberField label="Écarts" value={value.bollinger.mult} min={0.5} max={5} step={0.5} onChange={(mult) => set('bollinger', { mult })} />
+          <NumberField label={t.chart.period} value={value.bollinger.period} onChange={(period) => set('bollinger', { period })} />
+          <NumberField label={t.chart.deviations} value={value.bollinger.mult} min={0.5} max={5} step={0.5} onChange={(mult) => set('bollinger', { mult })} />
         </div>
         <div className="indicator-row">
           <label>
             <input type="checkbox" checked={value.rsi.on} onChange={(e) => set('rsi', { on: e.target.checked })} />
             RSI
           </label>
-          <NumberField label="Période" value={value.rsi.period} onChange={(period) => set('rsi', { period })} />
+          <NumberField label={t.chart.period} value={value.rsi.period} onChange={(period) => set('rsi', { period })} />
         </div>
         <div className="indicator-row">
           <label>
             <input type="checkbox" checked={value.macd.on} onChange={(e) => set('macd', { on: e.target.checked })} />
             MACD
           </label>
-          <NumberField label="Rapide" value={value.macd.fast} onChange={(fast) => set('macd', { fast })} />
-          <NumberField label="Lente" value={value.macd.slow} onChange={(slow) => set('macd', { slow })} />
-          <NumberField label="Signal" value={value.macd.signal} onChange={(signal) => set('macd', { signal })} />
+          <NumberField label={t.chart.fast} value={value.macd.fast} onChange={(fast) => set('macd', { fast })} />
+          <NumberField label={t.chart.slow} value={value.macd.slow} onChange={(slow) => set('macd', { slow })} />
+          <NumberField label={t.chart.signal} value={value.macd.signal} onChange={(signal) => set('macd', { signal })} />
         </div>
       </div>
     </details>

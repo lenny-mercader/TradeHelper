@@ -4,6 +4,7 @@ import { api, type HeatmapTile } from '../api'
 import { formatCompactLocal, formatEur, formatPercent } from '../format'
 import { useApi } from '../hooks/useApi'
 import { useElementSize } from '../hooks/useElementSize'
+import { useI18n } from '../i18n/context'
 import { sectorLabel } from '../sectors'
 import { type Rect, squarify } from '../treemap'
 import { Status } from './Status'
@@ -75,6 +76,7 @@ type Props = { limit?: number }
 
 /** The largest US stocks of the last session, grouped by sector, sized by market cap. */
 export function HeatmapPanel({ limit = 150 }: Props) {
+  const { t, locale } = useI18n()
   const heat = useApi(`heatmap:${limit}`, () => api.heatmap(limit))
   const gridRef = useRef<HTMLDivElement>(null)
   const { width, height } = useElementSize(gridRef)
@@ -86,20 +88,22 @@ export function HeatmapPanel({ limit = 150 }: Props) {
       .map((t) => ({ ...t, value: (byCap ? t.market_cap : t.dollar_volume) ?? 0 }))
       .filter((t) => t.value > 0)
     return layout(tiles, width, height)
-  }, [heat.data, byCap, width, height])
+    // locale: sector names are translated inside layout().
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [heat.data, byCap, width, height, locale])
 
   return (
     <section className="panel heatmap-panel">
       <div className="heatmap-head">
         <div>
-          <h2>Carte du marché</h2>
+          <h2>{t.heatmap.title}</h2>
           <p className="muted small">
             {byCap
-              ? `Les ${heat.data?.tiles.length ?? ''} plus grosses capitalisations, par secteur. Taille : capitalisation · couleur : variation du jour. Cliquez sur une case pour ouvrir l’action.`
-              : 'Taille : montant échangé dans la séance (capitalisations pas encore chargées) · couleur : variation du jour'}
+              ? t.heatmap.byCap(heat.data?.tiles.length ?? 0)
+              : t.heatmap.byTurnover}
           </p>
         </div>
-        <div className="heatmap-legend" aria-label="Échelle des couleurs">
+        <div className="heatmap-legend" aria-label={t.heatmap.legend}>
           {LEGEND_STEPS.map((p) => (
             <span key={p} style={{ background: tileColor(p) }}>
               {p > 0 ? `+${p}` : p} %
@@ -111,7 +115,7 @@ export function HeatmapPanel({ limit = 150 }: Props) {
 
       {/* 150 links: keyboard users can jump over them (each stock is also in the search). */}
       <a className="skip-inline" href="#apres-carte">
-        Passer la carte du marché
+        {t.heatmap.skip}
       </a>
       <div ref={gridRef} className="heatmap-grid">
         {sectors.map((s) => (
@@ -119,7 +123,7 @@ export function HeatmapPanel({ limit = 150 }: Props) {
             key={s.name}
             className="heatmap-sector"
             style={{ left: s.x, top: s.y, width: s.w, height: s.h }}
-            title={`${s.name} : ${formatPercent(s.change)} (moyenne pondérée)`}
+            title={t.heatmap.sectorAverage(s.name, formatPercent(s.change))}
           >
             {s.header > 0 && (
               <div className="heatmap-sector-name" style={{ height: s.header }}>
@@ -130,35 +134,35 @@ export function HeatmapPanel({ limit = 150 }: Props) {
           </div>
         ))}
         {sectors.flatMap((s) =>
-          s.placed.map((t) => {
-            const font = Math.max(12, Math.min(22, Math.sqrt(t.w * t.h) / 5.5))
+          s.placed.map((tile) => {
+            const font = Math.max(12, Math.min(22, Math.sqrt(tile.w * tile.h) / 5.5))
             // Labels only where they fit at 12 px or more; the tooltip names every tile.
-            const showSymbol = t.w >= t.symbol.length * font * 0.7 + 6 && t.h >= font * 1.4
-            const showChange = showSymbol && t.h >= font * 2.8 && t.w >= 7 * Math.max(12, font * 0.8) * 0.62
+            const showSymbol = tile.w >= tile.symbol.length * font * 0.7 + 6 && tile.h >= font * 1.4
+            const showChange = showSymbol && tile.h >= font * 2.8 && tile.w >= 7 * Math.max(12, font * 0.8) * 0.62
             return (
               <Link
-                key={t.symbol}
-                to={`/stock/${encodeURIComponent(t.symbol)}`}
+                key={tile.symbol}
+                to={`/stock/${encodeURIComponent(tile.symbol)}`}
                 className="heatmap-tile"
                 style={{
-                  left: t.x,
-                  top: t.y,
-                  width: t.w,
-                  height: t.h,
-                  background: tileColor(t.change_percent),
+                  left: tile.x,
+                  top: tile.y,
+                  width: tile.w,
+                  height: tile.h,
+                  background: tileColor(tile.change_percent),
                   fontSize: font,
                 }}
                 title={[
-                  `${t.symbol} — ${t.name ?? ''}`,
-                  `${sectorLabel(t.sector)} · ${formatPercent(t.change_percent)}`,
-                  `Cours : ${formatEur(t.close)}`,
-                  t.market_cap != null ? `Capitalisation : ${formatCompactLocal(t.market_cap, 'USD')}` : '',
+                  `${tile.symbol} — ${tile.name ?? ''}`,
+                  `${sectorLabel(tile.sector)} · ${formatPercent(tile.change_percent)}`,
+                  t.heatmap.price(formatEur(tile.close)),
+                  tile.market_cap != null ? t.heatmap.cap(formatCompactLocal(tile.market_cap, 'USD')) : '',
                 ]
                   .filter(Boolean)
                   .join('\n')}
               >
-                {showSymbol && <span className="heatmap-symbol">{t.symbol}</span>}
-                {showChange && <span className="heatmap-change">{formatPercent(t.change_percent)}</span>}
+                {showSymbol && <span className="heatmap-symbol">{tile.symbol}</span>}
+                {showChange && <span className="heatmap-change">{formatPercent(tile.change_percent)}</span>}
               </Link>
             )
           }),

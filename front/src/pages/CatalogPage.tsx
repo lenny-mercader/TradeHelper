@@ -9,6 +9,7 @@ import { sectorLabel } from '../sectors'
 import { formatCompactLocal, formatEur, formatPercent, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useT } from '../i18n/context'
 
 /** Default direction when a column is first chosen: names A to Z, figures largest first. */
 const FIRST_ORDER: Record<CatalogSort, 'asc' | 'desc'> = { name: 'asc', change: 'desc', market_cap: 'desc' }
@@ -51,7 +52,8 @@ function useFilters() {
 const SEARCH_DEBOUNCE_MS = 300
 
 export function CatalogPage() {
-  useDocumentTitle('Catalogue des actions')
+  const t = useT()
+  useDocumentTitle(t.catalog.title)
   const { q, countries, sector, sort, order, page, update } = useFilters()
   const navigate = useNavigate()
   // Debounced locally: the URL (and the refetch it triggers) only updates after a short pause,
@@ -146,24 +148,23 @@ export function CatalogPage() {
   return (
     <>
       <header className="page-intro">
-        <span className="eyebrow">Plus de 11 000 valeurs</span>
-        <h1>Catalogue des actions</h1>
+        <span className="eyebrow">{t.catalog.eyebrow}</span>
+        <h1>{t.catalog.title}</h1>
         <p className="muted">
-          Toutes les actions américaines, plus celles de plus de 500 M€ en Europe, en Asie, au
-        Canada et en Australie. Les secteurs se complètent progressivement.
+          {t.catalog.intro}
         </p>
       </header>
 
       <div className="catalog-layout">
         <aside className="catalog-filters panel" aria-labelledby="filtres">
           <h2 className="sr-only" id="filtres">
-            Filtres
+            {t.catalog.filters}
           </h2>
           <div className="search">
             <input
               type="search"
-              aria-label="Filtrer par nom ou symbole"
-              placeholder="Nom ou symbole…"
+              aria-label={t.catalog.filterLabel}
+              placeholder={t.catalog.filterPlaceholder}
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
             />
@@ -177,19 +178,19 @@ export function CatalogPage() {
               aria-controls="filtres-detail"
               onClick={() => setFiltersOpen((open) => !open)}
             >
-              {filtersOpen ? 'Masquer' : 'Filtrer par'} pays et secteur
-              {moreFilterCount > 0 && ` (${moreFilterCount} actif${moreFilterCount > 1 ? 's' : ''})`}
+              {filtersOpen ? t.catalog.hideMoreFilters : t.catalog.showMoreFilters}
+              {moreFilterCount > 0 && t.catalog.activeFilters(moreFilterCount)}
             </button>
           )}
 
           <div id="filtres-detail" hidden={!showMoreFilters}>
-            <h3>Pays</h3>
+            <h3>{t.catalog.country}</h3>
             <ul className="catalog-country-list">
               {continents.map((cont) => {
                 const allChecked = cont.countries.every((c) => countries.includes(c))
-                const isExpanded = expanded.has(cont.name)
+                const isExpanded = expanded.has(cont.id)
                 return (
-                  <li key={cont.name} className="catalog-continent">
+                  <li key={cont.id} className="catalog-continent">
                     <div className="catalog-continent-row">
                       <label>
                         <input
@@ -197,14 +198,14 @@ export function CatalogPage() {
                           checked={allChecked}
                           onChange={() => toggleContinent(cont.countries)}
                         />
-                        {cont.name}
+                        {t.continents[cont.id]}
                       </label>
                       <button
                         type="button"
                         className="catalog-continent-toggle"
-                        aria-label={isExpanded ? `Replier ${cont.name}` : `Déplier ${cont.name}`}
+                        aria-label={isExpanded ? t.catalog.collapse(t.continents[cont.id]) : t.catalog.expand(t.continents[cont.id])}
                         aria-expanded={isExpanded}
-                        onClick={() => toggleExpanded(cont.name)}
+                        onClick={() => toggleExpanded(cont.id)}
                       >
                         {isExpanded ? '▾' : '▸'}
                       </button>
@@ -242,9 +243,9 @@ export function CatalogPage() {
               ))}
             </ul>
 
-            <h3>Secteur</h3>
+            <h3>{t.catalog.sector}</h3>
             <select value={sector} onChange={(e) => update({ sector: e.target.value })}>
-              <option value="">Tous les secteurs</option>
+              <option value="">{t.catalog.allSectors}</option>
               {facets.data?.sectors.map((s) => (
                 <option key={s} value={s}>
                   {sectorLabel(s)}
@@ -258,7 +259,7 @@ export function CatalogPage() {
           <div className="toolbar">
             {result.data && (
               <span className="muted">
-                {result.data.total.toLocaleString('fr-FR')} action{result.data.total > 1 ? 's' : ''}
+                {t.catalog.total(result.data.total)}
               </span>
             )}
             {hasFilters && (
@@ -270,11 +271,11 @@ export function CatalogPage() {
                   update({ q: '', countries: [], sector: '' })
                 }}
               >
-                Effacer les filtres
+                {t.catalog.clearFilters}
               </button>
             )}
             <span className="muted small sort-hint">
-              Triez avec les en-têtes de colonnes · <QuickActionsLegend />
+              {t.catalog.sortHint} · <QuickActionsLegend />
             </span>
           </div>
 
@@ -282,8 +283,8 @@ export function CatalogPage() {
 
           {result.data && result.data.rows.length === 0 && (
             <div className="empty-state">
-              <p className="empty-title">Aucune action trouvée</p>
-              <p className="muted">Essayez un autre nom, ou élargissez les pays et le secteur.</p>
+              <p className="empty-title">{t.catalog.noneTitle}</p>
+              <p className="muted">{t.catalog.noneText}</p>
               {(q || countries.length > 0 || sector) && (
                 <p className="empty-actions">
                   <button
@@ -294,7 +295,7 @@ export function CatalogPage() {
                       update({ q: '', countries: [], sector: '' })
                     }}
                   >
-                    Effacer les filtres
+                    {t.catalog.clearFilters}
                   </button>
                 </p>
               )}
@@ -306,13 +307,13 @@ export function CatalogPage() {
               <table className="data">
                 <thead>
                   <tr>
-                    {sortHeader('name', 'Action', 'left')}
-                    <th className="left hide-mobile">Pays · secteur</th>
-                    <th className="hide-narrow">Cours</th>
-                    {sortHeader('change', 'Variation')}
-                    {sortHeader('market_cap', 'Capitalisation', 'hide-mobile')}
+                    {sortHeader('name', t.catalog.colStock, 'left')}
+                    <th className="left hide-mobile">{t.catalog.colPlace}</th>
+                    <th className="hide-narrow">{t.catalog.colPrice}</th>
+                    {sortHeader('change', t.catalog.colChange)}
+                    {sortHeader('market_cap', t.catalog.colCap, 'hide-mobile')}
                     <th className="actions-col">
-                      <span className="sr-only">Actions</span>
+                      <span className="sr-only">{t.catalog.colActions}</span>
                     </th>
                   </tr>
                 </thead>
@@ -334,7 +335,7 @@ export function CatalogPage() {
                       </td>
                       <td className="left hide-mobile place-cell">
                         <span>{r.country ? countryLabel(r.country) : '—'}</span>
-                        <span className="muted">{r.sector ? sectorLabel(r.sector) : 'Secteur inconnu'}</span>
+                        <span className="muted">{r.sector ? sectorLabel(r.sector) : t.catalog.unknownSector}</span>
                       </td>
                       <td className="hide-narrow">{formatEur(r.close)}</td>
                       <td className={trendClass(r.change_percent)}>
@@ -362,10 +363,10 @@ export function CatalogPage() {
                 disabled={page <= 1}
                 onClick={() => update({ page: page - 1 })}
               >
-                ‹ Précédent
+                {t.catalog.previous}
               </button>
               <span className="muted">
-                Page {page} / {pageCount}
+                {t.catalog.page(page, pageCount)}
               </span>
               <button
                 type="button"
@@ -373,7 +374,7 @@ export function CatalogPage() {
                 disabled={page >= pageCount}
                 onClick={() => update({ page: page + 1 })}
               >
-                Suivant ›
+                {t.catalog.next}
               </button>
             </div>
           )}

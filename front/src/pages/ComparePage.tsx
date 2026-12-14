@@ -8,6 +8,8 @@ import { formatEur, formatPercent, formatRatio, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
 import { COMPARE_MAX, useCompareList } from '../hooks/useCompareList'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useT } from '../i18n/context'
+import type { Messages } from '../i18n/messages/fr'
 
 // The trading grid (and its chart library) is only downloaded when the Graphiques tab opens.
 const ChartGrid = lazy(() => import('../components/trading/ChartGrid').then((m) => ({ default: m.ChartGrid })))
@@ -22,9 +24,8 @@ const SUGGESTIONS = [
 ]
 
 type Metric = {
-  label: string
-  /** Shown on hover / focus of the label (H1). */
-  hint?: string
+  /** Label in t.compare.metrics, hint (H1, on hover / focus) in t.compare.hints. */
+  id: keyof Messages['compare']['metrics']
   value: (r: CompareRow) => number | null
   format: (n: number | null) => string
   colored?: boolean
@@ -32,19 +33,13 @@ type Metric = {
 }
 
 const METRICS: Metric[] = [
-  { label: 'Dernière clôture', value: (r) => r.close, format: formatEur, hint: 'Cours de clôture de la dernière séance, converti en euros.' },
-  { label: 'Performance sur 1 mois', value: (r) => r.perf_1m, format: formatPercent, colored: true, best: 'max' },
-  { label: 'Performance sur 1 an', value: (r) => r.perf_1y, format: formatPercent, colored: true, best: 'max' },
-  { label: 'Performance sur 5 ans', value: (r) => r.perf_5y, format: formatPercent, colored: true, best: 'max' },
-  {
-    label: 'Volatilité sur 1 an',
-    value: (r) => r.volatility_1y,
-    format: formatRatio,
-    best: 'min',
-    hint: 'Ampleur habituelle des variations, ramenée à un an. Plus elle est faible, plus l’action est stable : c’est la plus faible qui est surlignée.',
-  },
-  { label: 'Plus haut sur 1 an', value: (r) => r.high_52w, format: formatEur, hint: 'Plus haut cours de clôture des 52 dernières semaines.' },
-  { label: 'Plus bas sur 1 an', value: (r) => r.low_52w, format: formatEur, hint: 'Plus bas cours de clôture des 52 dernières semaines.' },
+  { id: 'close', value: (r) => r.close, format: formatEur },
+  { id: 'perf1m', value: (r) => r.perf_1m, format: formatPercent, colored: true, best: 'max' },
+  { id: 'perf1y', value: (r) => r.perf_1y, format: formatPercent, colored: true, best: 'max' },
+  { id: 'perf5y', value: (r) => r.perf_5y, format: formatPercent, colored: true, best: 'max' },
+  { id: 'volatility', value: (r) => r.volatility_1y, format: formatRatio, best: 'min' },
+  { id: 'high', value: (r) => r.high_52w, format: formatEur },
+  { id: 'low', value: (r) => r.low_52w, format: formatEur },
 ]
 
 function bestValue(rows: CompareRow[], metric: Metric): number | null {
@@ -54,7 +49,8 @@ function bestValue(rows: CompareRow[], metric: Metric): number | null {
 }
 
 export function ComparePage() {
-  useDocumentTitle('Comparateur')
+  const t = useT()
+  useDocumentTitle(t.compare.title)
   const [params, setParams] = useSearchParams()
   const compare = useCompareList()
   // A shared link (?s=...) wins; otherwise the selection picked on other pages.
@@ -91,12 +87,12 @@ export function ComparePage() {
   const rows = data.data ?? []
 
   const tabs = (
-    <div className="segmented compare-tabs" role="group" aria-label="Vue du comparateur">
+    <div className="segmented compare-tabs" role="group" aria-label={t.compare.viewLabel}>
       <button type="button" aria-pressed={view === 'table'} onClick={() => setView('table')}>
-        Tableau
+        {t.compare.table}
       </button>
       <button type="button" aria-pressed={view === 'charts'} onClick={() => setView('charts')}>
-        Graphiques
+        {t.compare.charts}
       </button>
     </div>
   )
@@ -105,10 +101,10 @@ export function ComparePage() {
     return (
       <>
         <div className="page-head">
-          <h1>Comparateur</h1>
+          <h1>{t.compare.title}</h1>
           {tabs}
         </div>
-        <Suspense fallback={<p className="muted">Chargement des graphiques…</p>}>
+        <Suspense fallback={<p className="muted">{t.compare.loadingCharts}</p>}>
           <ChartGrid symbols={symbols} onChange={setSymbols} />
         </Suspense>
       </>
@@ -118,18 +114,19 @@ export function ComparePage() {
   return (
     <>
       <div className="page-head">
-        <h1>Comparateur</h1>
+        <h1>{t.compare.title}</h1>
         {tabs}
       </div>
       <p className="muted">
-        Toutes les valeurs sont en euros, au taux BCE de chaque séance. La meilleure valeur de chaque
-        ligne est <span className="best-swatch">surlignée</span>.
+        {t.compare.introBefore}
+        <span className="best-swatch">{t.compare.introHighlighted}</span>
+        {t.compare.introAfter}
       </p>
 
       <div className="toolbar">
         {symbols.length < MAX && (
           <SearchBox
-            placeholder="Ajouter une action à comparer…"
+            placeholder={t.compare.add}
             onSelect={(r) => !symbols.includes(r.symbol) && setSymbols([...symbols, r.symbol])}
           />
         )}
@@ -140,13 +137,10 @@ export function ComparePage() {
           <span className="welcome-mark" aria-hidden="true">
             ◆
           </span>
-          <p className="empty-title">Mettez vos actions côte à côte</p>
-          <p className="muted">
-            Ajoutez jusqu’à {MAX} actions, d’ici ou d’ailleurs, pour comparer leurs performances,
-            leur volatilité et leurs extrêmes sur un an, en euros.
-          </p>
+          <p className="empty-title">{t.compare.emptyTitle}</p>
+          <p className="muted">{t.compare.emptyText(MAX)}</p>
           <div className="suggestions">
-            <span className="eyebrow">Pour commencer</span>
+            <span className="eyebrow">{t.compare.start}</span>
             {SUGGESTIONS.map((s) => (
               <button key={s.label} type="button" className="secondary" onClick={() => setSymbols(s.symbols)}>
                 {s.label}
@@ -158,20 +152,20 @@ export function ComparePage() {
       <Status
         loading={data.loading}
         error={data.error}
-        loadingText="Calcul… (les actions jamais ouvertes sont chargées au passage)"
+        loadingText={t.compare.computing}
       />
 
       {rows.length === 1 && (
-        <p className="muted small hint">Ajoutez une autre action avec le champ ci-dessus pour la comparer.</p>
+        <p className="muted small hint">{t.compare.addAnother}</p>
       )}
       {rows.length > 0 && (
         <div className="table-wrap">
           <table className="data compare">
-            <caption className="sr-only">Comparaison des actions sélectionnées</caption>
+            <caption className="sr-only">{t.compare.caption}</caption>
             <thead>
               <tr>
                 <th scope="col">
-                  <span className="sr-only">Critère</span>
+                  <span className="sr-only">{t.compare.criterion}</span>
                 </th>
                 {rows.map((r) => (
                   <th key={r.symbol} scope="col">
@@ -179,8 +173,8 @@ export function ComparePage() {
                     <button
                       type="button"
                       className="quick-action compare-remove"
-                      aria-label={`Retirer ${r.symbol} de la comparaison`}
-                      title="Retirer de la comparaison"
+                      aria-label={t.compare.removeLabel(r.symbol)}
+                      title={t.compare.remove}
                       onClick={() => setSymbols(symbols.filter((s) => s !== r.symbol))}
                     >
                       ×
@@ -196,9 +190,9 @@ export function ComparePage() {
               {METRICS.map((m) => {
                 const best = bestValue(rows, m)
                 return (
-                  <tr key={m.label}>
+                  <tr key={m.id}>
                     <th scope="row">
-                      {m.hint ? <Hint text={m.hint}>{m.label}</Hint> : m.label}
+                      {t.compare.hints[m.id] ? <Hint text={t.compare.hints[m.id]!}>{t.compare.metrics[m.id]}</Hint> : t.compare.metrics[m.id]}
                     </th>
                     {rows.map((r) => {
                       const v = m.value(r)
@@ -211,7 +205,7 @@ export function ComparePage() {
                           {r.error ? (
                             m === METRICS[0] ? (
                               <span className="muted" title={r.error}>
-                                Données indisponibles
+                                {t.compare.unavailable}
                               </span>
                             ) : (
                               ''
@@ -219,7 +213,7 @@ export function ComparePage() {
                           ) : (
                             <>
                               {m.format(v)}
-                              {best !== null && v === best && <span className="sr-only"> (meilleure valeur)</span>}
+                              {best !== null && v === best && <span className="sr-only">{t.compare.best}</span>}
                             </>
                           )}
                         </td>

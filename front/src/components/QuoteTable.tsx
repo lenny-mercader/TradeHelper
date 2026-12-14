@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import type { Quote } from '../api'
 import { formatDate, formatEur, formatLocal, formatPercent, trendClass } from '../format'
 import { CompareToggle } from './QuickActions'
+import { useT } from '../i18n/context'
 
 const MAX_FAVORITES = 5
 
@@ -12,6 +13,7 @@ type Props = {
 }
 
 export function QuoteTable({ quotes, onRemove, onToggleFavorite }: Props) {
+  const t = useT()
   const favoriteCount = quotes.filter((q) => q.favorite).length
 
   return (
@@ -21,23 +23,23 @@ export function QuoteTable({ quotes, onRemove, onToggleFavorite }: Props) {
           <tr>
             {onToggleFavorite && (
               <th>
-                <span className="sr-only">Favori</span>
+                <span className="sr-only">{t.quoteTable.favorite}</span>
               </th>
             )}
-            <th className="left">Action</th>
+            <th className="left">{t.quoteTable.stock}</th>
             <th>
-              Cours
-              <span className="mobile-only"> et variation</span>
+              {t.quoteTable.price}
+              <span className="mobile-only">{t.quoteTable.andChange}</span>
             </th>
-            <th className="hide-mobile">Variation</th>
-            <th className="hide-mobile">Prix local</th>
-            <th className="hide-mobile">Séance</th>
+            <th className="hide-mobile">{t.quoteTable.change}</th>
+            <th className="hide-mobile">{t.quoteTable.localPrice}</th>
+            <th className="hide-mobile">{t.quoteTable.session}</th>
             <th className="actions-col hide-mobile">
-              <span className="sr-only">Comparer</span>
+              <span className="sr-only">{t.quoteTable.compare}</span>
             </th>
             {onRemove && (
               <th>
-                <span className="sr-only">Retirer</span>
+                <span className="sr-only">{t.quoteTable.remove}</span>
               </th>
             )}
           </tr>
@@ -53,14 +55,14 @@ export function QuoteTable({ quotes, onRemove, onToggleFavorite }: Props) {
                       type="button"
                       className="star-button"
                       aria-pressed={q.favorite}
-                      aria-label={`${q.symbol} en favori sur l’accueil`}
+                      aria-label={t.quoteTable.favoriteLabel(q.symbol)}
                       disabled={disabled}
                       title={
                         disabled
-                          ? `${MAX_FAVORITES} favoris au plus : retirez-en un pour choisir celui-ci`
+                          ? t.quoteTable.favoritesFull(MAX_FAVORITES)
                           : q.favorite
-                            ? 'Retirer des favoris de l’accueil'
-                            : 'Mettre en favori sur l’accueil'
+                            ? t.quoteTable.unstar
+                            : t.quoteTable.star
                       }
                       onClick={() => onToggleFavorite(q.symbol, !q.favorite)}
                     >
@@ -91,10 +93,10 @@ export function QuoteTable({ quotes, onRemove, onToggleFavorite }: Props) {
                     <button
                       type="button"
                       className="link remove-button"
-                      aria-label={`Retirer ${q.symbol} de Ma liste`}
+                      aria-label={t.quoteTable.removeLabel(q.symbol)}
                       onClick={() => onRemove(q.symbol)}
                     >
-                      <span className="remove-label">Retirer</span>
+                      <span className="remove-label">{t.quoteTable.remove}</span>
                       <span className="remove-icon" aria-hidden="true">
                         ×
                       </span>

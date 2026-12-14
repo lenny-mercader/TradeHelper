@@ -11,13 +11,15 @@ import { useApi } from '../hooks/useApi'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useStoredState } from '../hooks/useStoredState'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useT } from '../i18n/context'
 
 function MoversTable({ title, movers }: { title: string; movers: Mover[] }) {
+  const t = useT()
   return (
     <section className="panel movers">
       <h2>{title}</h2>
       {movers.length === 0 ? (
-        <p className="muted">Pas encore de données.</p>
+        <p className="muted">{t.market.noData}</p>
       ) : (
         // A list, not a table: symbol and name stack on the left, price and move on the right,
         // so nothing gets cut however narrow the column is.
@@ -36,7 +38,7 @@ function MoversTable({ title, movers }: { title: string; movers: Mover[] }) {
                     {formatPercent(m.change_percent)}
                   </span>
                   <span className="muted">
-                    {formatEur(m.close)} · vol. {formatVolume(m.volume)}
+                    {formatEur(m.close)} · {t.market.volume} {formatVolume(m.volume)}
                   </span>
                 </span>
               </Link>
@@ -57,7 +59,8 @@ type HomeState = {
 const DEFAULT_HOME_STATE: HomeState = { newsOpen: true }
 
 export function MarketPage() {
-  useDocumentTitle('Marché')
+  const t = useT()
+  useDocumentTitle(t.market.title)
   const { isLoaded, isSignedIn, userId } = useAuth()
   const movers = useApi('movers', api.movers)
   // Keyed by user: signing in/out reloads the right list.
@@ -71,10 +74,10 @@ export function MarketPage() {
   return (
     <>
       <header className="page-intro">
-        <span className="eyebrow">Wall Street</span>
-        <h1>Marché US</h1>
+        <span className="eyebrow">{t.market.eyebrow}</span>
+        <h1>{t.market.heading}</h1>
         {movers.data?.date && (
-          <p className="muted">Séance du {formatDate(movers.data.date)}</p>
+          <p className="muted">{t.market.session(formatDate(movers.data.date))}</p>
         )}
       </header>
 
@@ -87,7 +90,7 @@ export function MarketPage() {
           className="secondary news-reopen"
           onClick={() => updateHome({ newsOpen: true })}
         >
-          › Afficher l’actualité
+          {t.market.showNews}
         </button>
       )}
 
@@ -98,37 +101,36 @@ export function MarketPage() {
           <HeatmapPanel />
 
           <p className="muted small movers-note" id="apres-carte" tabIndex={-1}>
-            Plus fortes variations de la séance aux États-Unis, parmi les actions à plus de 1 $
-            ayant échangé plus de 200 000 titres (hors divisions d’actions).
+            {t.market.moversNote}
           </p>
           <Status loading={movers.loading} error={movers.error} />
           {movers.data && (
             <div className="grid-2">
-              <MoversTable title="Plus fortes hausses" movers={movers.data.gainers} />
-              <MoversTable title="Plus fortes baisses" movers={movers.data.losers} />
+              <MoversTable title={t.market.gainers} movers={movers.data.gainers} />
+              <MoversTable title={t.market.losers} movers={movers.data.losers} />
             </div>
           )}
         </div>
 
         {isLoaded && !isSignedIn && (
           <aside className="watchlist-panel visitor-panel">
-            <span className="eyebrow">Bienvenue</span>
-            <h2>Vos marchés, en un coup d’œil</h2>
+            <span className="eyebrow">{t.market.welcome}</span>
+            <h2>{t.market.welcomeTitle}</h2>
             <ul className="visitor-steps">
               <li>
-                <Link to="/catalog">Explorer le catalogue</Link>
-                <span className="muted">11 000 actions, filtrées par pays et secteur</span>
+                <Link to="/catalog">{t.market.exploreCatalog}</Link>
+                <span className="muted">{t.market.exploreCatalogHint}</span>
               </li>
               <li>
-                <Link to="/compare">Comparer des actions</Link>
-                <span className="muted">Performances, volatilité, graphiques et outils de tracé</span>
+                <Link to="/compare">{t.market.compareStocks}</Link>
+                <span className="muted">{t.market.compareStocksHint}</span>
               </li>
               <li>
-                <Link to="/portfolio">S’entraîner sans risque</Link>
-                <span className="muted">Un portefeuille fictif de 10 000 €</span>
+                <Link to="/portfolio">{t.market.practice}</Link>
+                <span className="muted">{t.market.practiceHint}</span>
               </li>
             </ul>
-            <SignInPrompt message="Créez un compte gratuit pour suivre vos actions et trader en argent fictif." />
+            <SignInPrompt message={t.market.signInPitch} />
           </aside>
         )}
         {isSignedIn && (

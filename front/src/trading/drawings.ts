@@ -15,15 +15,6 @@ import { type Bar, barSpacing } from './bars'
 
 export type DrawingTool = 'trend' | 'hline' | 'rect' | 'fib' | 'text' | 'pen'
 
-export const TOOL_LABEL: Record<DrawingTool, string> = {
-  trend: 'Ligne de tendance',
-  hline: 'Ligne horizontale',
-  rect: 'Rectangle',
-  fib: 'Retracement de Fibonacci',
-  text: 'Texte',
-  pen: 'Crayon (dessin à main levée)',
-}
-
 /** Tools placed with two clicks (the others with one). */
 export const TWO_POINTS: DrawingTool[] = ['trend', 'rect', 'fib']
 
