@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.models import Instrument
 from app.providers.common import NotFoundError, ProviderError
-from app.services import fx, instruments
+from app.services import instruments
 from app.services.instruments import InvalidSymbolError
 
 PERIOD_DAYS = {"1M": 30, "6M": 182, "1Y": 365, "5Y": 365 * 5}
@@ -35,13 +35,20 @@ class Performance:
     errors: dict[str, str] = field(default_factory=dict)
 
 
-def _eur_points(session: Session, instrument: Instrument) -> list[tuple[dt.date, float]]:
-    converter = fx.Converter(session, instrument.currency)
-    return [
-        (r.date, eur)
-        for r in instruments.history(session, instrument.symbol)
-        if (eur := converter.to_eur(float(r.close), r.date)) is not None
-    ]
+def load_all(session: Session, settings: Settings, symbols: list[str]) -> list[Instrument | str]:
+    """Each symbol's instrument, or its error code, in request order."""
+    preloaded = instruments.preload(session, symbols)  # noqa: F841 (kept alive for session.get)
+    found: list[Instrument | str] = []
+    for symbol in symbols:
+        try:
+            found.append(instruments.ensure_loaded(session, settings, symbol))
+        except InvalidSymbolError:
+            found.append("invalid_symbol")
+        except NotFoundError:
+            found.append("unknown_symbol")
+        except ProviderError:
+            found.append("source_unavailable")
+    return found
 
 
 def compute(session: Session, settings: Settings, symbols: list[str], period: str) -> Performance:
@@ -54,19 +61,15 @@ def compute(session: Session, settings: Settings, symbols: list[str], period: st
     loaded: list[tuple[Instrument, list[tuple[dt.date, float]]]] = []
     errors: dict[str, str] = {}
 
-    for symbol in symbols:
-        try:
-            instrument = instruments.ensure_loaded(session, settings, symbol)
-        except InvalidSymbolError:
-            errors[symbol] = "invalid_symbol"
+    found = load_all(session, settings, symbols)
+    histories = instruments.eur_histories(
+        session, [i for i in found if isinstance(i, Instrument)]
+    )
+    for symbol, instrument in zip(symbols, found, strict=True):
+        if isinstance(instrument, str):
+            errors[symbol] = instrument
             continue
-        except NotFoundError:
-            errors[symbol] = "unknown_symbol"
-            continue
-        except ProviderError:
-            errors[symbol] = "source_unavailable"
-            continue
-        points = _eur_points(session, instrument)
+        points = histories[instrument.symbol]
         if len(points) < 2:
             errors[instrument.symbol] = "short_history"
             continue

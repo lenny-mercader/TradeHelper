@@ -97,6 +97,16 @@ class Converter:
             self.dates.append(d)
             self.rates.append(float(r))
 
+    @classmethod
+    def _preloaded(
+        cls, currency: str | None, dates: list[dt.date], rates: list[float]
+    ) -> "Converter":
+        converter = cls.__new__(cls)
+        converter.identity = currency == "EUR"
+        converter.dates = dates
+        converter.rates = rates
+        return converter
+
     def to_eur(self, amount: float, day: dt.date) -> float | None:
         if self.identity:
             return amount
@@ -105,3 +115,19 @@ class Converter:
         i = bisect.bisect_right(self.dates, day) - 1
         rate = self.rates[max(i, 0)]  # before the first known rate: use the oldest one
         return amount / rate
+
+
+def converters(session: Session, currencies: set[str | None]) -> dict[str | None, Converter]:
+    """One Converter per currency, all loaded with a single query."""
+    wanted = {c for c in currencies if c and c != "EUR"}
+    data: dict[str, tuple[list[dt.date], list[float]]] = {c: ([], []) for c in wanted}
+    if wanted:
+        stmt = (
+            select(FxRate.currency, FxRate.date, FxRate.rate)
+            .where(FxRate.currency.in_(wanted))
+            .order_by(FxRate.currency, FxRate.date)
+        )
+        for currency, day, rate in session.execute(stmt):
+            data[currency][0].append(day)
+            data[currency][1].append(float(rate))
+    return {c: Converter._preloaded(c, *data.get(c, ([], []))) for c in currencies}

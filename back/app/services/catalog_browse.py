@@ -208,9 +208,8 @@ def search(
 
     page_rows = session.execute(stmt).all()
 
-    # EUR conversion, one Converter per currency present on this page (small, a handful at most).
-    currencies = {r.currency for r in page_rows if r.currency}
-    converters = {c: fx.Converter(session, c) for c in currencies}
+    # EUR conversion: the rates of every currency on this page, in one query.
+    converters = fx.converters(session, {r.currency for r in page_rows if r.currency})
 
     rows = [
         CatalogRow(

@@ -136,6 +136,39 @@ def history(session: Session, symbol: str) -> list[DailyPrice]:
     )
 
 
+def preload(session: Session, symbols: list[str]) -> list[Instrument]:
+    """Load several instruments in one query, so the session.get of ensure_loaded hits no SQL.
+
+    The session only keeps weak references: hold the returned list while calling ensure_loaded."""
+    valid = [s for s in (s.strip().upper() for s in symbols) if SYMBOL_RE.match(s)]
+    if not valid:
+        return []
+    return list(session.scalars(select(Instrument).where(Instrument.symbol.in_(valid))))
+
+
+def eur_histories(
+    session: Session, instruments: list[Instrument]
+) -> dict[str, list[tuple[dt.date, float]]]:
+    """Daily closes in EUR of several instruments, with two queries whatever their number.
+
+    Days without a usable rate are left out, as with fx.Converter.to_eur one by one."""
+    currency = {i.symbol: i.currency for i in instruments}
+    converters = fx.converters(session, set(currency.values()))
+    points: dict[str, list[tuple[dt.date, float]]] = {s: [] for s in currency}
+    if not currency:
+        return points
+    stmt = (
+        select(DailyPrice.symbol, DailyPrice.date, DailyPrice.close)
+        .where(DailyPrice.symbol.in_(list(currency)))
+        .order_by(DailyPrice.symbol, DailyPrice.date)
+    )
+    for symbol, day, close in session.execute(stmt):
+        eur = converters[currency[symbol]].to_eur(float(close), day)
+        if eur is not None:
+            points[symbol].append((day, eur))
+    return points
+
+
 def last_two(session: Session, symbol: str) -> list[DailyPrice]:
     return list(
         session.scalars(

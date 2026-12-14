@@ -1,12 +1,12 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Response
 from sqlalchemy import case, func, or_, select
 
 from app.models import Instrument
 from app.providers import yahoo
 from app.providers.common import ProviderError
-from app.routers.deps import SessionDep
+from app.routers.deps import SEARCH, SessionDep, shared_cache
 from app.schemas import SearchResult
 
 router = APIRouter(tags=["search"])
@@ -21,7 +21,9 @@ def _like_escape(text: str) -> str:
 
 @router.get("/search")
 def search(
-    session: SessionDep, q: Annotated[str, Query(min_length=1, max_length=64)]
+    session: SessionDep,
+    response: Response,
+    q: Annotated[str, Query(min_length=1, max_length=64)],
 ) -> list[SearchResult]:
     """Known instruments first (US catalog + already opened), then Yahoo for the rest of the world."""
     query = q.strip()
@@ -56,6 +58,7 @@ def search(
 
     try:
         remote = yahoo.search(query)
+        shared_cache(response, SEARCH)  # not when Yahoo failed: the next try may get more
     except ProviderError:
         remote = []  # Yahoo blocked or down: local results only
     seen = {r.symbol for r in results}

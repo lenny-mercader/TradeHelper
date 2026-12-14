@@ -4,7 +4,15 @@ from fastapi import APIRouter, HTTPException, Query, status
 
 from app.auth import OptionalUser
 from app.models import Instrument
-from app.routers.deps import SessionDep, SettingsDep, load_instrument, provider_errors
+from app.routers.deps import (
+    DAILY,
+    LIVE,
+    SessionDep,
+    SettingsDep,
+    cache_for,
+    load_instrument,
+    provider_errors,
+)
 from app.schemas import Chart, ChartPoint, HistoryPoint, InstrumentProfile, LiveQuote, Quote
 from app.services import chart as chart_service
 from app.services import fx, instruments, live, market, vix as vix_service
@@ -27,7 +35,7 @@ def get_instrument(
     return build_quote(session, instrument, followed, favorite)
 
 
-@router.get("/{symbol}/history")
+@router.get("/{symbol}/history", dependencies=[cache_for(DAILY)])
 def get_history(symbol: str, session: SessionDep, settings: SettingsDep) -> list[HistoryPoint]:
     instrument = load_instrument(session, settings, symbol)
     rows = instruments.history(session, instrument.symbol)
@@ -46,7 +54,7 @@ def get_history(symbol: str, session: SessionDep, settings: SettingsDep) -> list
     ]
 
 
-@router.get("/{symbol}/profile")
+@router.get("/{symbol}/profile", dependencies=[cache_for(DAILY)])
 def get_profile(symbol: str, session: SessionDep, settings: SettingsDep) -> InstrumentProfile:
     """Sector, description, valuation, analyst views... (Yahoo, loaded once) plus today's US
     transaction count (Massive) and the VIX. Public: none of this is personal."""
@@ -55,7 +63,7 @@ def get_profile(symbol: str, session: SessionDep, settings: SettingsDep) -> Inst
     return instruments.build_profile(instrument, transactions, vix_service.get_vix())
 
 
-@router.get("/{symbol}/live")
+@router.get("/{symbol}/live", dependencies=[cache_for(LIVE, stale=60)])
 def get_live(symbol: str, session: SessionDep) -> LiveQuote | None:
     """Intraday price (delayed up to ~15 min), or null when the market has no newer price than
     the last stored close (closed, not opened yet today) or Yahoo is unavailable. Cached ~3 min.
@@ -80,7 +88,7 @@ def get_live(symbol: str, session: SessionDep) -> LiveQuote | None:
     )
 
 
-@router.get("/{symbol}/chart")
+@router.get("/{symbol}/chart", dependencies=[cache_for(LIVE, stale=60)])
 def get_chart(
     symbol: str,
     session: SessionDep,
