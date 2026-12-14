@@ -2,11 +2,13 @@ name: Daily market data refresh
 
 on:
   schedule:
-    # 07:00 UTC, Tuesday to Saturday (02:00-03:00 New York time). Massive's free plan only serves
-    # a session once its day is over in New York, so running after midnight there fetches the
+    # 07:00 UTC every day (02:00-03:00 New York time): cryptocurrencies trade at weekends too; on
+    # Sundays and Mondays the stock steps find no new session and change nothing.
+    # Massive's free plan only serves a session once its day is over in New York, so running
+    # after midnight there fetches the
     # session that just ended (earlier runs fall back to the one before, a day behind).
     # Tokyo has closed by then (06:30 UTC) and Europe has not opened yet.
-    - cron: "0 7 * * 2-6"
+    - cron: "0 7 * * *"
   workflow_dispatch:
 
 jobs:

@@ -102,6 +102,8 @@ export const en: Messages = {
     sectorAverage: (sector: string, change: string) => `${sector}: ${change} (weighted average)`,
     price: (v: string) => `Price: ${v}`,
     cap: (v: string) => `Market cap: ${v}`,
+    byCrypto: (n: number) =>
+      `The ${n} largest cryptocurrencies, stablecoins aside. Size: market cap in euros · colour: yesterday’s move (UTC day). Click a tile to open it.`,
     bySector: (n: number) =>
       `The ${n} largest companies of this sector worldwide, by country. Size: market cap in euros · colour: the day’s move. Click a tile to open the stock.`,
     empty: 'No data yet for this choice.',

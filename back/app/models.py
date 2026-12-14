@@ -2,7 +2,7 @@ import datetime as dt
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import BigInteger, Boolean, Date, DateTime, ForeignKey, Numeric, String, func
+from sqlalchemy import BigInteger, Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -187,6 +187,25 @@ class WorldSnapshot(Base):
     prev_close: Mapped[Decimal | None] = mapped_column(PRICE)
     volume: Mapped[int | None] = mapped_column(BigInteger)
     market_cap: Mapped[Decimal | None] = mapped_column(Numeric(24, 2))
+
+
+class CryptoSnapshot(Base):
+    """Last complete UTC day of each large cryptocurrency (Yahoo), replaced by the crypto job.
+
+    Prices and market cap in US dollars (the instruments are the -USD pairs).
+    """
+
+    __tablename__ = "crypto_snapshot"
+
+    symbol: Mapped[str] = mapped_column(
+        String(32), ForeignKey("instruments.symbol", ondelete="CASCADE"), primary_key=True
+    )
+    date: Mapped[dt.date] = mapped_column(Date)
+    close: Mapped[Decimal] = mapped_column(PRICE)
+    prev_close: Mapped[Decimal | None] = mapped_column(PRICE)
+    volume: Mapped[int | None] = mapped_column(BigInteger)
+    market_cap: Mapped[Decimal | None] = mapped_column(Numeric(24, 2))
+    rank: Mapped[int] = mapped_column(Integer)  # by market cap, 1 = largest
 
 
 class FxRate(Base):

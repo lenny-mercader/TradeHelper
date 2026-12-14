@@ -4,6 +4,7 @@
     python -m app.jobs catalog    # US instrument catalog (~13 Massive calls, ~2-3 minutes)
     python -m app.jobs profiles   # backfill market cap/sector, 400 symbols at a time (Yahoo)
     python -m app.jobs world      # stocks outside the US above 500 M EUR (Yahoo screener, ~1 min)
+    python -m app.jobs crypto     # the 250 largest cryptocurrencies (Yahoo, ~1 min)
 
 Needs DATABASE_URL (+ MASSIVE_API_KEY for `catalog`). Exits with status 1 if any step failed.
 """
@@ -15,13 +16,14 @@ import sys
 from app.config import get_settings
 from app.db import get_session
 from app.services.profile_backfill import backfill as profiles_backfill
-from app.services.refresh import catalog_refresh, daily_refresh, world_refresh
+from app.services.refresh import catalog_refresh, crypto_refresh, daily_refresh, world_refresh
 
 JOBS = {
     "daily": daily_refresh,
     "catalog": catalog_refresh,
     "profiles": profiles_backfill,
     "world": world_refresh,
+    "crypto": crypto_refresh,
 }
 
 

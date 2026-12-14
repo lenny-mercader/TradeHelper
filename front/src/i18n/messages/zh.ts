@@ -98,6 +98,8 @@ export const zh: Messages = {
     sectorAverage: (sector: string, change: string) => `${sector}：${change}（加权平均）`,
     price: (v: string) => `价格：${v}`,
     cap: (v: string) => `市值：${v}`,
+    byCrypto: (n: number) =>
+      `市值最大的 ${n} 种加密货币（不含稳定币）。大小：市值（欧元）· 颜色：昨日涨跌（UTC 日）。点击方块即可打开。`,
     bySector: (n: number) =>
       `全球该行业市值最大的 ${n} 家公司，按国家划分。大小：市值（欧元）· 颜色：当日涨跌。点击方块打开股票。`,
     empty: '此选项暂无数据。',

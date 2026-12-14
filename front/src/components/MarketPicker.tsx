@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { CONTINENTS, countryLabel } from '../countryGroups'
+import { CONTINENTS, CRYPTO_MARKET, countryLabel } from '../countryGroups'
 import { useI18n } from '../i18n/context'
 import { sectorLabel } from '../sectors'
 
@@ -43,12 +43,16 @@ export function MarketPicker({ value, onChange, countries, sectors }: Props) {
         .map((name) => ({ value: name, label: countryLabel(name), group: t.continents[c.id] }))
         .sort((a, b) => a.label.localeCompare(b.label, locale)),
     )
-    const known = new Set(grouped.map((o) => o.value))
+    // Cryptocurrencies first, on their own: a market, not a country of any continent.
+    const crypto = present.has(CRYPTO_MARKET)
+      ? [{ value: CRYPTO_MARKET, label: countryLabel(CRYPTO_MARKET) }]
+      : []
+    const known = new Set([...grouped.map((o) => o.value), CRYPTO_MARKET])
     const others = countries
       .filter((c) => !known.has(c))
       .map((name) => ({ value: name, label: countryLabel(name), group: t.heatmap.otherCountries }))
       .sort((a, b) => a.label.localeCompare(b.label, locale))
-    return [...grouped, ...others]
+    return [...crypto, ...grouped, ...others]
   }, [tab, countries, sectors, locale, t])
 
   const filtered = useMemo(() => {

@@ -104,6 +104,8 @@ export const fr = {
     sectorAverage: (sector: string, change: string) => `${sector} : ${change} (moyenne pondérée)`,
     price: (v: string) => `Cours : ${v}`,
     cap: (v: string) => `Capitalisation : ${v}`,
+    byCrypto: (n: number) =>
+      `Les ${n} plus grosses cryptomonnaies, hors stablecoins. Taille : capitalisation en euros · couleur : variation de la veille (journée UTC). Cliquez sur une case pour l’ouvrir.`,
     bySector: (n: number) =>
       `Les ${n} plus grosses capitalisations de ce secteur dans le monde, par pays. Taille : capitalisation en euros · couleur : variation du jour. Cliquez sur une case pour ouvrir l’action.`,
     empty: 'Pas encore de données pour ce choix.',

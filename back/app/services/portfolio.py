@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.models import DailyPrice, Instrument, Portfolio
 from app.providers.common import ProviderError
-from app.services import fx, instruments, live, trading
+from app.services import crypto, fx, instruments, live, trading
 
 BENCHMARK = "SPY"  # S&P 500 ETF, converted to EUR like everything else
 # Sector and country labels stay in English (as the data has them): the site translates them.

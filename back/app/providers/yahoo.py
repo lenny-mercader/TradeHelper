@@ -15,7 +15,7 @@ from app.providers.common import Bar, NotFoundError, ProviderError, to_decimal
 # Quote sub-units: (major currency, divisor). London quotes in pence, Johannesburg in cents...
 SUBUNITS = {"GBp": ("GBP", 100), "GBX": ("GBP", 100), "ZAc": ("ZAR", 100), "ILA": ("ILS", 100)}
 
-SEARCH_TYPES = {"EQUITY", "ETF"}
+SEARCH_TYPES = {"EQUITY", "ETF", "CRYPTOCURRENCY"}
 
 
 def normalize_currency(currency: str | None) -> tuple[str | None, int]:
@@ -295,3 +295,41 @@ def fx_history(currency: str, start: dt.date) -> list[tuple[dt.date, float]]:
         for ts, row in df.iterrows()
         if not math.isnan(row["Close"]) and row["Close"] > 0
     ]
+
+
+def screen_crypto(count: int = SCREEN_PAGE) -> list[dict[str, Any]]:
+    """Raw quotes of the `count` (at most 250) largest cryptocurrencies in US dollars (BTC-USD...),
+    by market cap, in one call."""
+    page = _call(yf.screen, "all_cryptocurrencies_us", count=min(count, SCREEN_PAGE))
+    return (page.get("quotes") or [])[:count]
+
+
+def daily_closes(symbols: list[str], days: int = 5) -> dict[str, list[tuple[dt.date, Decimal, int]]]:
+    """The last `days` daily (date, close, volume) of each symbol, oldest first, in one batched
+    download. Symbols without data are left out."""
+    if not symbols:
+        return {}
+    df = _call(
+        yf.download,
+        symbols,
+        period=f"{days}d",
+        interval="1d",
+        group_by="ticker",
+        auto_adjust=False,
+        actions=False,
+        threads=True,
+        progress=False,
+    )
+    out: dict[str, list[tuple[dt.date, Decimal, int]]] = {}
+    for symbol in symbols:
+        if symbol not in df.columns.get_level_values(0):
+            continue
+        rows = []
+        for ts, row in df[symbol].iterrows():
+            close, volume = row.get("Close"), row.get("Volume")
+            if close is None or math.isnan(close):
+                continue
+            rows.append((ts.date(), to_decimal(close), 0 if volume is None or math.isnan(volume) else int(volume)))
+        if rows:
+            out[symbol] = rows
+    return out

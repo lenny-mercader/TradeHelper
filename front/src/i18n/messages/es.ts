@@ -103,6 +103,8 @@ export const es: Messages = {
     sectorAverage: (sector: string, change: string) => `${sector}: ${change} (media ponderada)`,
     price: (v: string) => `Cotización: ${v}`,
     cap: (v: string) => `Capitalización: ${v}`,
+    byCrypto: (n: number) =>
+      `Las ${n} mayores criptomonedas, sin las stablecoins. Tamaño: capitalización en euros · color: variación de ayer (día UTC). Haga clic en una casilla para abrirla.`,
     bySector: (n: number) =>
       `Las ${n} mayores capitalizaciones de este sector en el mundo, por país. Tamaño: capitalización en euros · color: variación del día. Haga clic en una casilla para abrir la acción.`,
     empty: 'Todavía no hay datos para esta elección.',

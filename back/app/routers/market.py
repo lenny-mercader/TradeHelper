@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.routers.deps import DAILY, SessionDep, cache_for
 from app.schemas import Heatmap, Movers
-from app.services import market
+from app.services import crypto, market
 from app.services.memo import ttl_cache
 
 router = APIRouter(prefix="/market", tags=["market"])
@@ -26,8 +26,10 @@ def _heatmap(session: Session, limit: int, country: str | None, sector: str | No
         )
     if country and country != market.US_COUNTRY:
         date, tiles = market.heatmap_of(session, country=country, limit=limit)
+        # Cryptocurrencies have no sector: one block.
+        group_by = "none" if country == crypto.MARKET else "sector"
         return Heatmap(
-            date=date, size_basis="market_cap", cap_currency="EUR", group_by="sector", tiles=tiles
+            date=date, size_basis="market_cap", cap_currency="EUR", group_by=group_by, tiles=tiles
         )
     basis, tiles = market.heatmap(session, limit)
     return Heatmap(date=market.snapshot_date(session), size_basis=basis, tiles=tiles)
@@ -49,6 +51,7 @@ def get_heatmap(
     """The largest stocks of the last session, sized by market cap, colored by the day's move.
 
     Default: the US market, grouped by sector. `country`: that country's stocks, grouped by
-    sector. `sector`: that sector's stocks in every country, grouped by country (wins over
-    `country`). Names are the catalog's (English), see /catalog/facets."""
+    sector. `country=Crypto`: the largest cryptocurrencies, stablecoins aside, in one block.
+    `sector`: that sector's stocks in every country, grouped by country (wins over `country`).
+    Names are the catalog's (English), see /catalog/facets."""
     return _heatmap(session, limit, country or None, sector or None)

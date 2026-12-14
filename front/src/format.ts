@@ -29,7 +29,15 @@ const DASH = '—'
 /** Space before "%": French and Russian typography put one, English, Spanish and Chinese don't. */
 const percentSign = () => (['fr', 'ru'].includes(currentLocale()) ? ' %' : '%')
 
-export const formatEur = (n: number | null | undefined) => (n == null ? DASH : eur().format(n))
+/** Below 0.10, cents would read 0,00 for coins worth a fraction of a cent: 4 significant digits. */
+const isTiny = (n: number) => n !== 0 && Math.abs(n) < 0.1
+const tiny = (currency: string) =>
+  cached(`tiny:${currency}`, (tag) =>
+    new Intl.NumberFormat(tag, { style: 'currency', currency, maximumSignificantDigits: 4 }),
+  )
+
+export const formatEur = (n: number | null | undefined) =>
+  n == null ? DASH : isTiny(n) ? tiny('EUR').format(n) : eur().format(n)
 
 /** Plain number in the site's language ("1 234,5" / "1,234.5"). */
 export const formatNumber = (n: number | null | undefined) => (n == null ? DASH : number().format(n))
@@ -42,6 +50,7 @@ export function formatLocal(n: number | null | undefined, currency: string | nul
   if (n == null) return DASH
   if (!currency) return number().format(n)
   try {
+    if (isTiny(n)) return tiny(currency).format(n)
     return cached(`cur:${currency}`, (tag) => new Intl.NumberFormat(tag, { style: 'currency', currency })).format(n)
   } catch {
     return `${number().format(n)} ${currency}`

@@ -96,8 +96,8 @@ export type Heatmap = {
   size_basis: 'market_cap' | 'dollar_volume'
   /** USD for the US market, EUR when the map holds another country or a sector worldwide. */
   cap_currency: string
-  /** Groups on the map: sectors (one country), or countries (one sector). */
-  group_by: 'sector' | 'country'
+  /** Groups on the map: sectors (one country), countries (one sector), or none (crypto). */
+  group_by: 'sector' | 'country' | 'none'
   tiles: HeatmapTile[]
 }
 

@@ -116,10 +116,21 @@ const EVERYDAY: Partial<Record<Locale, Record<string, string>>> = {
   zh: { HK: '中国香港' },
 }
 
+/** The market of cryptocurrencies, where stocks have a country (the API calls it "Crypto"). */
+export const CRYPTO_MARKET = 'Crypto'
+const CRYPTO_LABEL: Record<Locale, string> = {
+  fr: 'Cryptomonnaies',
+  en: 'Cryptocurrencies',
+  es: 'Criptomonedas',
+  ru: 'Криптовалюты',
+  zh: '加密货币',
+}
+
 const displayNames = new Map<Locale, Intl.DisplayNames>()
 
 /** A country's name in the site's language, from its English name in the data. */
 export function countryLabel(country: string): string {
+  if (country === CRYPTO_MARKET) return CRYPTO_LABEL[currentLocale()]
   const code = COUNTRY_CODE[country]
   if (!code) return country
   const locale = currentLocale()

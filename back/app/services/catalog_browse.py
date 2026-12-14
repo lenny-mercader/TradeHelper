@@ -9,11 +9,12 @@ stocks; for the others, the world snapshot has it.
 from dataclasses import dataclass
 from typing import Literal
 
-from sqlalchemy import Float, case, exists, func, select
+from sqlalchemy import Float, String, case, exists, func, literal, null, select
 from sqlalchemy.orm import Session
 
-from app.models import DailyPrice, FxRate, Instrument, UsSnapshot, WorldSnapshot
+from app.models import CryptoSnapshot, DailyPrice, FxRate, Instrument, UsSnapshot, WorldSnapshot
 from app.services import fx
+from app.services.crypto import MARKET as CRYPTO_MARKET
 
 PAGE_SIZE = 50
 # "Stock" types to include, ETFs excluded — vocabulary differs by source: Massive for the US
@@ -123,6 +124,37 @@ def _world_rows():
     )
 
 
+def _crypto_rows():
+    """The largest cryptocurrencies (crypto job): "Crypto" where stocks have a country, no
+    sector, their last complete UTC day and market cap (in US dollars, like their prices)."""
+    change = case(
+        (
+            CryptoSnapshot.prev_close > 0,
+            (CryptoSnapshot.close - CryptoSnapshot.prev_close) / CryptoSnapshot.prev_close * 100,
+        ),
+        else_=None,
+    )
+    return (
+        select(
+            Instrument.symbol,
+            Instrument.name,
+            literal(CRYPTO_MARKET, String).label("country"),
+            null().cast(String).label("sector"),
+            Instrument.currency,
+            CryptoSnapshot.close.label("close_local"),
+            CryptoSnapshot.date,
+            change.label("change_percent"),
+            (CryptoSnapshot.market_cap.cast(Float) / _LATEST_FX_RATE).label("market_cap"),
+        )
+        .select_from(Instrument)
+        .join(CryptoSnapshot, CryptoSnapshot.symbol == Instrument.symbol)
+    )
+
+
+def _all_rows():
+    return _us_rows().union_all(_world_rows(), _international_rows(), _crypto_rows())
+
+
 def _international_rows():
     """Other stocks outside the US that someone has opened (below the screener's threshold, or
     on an exchange it doesn't cover): the latest two DailyPrice rows give the close/change, the
@@ -180,7 +212,7 @@ def search(
     descending: bool = True,
     page: int = 1,
 ) -> CatalogPage:
-    union = _us_rows().union_all(_world_rows(), _international_rows()).subquery()
+    union = _all_rows().subquery()
     stmt = select(union)
 
     if q:
@@ -231,7 +263,7 @@ def search(
 
 def facets(session: Session) -> dict[str, list[str]]:
     """Countries and sectors actually present, for the filter checkboxes/dropdown."""
-    union = _us_rows().union_all(_world_rows(), _international_rows()).subquery()
+    union = _all_rows().subquery()
     countries = session.scalars(
         select(union.c.country).where(union.c.country.is_not(None)).distinct().order_by(union.c.country)
     ).all()

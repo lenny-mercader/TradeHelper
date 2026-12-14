@@ -123,9 +123,10 @@ export function HeatmapPanel({ limit = 150 }: Props) {
 
   const byCap = heat.data?.size_basis === 'market_cap'
   const byCountry = heat.data?.group_by === 'country'
+  const oneBlock = heat.data?.group_by === 'none'
   const capCurrency = heat.data?.cap_currency ?? 'USD'
   const groupOf = (tile: HeatmapTile) =>
-    byCountry ? countryLabel(tile.country ?? '') || sectorLabel(null) : sectorLabel(tile.sector)
+    oneBlock || byCountry ? countryLabel(tile.country ?? '') || sectorLabel(null) : sectorLabel(tile.sector)
   const sectors = useMemo(() => {
     if (!heat.data || !width || !height) return []
     const tiles = heat.data.tiles
@@ -134,7 +135,7 @@ export function HeatmapPanel({ limit = 150 }: Props) {
     return layout(tiles, width, height, groupOf)
     // locale: group names are translated inside layout().
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [heat.data, byCap, byCountry, width, height, locale])
+  }, [heat.data, byCap, byCountry, oneBlock, width, height, locale])
   const count = heat.data?.tiles.length ?? 0
 
   return (
@@ -151,7 +152,13 @@ export function HeatmapPanel({ limit = 150 }: Props) {
             />
           </div>
           <p className="muted small">
-            {!byCap ? t.heatmap.byTurnover : byCountry ? t.heatmap.bySector(count) : t.heatmap.byCap(count)}
+            {!byCap
+              ? t.heatmap.byTurnover
+              : oneBlock
+                ? t.heatmap.byCrypto(count)
+                : byCountry
+                  ? t.heatmap.bySector(count)
+                  : t.heatmap.byCap(count)}
           </p>
         </div>
         <div className="heatmap-legend" aria-label={t.heatmap.legend}>
@@ -189,7 +196,9 @@ export function HeatmapPanel({ limit = 150 }: Props) {
           s.placed.map((tile) => {
             const font = Math.max(12, Math.min(22, Math.sqrt(tile.w * tile.h) / 5.5))
             // Labels only where they fit at 12 px or more; the tooltip names every tile.
-            const showSymbol = tile.w >= tile.symbol.length * font * 0.7 + 6 && tile.h >= font * 1.4
+            // Coins read BTC, not BTC-USD (nor HYPE32196-USD, Yahoo's name for a ticker shared by two coins).
+            const label = oneBlock ? tile.symbol.replace(/\d*-USD$/, '') : tile.symbol
+            const showSymbol = tile.w >= label.length * font * 0.7 + 6 && tile.h >= font * 1.4
             const showChange = showSymbol && tile.h >= font * 2.8 && tile.w >= 7 * Math.max(12, font * 0.8) * 0.62
             return (
               <Link
@@ -206,14 +215,16 @@ export function HeatmapPanel({ limit = 150 }: Props) {
                 }}
                 title={[
                   `${tile.symbol} — ${tile.name ?? ''}`,
-                  `${byCountry ? `${countryLabel(tile.country ?? '')} · ${sectorLabel(tile.sector)}` : sectorLabel(tile.sector)} · ${formatPercent(tile.change_percent)}`,
+                  oneBlock
+                    ? formatPercent(tile.change_percent)
+                    : `${byCountry ? `${countryLabel(tile.country ?? '')} · ${sectorLabel(tile.sector)}` : sectorLabel(tile.sector)} · ${formatPercent(tile.change_percent)}`,
                   t.heatmap.price(formatEur(tile.close)),
                   tile.market_cap != null ? t.heatmap.cap(formatCompactLocal(tile.market_cap, capCurrency)) : '',
                 ]
                   .filter(Boolean)
                   .join('\n')}
               >
-                {showSymbol && <span className="heatmap-symbol">{tile.symbol}</span>}
+                {showSymbol && <span className="heatmap-symbol">{label}</span>}
                 {showChange && <span className="heatmap-change">{formatPercent(tile.change_percent)}</span>}
               </Link>
             )

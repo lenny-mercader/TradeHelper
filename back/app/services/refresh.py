@@ -15,6 +15,7 @@ from app.providers.common import ProviderError, redact
 from app.providers.massive import MassiveClient
 from app.services import fx, instruments, market, trading
 from app.services.catalog import refresh_catalog
+from app.services.crypto import refresh_crypto
 from app.services.world import refresh_world
 
 
@@ -51,6 +52,12 @@ def daily_refresh(session: Session, settings: Settings) -> dict[str, str]:
         results["world"] = refresh_world(session)
 
     guard("world", world)
+
+    def crypto() -> None:
+        # The largest cryptocurrencies and their last complete UTC day (every day of the week).
+        results["crypto"] = refresh_crypto(session)
+
+    guard("crypto", crypto)
 
     today = dt.date.today()
     # Every instrument opened at least once, whether or not someone has it in a watchlist.
@@ -92,6 +99,14 @@ def world_refresh(session: Session, _settings: Settings) -> dict[str, str]:
     except ProviderError as exc:
         session.rollback()
         return {"world": f"error: {exc}"}
+
+
+def crypto_refresh(session: Session, _settings: Settings) -> dict[str, str]:
+    try:
+        return {"crypto": refresh_crypto(session)}
+    except ProviderError as exc:
+        session.rollback()
+        return {"crypto": f"error: {exc}"}
 
 
 def catalog_refresh(session: Session, settings: Settings) -> dict[str, str]:

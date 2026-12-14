@@ -79,7 +79,8 @@ class Heatmap(BaseModel):
     # Currency of the tiles' market_cap: USD for the US market, EUR when countries are mixed
     # or compared (one country outside the US, or one sector worldwide).
     cap_currency: str = "USD"
-    # How the map groups its tiles: "sector" (one country), or "country" (one sector).
+    # How the map groups its tiles: "sector" (one country), "country" (one sector), or "none"
+    # (cryptocurrencies).
     group_by: str = "sector"
     tiles: list[HeatmapTile]
 

@@ -2,14 +2,14 @@
 
 import datetime as dt
 
-from sqlalchemy import Float, case, func, select, update
+from sqlalchemy import Float, String, case, func, literal, null, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.models import DailyPrice, Instrument, UsSnapshot, WorldSnapshot
+from app.models import CryptoSnapshot, DailyPrice, Instrument, UsSnapshot, WorldSnapshot
 from app.providers.common import Bar, NotAvailableYetError
 from app.providers.massive import MassiveClient
-from app.services import fx
+from app.services import crypto, fx
 from app.services.catalog_browse import COUNTRY, MARKET_CAP_EUR, SECTOR, _LATEST_FX_RATE
 from app.services.instruments import save_bars
 
@@ -249,7 +249,24 @@ def _world_candidates():
         .join(WorldSnapshot, WorldSnapshot.symbol == Instrument.symbol)
         .where(~Instrument.is_us, WorldSnapshot.prev_close > 0)
     )
-    return us.union_all(world).subquery()
+    crypto_change = (CryptoSnapshot.close - CryptoSnapshot.prev_close) / CryptoSnapshot.prev_close * 100
+    crypto_rows = (
+        select(
+            Instrument.symbol,
+            Instrument.name,
+            literal(crypto.MARKET, String).label("country"),
+            null().cast(String).label("sector"),
+            Instrument.currency,
+            CryptoSnapshot.date,
+            CryptoSnapshot.close.label("close_local"),
+            crypto_change.label("change_percent"),
+            func.coalesce(CryptoSnapshot.volume, 0).label("volume"),
+            (CryptoSnapshot.market_cap.cast(Float) / _LATEST_FX_RATE).label("market_cap"),
+        )
+        .join(CryptoSnapshot, CryptoSnapshot.symbol == Instrument.symbol)
+        .where(CryptoSnapshot.prev_close > 0)
+    )
+    return us.union_all(world, crypto_rows).subquery()
 
 
 def heatmap_of(
@@ -265,7 +282,11 @@ def heatmap_of(
         query = query.where(rows_q.c.country == country)
     if sector:
         query = query.where(rows_q.c.sector == sector)
-    rows = session.execute(query.order_by(rows_q.c.market_cap.desc()).limit(limit)).all()
+    # Stablecoins and wrapped copies would be flat tiles or repeat Bitcoin and Ether: fetch a few
+    # more rows to make up for them.
+    extra = len(crypto.PEGGED) if country == crypto.MARKET else 0
+    rows = session.execute(query.order_by(rows_q.c.market_cap.desc()).limit(limit + extra)).all()
+    rows = [r for r in rows if not (r.country == crypto.MARKET and crypto.is_pegged(r.symbol))][:limit]
 
     converters = fx.converters(session, {r.currency for r in rows})
     tiles = [
