@@ -6,7 +6,7 @@ import { NewsSidebar } from '../components/NewsSidebar'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
 import { WatchlistSummaryPanel } from '../components/WatchlistSummaryPanel'
-import { formatDate, formatEur, formatPercent, formatVolume, trendClass } from '../format'
+import { formatEur, formatPercent, formatVolume, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useStoredState } from '../hooks/useStoredState'
@@ -73,13 +73,8 @@ export function MarketPage() {
 
   return (
     <>
-      <header className="page-intro">
-        <span className="eyebrow">{t.market.eyebrow}</span>
-        <h1>{t.market.heading}</h1>
-        {movers.data?.date && (
-          <p className="muted">{t.market.session(formatDate(movers.data.date))}</p>
-        )}
-      </header>
+      {/* The page's title for screen readers; the heatmap's own title opens the page visually. */}
+      <h1 className="sr-only">{t.market.title}</h1>
 
       {/* Reopening lives right where the sidebar itself would be, not off in the page header:
           hidden on mobile too, since the sidebar never shows there (see `newsOpen` below) —

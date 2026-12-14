@@ -77,9 +77,6 @@ export const fr = {
   },
   market: {
     title: 'Marché',
-    eyebrow: 'Wall Street',
-    heading: 'Marché US',
-    session: (date: string) => `Séance du ${date}`,
     showNews: '› Afficher l’actualité',
     moversNote:
       'Plus fortes variations de la séance aux États-Unis, parmi les actions à plus de 1 $ ayant échangé plus de 200 000 titres (hors divisions d’actions).',

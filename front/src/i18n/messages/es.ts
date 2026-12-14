@@ -76,9 +76,6 @@ export const es: Messages = {
   },
   market: {
     title: 'Mercado',
-    eyebrow: 'Wall Street',
-    heading: 'Mercado de EE. UU.',
-    session: (date: string) => `Sesión del ${date}`,
     showNews: '› Mostrar las noticias',
     moversNote:
       'Mayores variaciones de la sesión en Estados Unidos, entre las acciones de más de 1 $ que negociaron más de 200 000 títulos (sin contar desdoblamientos).',

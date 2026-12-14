@@ -78,9 +78,6 @@ export const ru: Messages = {
   },
   market: {
     title: 'Рынок',
-    eyebrow: 'Уолл-стрит',
-    heading: 'Рынок США',
-    session: (date: string) => `Сессия ${date}`,
     showNews: '› Показать новости',
     moversNote:
       'Самые сильные движения сессии в США среди акций дороже 1 $ с оборотом более 200 000 бумаг (без учёта сплитов).',

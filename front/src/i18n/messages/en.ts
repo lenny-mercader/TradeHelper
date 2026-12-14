@@ -75,9 +75,6 @@ export const en: Messages = {
   },
   market: {
     title: 'Market',
-    eyebrow: 'Wall Street',
-    heading: 'US market',
-    session: (date: string) => `Session of ${date}`,
     showNews: '› Show the news',
     moversNote:
       'Biggest moves of the US session, among stocks above $1 that traded more than 200,000 shares (stock splits excluded).',

@@ -73,9 +73,6 @@ export const zh: Messages = {
   },
   market: {
     title: '市场',
-    eyebrow: '华尔街',
-    heading: '美国市场',
-    session: (date: string) => `${date} 交易日`,
     showNews: '› 显示新闻',
     moversNote: '美国本交易日涨跌幅最大的股票，限股价高于 1 美元、成交量超过 20 万股的股票（不含拆股）。',
     gainers: '涨幅榜',
