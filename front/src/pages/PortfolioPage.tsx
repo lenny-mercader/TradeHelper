@@ -24,6 +24,7 @@ import { countryLabel } from '../countryGroups'
 import { orderReason } from '../i18n/errors'
 import { useT } from '../i18n/context'
 import { intlTag } from '../i18n/locale'
+import { Term } from '../components/Term'
 import { sectorLabel } from '../sectors'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
@@ -163,13 +164,13 @@ function Summary({ p }: { p: Portfolio }) {
         <strong>{formatEur(p.total)}</strong>
       </div>
       <div>
-        <span className="muted">{t.portfolio.performance}</span>
+        <span className="muted"><Term id="pnl">{t.portfolio.performance}</Term></span>
         <strong className={trendClass(p.pnl)}>
           {formatPercent(p.pnl_percent)} ({formatEur(p.pnl)})
         </strong>
       </div>
       <div>
-        <span className="muted">{t.portfolio.benchmark}</span>
+        <span className="muted"><Term id="index">{t.portfolio.benchmark}</Term></span>
         <strong className={trendClass(p.benchmark_percent)}>{formatPercent(p.benchmark_percent)}</strong>
         {beat != null && (
           <span className={`muted small ${trendClass(beat)}`}>
@@ -185,7 +186,7 @@ function Summary({ p }: { p: Portfolio }) {
         )}
       </div>
       <div>
-        <span className="muted">{t.portfolio.cash}</span>
+        <span className="muted"><Term id="cash">{t.portfolio.cash}</Term></span>
         <strong>{formatEur(p.available)}</strong>
         {p.reserved > 0 && (
           <span className="muted small">{t.portfolio.reserved(formatEur(p.reserved))}</span>
@@ -196,7 +197,7 @@ function Summary({ p }: { p: Portfolio }) {
         <strong>{formatEur(p.positions_value)}</strong>
       </div>
       <div>
-        <span className="muted">{t.portfolio.realized}</span>
+        <span className="muted"><Term id="realized">{t.portfolio.realized}</Term></span>
         <strong className={trendClass(p.realized)}>{formatEur(p.realized)}</strong>
       </div>
     </div>
@@ -215,11 +216,11 @@ function Positions({ p }: { p: Portfolio }) {
           <tr>
             <th className="left">{t.portfolio.colStock}</th>
             <th>{t.portfolio.colQuantity}</th>
-            <th className="hide-mobile">{t.portfolio.colCost}</th>
+            <th className="hide-mobile"><Term id="costBasis">{t.portfolio.colCost}</Term></th>
             <th className="hide-mobile">{t.portfolio.colLast}</th>
             <th>{t.portfolio.colValue}</th>
-            <th>{t.portfolio.colPnl}</th>
-            <th className="hide-mobile">{t.portfolio.colWeight}</th>
+            <th><Term id="pnl">{t.portfolio.colPnl}</Term></th>
+            <th className="hide-mobile"><Term id="weight">{t.portfolio.colWeight}</Term></th>
           </tr>
         </thead>
         <tbody>

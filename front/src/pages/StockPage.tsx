@@ -10,6 +10,7 @@ import { CompareToggle, FollowToggle } from '../components/QuickActions'
 import { SimilarStocks } from '../components/SimilarStocks'
 import { MarketBadge } from '../components/SessionInfo'
 import { Status } from '../components/Status'
+import { Term } from '../components/Term'
 import {
   formatDate,
   formatEur,
@@ -142,11 +143,11 @@ export function StockPage() {
               </div>
             )}
             <div>
-              <span className="muted">{t.stock.volume}</span>
+              <span className="muted"><Term id="volume">{t.stock.volume}</Term></span>
               <strong>{formatVolume(q.volume)}</strong>
             </div>
             <div>
-              <span className="muted">{t.stock.session}</span>
+              <span className="muted"><Term id="session">{t.stock.session}</Term></span>
               <strong>{formatDate(q.date)}</strong>
             </div>
           </div>

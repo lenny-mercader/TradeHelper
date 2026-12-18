@@ -14,7 +14,9 @@ import { useT } from '../i18n/context'
 import { intlTag } from '../i18n/locale'
 import { catalogUrl } from '../links'
 import { sectorLabel } from '../sectors'
+import { type TermId } from '../i18n/glossary'
 import { Hint } from './Hint'
+import { Term } from './Term'
 import { Status } from './Status'
 
 const TABS = ['profile', 'valuation', 'analysts', 'dividend', 'market'] as const
@@ -29,11 +31,15 @@ const VIX_CEILINGS = [12, 20, 30, 40]
 const decimal = (v: number | null | undefined, digits: number) =>
   v == null ? DASH : v.toLocaleString(intlTag(), { minimumFractionDigits: digits, maximumFractionDigits: digits })
 
-function Field({ label, value, hint, to, lang }: { label: string; value: string; hint?: string; to?: string; lang?: string }) {
+type FieldProps = { label: string; value: string; hint?: string; term?: TermId; to?: string; lang?: string }
+
+function Field({ label, value, hint, term, to, lang }: FieldProps) {
   const t = useT()
   return (
     <div className="profile-field">
-      <span className="eyebrow">{hint ? <Hint text={hint}>{label}</Hint> : label}</span>
+      <span className="eyebrow">
+        {term ? <Term id={term}>{label}</Term> : hint ? <Hint text={hint}>{label}</Hint> : label}
+      </span>
       <strong lang={lang}>{to ? <Link to={to} title={t.profile.seeInCatalog}>{value}</Link> : value}</strong>
     </div>
   )
@@ -83,15 +89,15 @@ function ValuationTab({ p, currency }: { p: InstrumentProfile; currency: string 
   return (
     <>
       <div className="profile-grid">
-        <Field label={t.profile.marketCap} value={formatCompactLocal(p.market_cap, currency)} hint={t.profile.marketCapHint} />
-        <Field label={t.profile.enterpriseValue} value={formatCompactLocal(p.enterprise_value, currency)} hint={t.profile.enterpriseValueHint} />
-        <Field label={t.profile.pe} value={decimal(p.trailing_pe, 1)} hint={t.profile.peHint} />
-        <Field label={t.profile.forwardPe} value={decimal(p.forward_pe, 1)} hint={t.profile.forwardPeHint} />
-        <Field label={t.profile.priceToBook} value={decimal(p.price_to_book, 2)} hint={t.profile.priceToBookHint} />
-        <Field label={t.profile.eps} value={formatLocal(p.eps, currency)} hint={t.profile.epsHint} />
-        <Field label={t.profile.margin} value={formatFractionPercent(p.profit_margin)} hint={t.profile.marginHint} />
-        <Field label={t.profile.roe} value={formatFractionPercent(p.return_on_equity)} hint={t.profile.roeHint} />
-        <Field label={t.profile.debt} value={formatRatio(p.debt_to_equity)} hint={t.profile.debtHint} />
+        <Field label={t.profile.marketCap} value={formatCompactLocal(p.market_cap, currency)} term="marketCap" />
+        <Field label={t.profile.enterpriseValue} value={formatCompactLocal(p.enterprise_value, currency)} term="enterpriseValue" />
+        <Field label={t.profile.pe} value={decimal(p.trailing_pe, 1)} term="pe" />
+        <Field label={t.profile.forwardPe} value={decimal(p.forward_pe, 1)} term="forwardPe" />
+        <Field label={t.profile.priceToBook} value={decimal(p.price_to_book, 2)} term="priceToBook" />
+        <Field label={t.profile.eps} value={formatLocal(p.eps, currency)} term="eps" />
+        <Field label={t.profile.margin} value={formatFractionPercent(p.profit_margin)} term="margin" />
+        <Field label={t.profile.roe} value={formatFractionPercent(p.return_on_equity)} term="roe" />
+        <Field label={t.profile.debt} value={formatRatio(p.debt_to_equity)} term="debtToEquity" />
       </div>
       <AsOf lines={[p.price_date && t.profile.pricedAt(formatDate(p.price_date)), p.fundamentals_date && t.profile.fundamentalsOf(formatDate(p.fundamentals_date))]} />
     </>
@@ -129,10 +135,10 @@ function DividendTab({ p, currency }: { p: InstrumentProfile; currency: string |
   return (
     <>
       <div className="profile-grid">
-        <Field label={t.profile.dividendYield} value={formatRatio(p.dividend_yield)} hint={t.profile.dividendYieldHint} />
-        <Field label={t.profile.high52} value={formatLocal(p.week52_high, currency)} />
-        <Field label={t.profile.low52} value={formatLocal(p.week52_low, currency)} />
-        <Field label={t.profile.avgVolume} value={formatVolume(p.average_volume)} />
+        <Field label={t.profile.dividendYield} value={formatRatio(p.dividend_yield)} term="dividendYield" />
+        <Field label={t.profile.high52} value={formatLocal(p.week52_high, currency)} term="range52" />
+        <Field label={t.profile.low52} value={formatLocal(p.week52_low, currency)} term="range52" />
+        <Field label={t.profile.avgVolume} value={formatVolume(p.average_volume)} term="volume" />
       </div>
       <AsOf lines={[p.price_date && t.profile.rangeTo(formatDate(p.price_date))]} />
     </>
@@ -148,7 +154,7 @@ function MarketTab({ p }: { p: InstrumentProfile }) {
         label={t.profile.tradesToday}
         value={p.is_us ? (p.transactions_today != null ? formatVolume(p.transactions_today) : DASH) : t.profile.notAvailable}
       />
-      <Field label={t.profile.vix} value={decimal(p.vix?.value, 1)} hint={t.profile.vixHint} />
+      <Field label={t.profile.vix} value={decimal(p.vix?.value, 1)} term="vix" />
       {p.vix && <Field label={t.profile.vixLevel} value={t.profile.vixBands[band === -1 ? VIX_CEILINGS.length : band]} />}
     </div>
   )

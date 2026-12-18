@@ -5,6 +5,8 @@ type Props = {
   /** The explanation, one or two sentences. */
   text: string
   children: ReactNode
+  /** Shown under the explanation (a link to the glossary): the bubble stays open under the pointer. */
+  more?: ReactNode
 }
 
 const BUBBLE_WIDTH = 300
@@ -20,7 +22,7 @@ const HIDE_DELAY_MS = 120
  * The bubble is rendered in <body> and positioned against the window, so neither a scrolling
  * table nor a pinned table column around the term can clip or cover it.
  */
-export function Hint({ text, children }: Props) {
+export function Hint({ text, children, more }: Props) {
   const id = useId()
   const ref = useRef<HTMLSpanElement>(null)
   const hideTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -77,6 +79,7 @@ export function Hint({ text, children }: Props) {
           onMouseLeave={hideSoon}
         >
           {text}
+          {more && <span className="hint-more">{more}</span>}
         </span>,
         document.body,
       )}

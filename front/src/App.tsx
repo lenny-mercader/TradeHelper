@@ -12,6 +12,7 @@ import { useServerWake } from './hooks/useServerWake'
 import { useT } from './i18n/context'
 import { CatalogPage } from './pages/CatalogPage'
 import { CryptoCatalogPage } from './pages/CryptoCatalogPage'
+import { GlossaryPage } from './pages/GlossaryPage'
 import { ComparePage } from './pages/ComparePage'
 import { MarketPage } from './pages/MarketPage'
 import { NewsPage } from './pages/NewsPage'
@@ -63,6 +64,7 @@ function App() {
               )}
             </NavLink>
             <NavLink to="/news">{t.site.nav.news}</NavLink>
+            <NavLink to="/glossary">{t.site.nav.glossary}</NavLink>
             <span className="nav-divider" aria-hidden="true" />
             <NavLink to="/watchlist">{t.site.nav.watchlist}</NavLink>
             <NavLink to="/portfolio">{t.site.nav.portfolio}</NavLink>
@@ -105,6 +107,7 @@ function App() {
             <Route path="/catalog" element={<CatalogPage />} />
             <Route path="/catalog/crypto" element={<CryptoCatalogPage />} />
             <Route path="/news" element={<NewsPage />} />
+            <Route path="/glossary" element={<GlossaryPage />} />
             <Route
               path="*"
               element={<NotFound />}
