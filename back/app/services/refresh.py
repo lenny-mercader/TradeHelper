@@ -13,7 +13,7 @@ from app.config import Settings
 from app.models import Instrument
 from app.providers.common import ProviderError, redact
 from app.providers.massive import MassiveClient
-from app.services import fx, instruments, market, trading
+from app.services import calendar, fx, instruments, market, trading
 from app.services.catalog import refresh_catalog
 from app.services.crypto import refresh_crypto
 from app.services.world import refresh_world
@@ -84,6 +84,12 @@ def daily_refresh(session: Session, settings: Settings) -> dict[str, str]:
         results["fx"] = fx.refresh_all(session)
 
     guard("fx", rates)
+
+    def events() -> None:
+        # Pro mode's calendar (Yahoo refuses this call from the web server's host).
+        results["calendar"] = calendar.refresh(session)
+
+    guard("calendar", events)
 
     def orders() -> None:
         # Last: needs today's bars and exchange rates, both refreshed above.

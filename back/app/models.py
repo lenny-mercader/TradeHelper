@@ -37,6 +37,9 @@ class Instrument(Base):
     # Loaded once and never auto-refreshed (fundamentals change slowly; see services/instruments).
     profile: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     profile_loaded_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    # Next earnings and dividend dates (Yahoo), fetched by the daily job: see services/calendar.
+    calendar: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    calendar_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
     # Country of the company (English names, like Yahoo profiles): its listing's for stocks outside
     # the US (world job), its home listing's for a US depositary receipt matched to one.
     country: Mapped[str | None] = mapped_column(String(64))
