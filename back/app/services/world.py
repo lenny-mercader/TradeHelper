@@ -282,5 +282,8 @@ def refresh_world(session: Session) -> str:
 
     summary = f"{len(kept)} stocks from {len(EXCHANGES) - len(errors)} exchanges, {duplicates} duplicate listings dropped"
     if errors:
-        return f"error: {summary}; {'; '.join(errors)}"
+        # Some exchanges timing out (Yahoo hiccups) is not a failed run: the others are fresh and
+        # the next run catches up. Only a run that loaded nothing fails the job.
+        status = "error" if not kept else "warning"
+        return f"{status}: {summary}; {'; '.join(errors)}"
     return f"ok: {summary}, {linked} US depositary receipts linked to their home listing"

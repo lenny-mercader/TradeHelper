@@ -62,9 +62,13 @@ def refresh_all(session: Session) -> str:
     ecb = currencies & ecb_currencies()
     if ecb:
         start = min(last[c] for c in ecb)
-        rows += [
-            {"currency": c, "date": d, "rate": r} for c, d, r in frankfurter.rates(start, end, ecb)
-        ]
+        try:
+            rows += [
+                {"currency": c, "date": d, "rate": r} for c, d, r in frankfurter.rates(start, end, ecb)
+            ]
+        except ProviderError:
+            # Frankfurter down: Yahoo's rates for today, the ECB's overwrite them on the next run.
+            ecb = set()
     for currency in sorted(currencies - ecb):
         try:
             rows += [
