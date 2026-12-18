@@ -49,6 +49,9 @@ def _order_out(order: Order, instrument: Instrument | None) -> OrderOut:
         note=order.note,
         closed_at=order.closed_at,
         reason=order.reason,
+        stop_loss=num(order.stop_loss),
+        take_profit=num(order.take_profit),
+        parent_id=order.parent_id,
     )
 
 
@@ -96,7 +99,8 @@ def place_order(
     instrument = load_instrument(session, settings, body.symbol)
     try:
         order = trading.place_order(
-            session, user_id, instrument, body.side, body.type, body.quantity, body.price, body.note
+            session, user_id, instrument, body.side, body.type, body.quantity, body.price, body.note,
+            stop_loss=body.stop_loss, take_profit=body.take_profit,
         )
     except trading.OrderError as exc:
         session.rollback()

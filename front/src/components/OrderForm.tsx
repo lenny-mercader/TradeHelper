@@ -28,6 +28,9 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
   const [quantity, setQuantity] = useState(fractional ? '' : '1')
   const [price, setPrice] = useState('')
   const [note, setNote] = useState('')
+  // A buy's exits (optional), in the instrument's currency.
+  const [stop, setStop] = useState('')
+  const [target, setTarget] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
@@ -40,6 +43,10 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
   const priceValue = Number(price.replace(',', '.'))
   const needsPrice = type !== 'market'
   const validPrice = !needsPrice || (Number.isFinite(priceValue) && priceValue > 0)
+  const exitValue = (s: string) => (s.trim() === '' ? null : Number(s.replace(',', '.')))
+  const stopValue = side === 'buy' ? exitValue(stop) : null
+  const targetValue = side === 'buy' ? exitValue(target) : null
+  const validExits = [stopValue, targetValue].every((v) => v == null || (Number.isFinite(v) && v > 0))
 
   // EUR per unit of local currency, from the last close (an estimate: the fill uses that day's rate).
   const rate = quote.close != null && quote.close_local ? quote.close / quote.close_local : null
@@ -54,7 +61,7 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!validQty || !validPrice) return
+    if (!validQty || !validPrice || !validExits) return
     setBusy(true)
     setError(null)
     setDone(null)
@@ -66,8 +73,12 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
         quantity: qty,
         price: needsPrice ? priceValue : null,
         note: note.trim() || null,
+        stop_loss: stopValue,
+        take_profit: targetValue,
       })
       setNote('')
+      setStop('')
+      setTarget('')
       setDone(t.order.placed(side, formatQuantity(qty), quote.symbol))
       onPlaced?.()
     } catch (err) {
@@ -143,6 +154,30 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
             />
           </label>
         )}
+        {side === 'buy' && (
+          <>
+            <label>
+              {t.order.exitStop} ({quote.currency ?? '?'})
+              <input
+                type="text"
+                inputMode="decimal"
+                placeholder={t.order.optional}
+                value={stop}
+                onChange={(e) => setStop(e.target.value)}
+              />
+            </label>
+            <label>
+              {t.order.exitTarget} ({quote.currency ?? '?'})
+              <input
+                type="text"
+                inputMode="decimal"
+                placeholder={t.order.optional}
+                value={target}
+                onChange={(e) => setTarget(e.target.value)}
+              />
+            </label>
+          </>
+        )}
         <label className="order-note">
           {t.order.note}
           <textarea
@@ -153,7 +188,7 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
             onChange={(e) => setNote(e.target.value)}
           />
         </label>
-        <button type="submit" disabled={busy || !validQty || !validPrice}>
+        <button type="submit" disabled={busy || !validQty || !validPrice || !validExits}>
           {busy ? t.order.sending : submitLabel}
         </button>
       </div>
@@ -183,6 +218,7 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
           </>
         )}
       </p>
+      {side === 'buy' && (stop || target) && <p className="muted order-help beginner-only">{t.order.exitsHelp}</p>}
       {!validQty && quantity.trim() !== '' && (
         <p className="error">{fractional ? t.order.fractionRule : t.order.wholeShares}</p>
       )}

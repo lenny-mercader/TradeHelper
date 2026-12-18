@@ -367,8 +367,14 @@ def place_order(
     quantity: Decimal,
     price: Decimal | None,
     note: str | None = None,
+    *,
+    stop_loss: Decimal | None = None,
+    take_profit: Decimal | None = None,
 ) -> Order:
-    """Validate and record a pending order. `instrument` must have its history loaded."""
+    """Validate and record a pending order. `instrument` must have its history loaded.
+
+    A buy can carry its exits: `stop_loss` below the price, `take_profit` above it (instrument's
+    currency), placed as two sells once the buy fills (see _place_exits)."""
     if side not in SIDES or type_ not in TYPES:
         raise OrderError("unknown_type", "Unknown order type")
     if type_ == "stop" and side not in ("sell", "cover"):
@@ -387,6 +393,10 @@ def place_order(
         raise OrderError(
             "bad_quantity", f"Quantity must be a whole number from 1 to {MAX_QUANTITY:,}", max=MAX_QUANTITY
         )
+    if (stop_loss is not None or take_profit is not None) and side != "buy":
+        raise OrderError("exits_buy_only", "A stop-loss and a target can only be attached to a buy")
+    if (stop_loss is not None and stop_loss <= 0) or (take_profit is not None and take_profit <= 0):
+        raise OrderError("bad_price", "Enter a price above 0")
     if type_ == "market":
         price = None
     elif price is None or price <= 0:
@@ -404,6 +414,11 @@ def place_order(
     latest = last_close(session, instrument.symbol)
     if latest is None:
         raise OrderError("no_price", "No price for this stock yet")
+    reference = price if price is not None else latest.close
+    if stop_loss is not None and stop_loss >= reference:
+        raise OrderError("stop_above_price", "The stop-loss must be below the buy price", price=float(reference))
+    if take_profit is not None and take_profit <= reference:
+        raise OrderError("target_below_price", "The target must be above the buy price", price=float(reference))
     today = dt.date.today()
     reserved: Decimal | None = None
     book = build_book(fills(session, user_id))
@@ -498,6 +513,8 @@ def place_order(
         placed_on=today,
         reserved=reserved,
         note=(note or "").strip()[:NOTE_MAX] or None,
+        stop_loss=stop_loss,
+        take_profit=take_profit,
     )
     session.add(order)
     session.commit()
@@ -534,6 +551,34 @@ def _reject(order: Order, code: str, **params: object) -> None:
     order.reason = json.dumps({"code": code, "params": params}, separators=(",", ":"))[:160]
     order.reserved = None
     order.closed_at = dt.datetime.now(dt.UTC)
+
+
+def _place_exits(session: Session, buy: Order) -> None:
+    """A filled buy's stop-loss and target, as sells from the next session on."""
+    for type_, price in (("stop", buy.stop_loss), ("limit", buy.take_profit)):
+        if price is not None:
+            session.add(
+                Order(
+                    user_id=buy.user_id,
+                    symbol=buy.symbol,
+                    side="sell",
+                    type=type_,
+                    quantity=buy.quantity,
+                    price=price,
+                    status="pending",
+                    placed_on=buy.filled_on,
+                    parent_id=buy.id,
+                )
+            )
+
+
+def _cancel_siblings(session: Session, exit_: Order) -> None:
+    """One exit filled: the other one (one-cancels-the-other) is cancelled."""
+    for other in session.scalars(
+        select(Order).where(Order.parent_id == exit_.parent_id, Order.id != exit_.id, Order.status == "pending")
+    ):
+        other.status = "cancelled"
+        other.closed_at = dt.datetime.now(dt.UTC)
 
 
 def process_user(session: Session, user_id: str) -> tuple[int, int]:
@@ -578,6 +623,8 @@ def process_user(session: Session, user_id: str) -> tuple[int, int]:
     converters: dict[str | None, fx.Converter] = {}
     filled = rejected = 0
     for day, _, _, _, order, bar, price in candidates:
+        if order.status != "pending":
+            continue  # cancelled above: its sibling exit filled first
         currency, instrument_type = instruments.get(order.symbol, (None, None))
         converter = converters.setdefault(currency, fx.Converter(session, currency))
         in_eur = converter.to_eur(float(price) * float(order.quantity), day)
@@ -662,6 +709,10 @@ def process_user(session: Session, user_id: str) -> tuple[int, int]:
         order.reserved = None
         order.closed_at = dt.datetime.now(dt.UTC)
         filled += 1
+        if order.side == "buy" and (order.stop_loss is not None or order.take_profit is not None):
+            _place_exits(session, order)
+        if order.parent_id is not None:
+            _cancel_siblings(session, order)
         session.flush()
 
     session.commit()

@@ -334,6 +334,9 @@ export type OrderInput = {
   price?: number | null
   // Why the trader places it (their journal), at most 280 characters.
   note?: string | null
+  // Buys only: exits placed once the buy fills, the first to fill cancels the other.
+  stop_loss?: number | null
+  take_profit?: number | null
 }
 
 export type Order = {
@@ -357,6 +360,10 @@ export type Order = {
   note: string | null
   closed_at: string | null
   reason: string | null
+  stop_loss?: number | null
+  take_profit?: number | null
+  /** The buy whose stop-loss or target this sell is. */
+  parent_id?: number | null
 }
 
 export type Position = {

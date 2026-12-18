@@ -368,6 +368,11 @@ export const zh: Messages = {
     sending: '提交中…',
     submitBuy: '提交买入订单',
     submitSell: '提交卖出订单',
+    exitStop: '止损',
+    exitTarget: '目标价',
+    optional: '可选',
+    exitOf: '买入的退出单',
+    exitsHelp: '买入成交后，止损和目标价变为两个卖出订单：先成交的一个会取消另一个。',
     short: '卖空',
     cover: '回补',
     submitShort: '提交卖空订单',
@@ -790,6 +795,9 @@ export const zh: Messages = {
     short_while_long: (p: Params) => `请先卖出您持有的 ${String(p.symbol)} 股票再卖空。`,
     buy_while_short: (p: Params) => `请先回补卖空的 ${String(p.symbol)} 股票。`,
     too_many_to_cover: (p: Params) => `您最多可回补 ${num(p.coverable)} 股 ${String(p.symbol)}。`,
+    exits_buy_only: () => '止损和目标价只能添加到买入订单。',
+    stop_above_price: (p: Params) => `止损价必须低于买入价（${num(p.price)}）。`,
+    target_below_price: (p: Params) => `目标价必须高于买入价（${num(p.price)}）。`,
     too_many_shares: (p: Params) =>
       `您最多可卖出 ${num(p.sellable)} 股 ${String(p.symbol)}` +
       (Number(p.engaged) > 0 ? `（其中 ${num(p.engaged)} 股已在待成交订单中）。` : '。'),

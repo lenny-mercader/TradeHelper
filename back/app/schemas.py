@@ -319,6 +319,9 @@ class OrderIn(BaseModel):
     price: Decimal | None = None
     # Why the trader places it (their journal), at most 280 characters.
     note: str | None = Field(default=None, max_length=280)
+    # Buys only: exits placed once the buy fills (stop below, target above), first one wins.
+    stop_loss: Decimal | None = None
+    take_profit: Decimal | None = None
 
 
 class OrderOut(BaseModel):
@@ -342,6 +345,9 @@ class OrderOut(BaseModel):
     closed_at: dt.datetime | None
     # Rejected orders: JSON {code, params} (older rows: plain French text).
     reason: str | None
+    stop_loss: float | None = None
+    take_profit: float | None = None
+    parent_id: int | None = None  # the buy whose exit this sell is
 
 
 class PositionOut(BaseModel):

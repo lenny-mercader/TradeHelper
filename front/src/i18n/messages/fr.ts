@@ -380,6 +380,11 @@ export const fr = {
     sending: 'Envoi…',
     submitBuy: 'Passer l’ordre d’achat',
     submitSell: 'Passer l’ordre de vente',
+    exitStop: 'Stop-loss',
+    exitTarget: 'Objectif',
+    optional: 'Facultatif',
+    exitOf: 'sortie d’un achat',
+    exitsHelp: 'Une fois l’achat exécuté, le stop-loss et l’objectif deviennent deux ordres de vente : le premier exécuté annule l’autre.',
     short: 'Vendre à découvert',
     cover: 'Racheter',
     submitShort: 'Passer la vente à découvert',
@@ -820,6 +825,9 @@ export const fr = {
     short_while_long: (p: Params) => `Vendez d’abord vos actions ${String(p.symbol)} avant de les vendre à découvert.`,
     buy_while_short: (p: Params) => `Rachetez d’abord les actions ${String(p.symbol)} vendues à découvert.`,
     too_many_to_cover: (p: Params) => `Vous pouvez racheter au plus ${num(p.coverable)} action(s) de ${String(p.symbol)}.`,
+    exits_buy_only: () => 'Le stop-loss et l’objectif ne s’ajoutent qu’à un achat.',
+    stop_above_price: (p: Params) => `Le stop-loss doit être sous le prix d’achat (${num(p.price)}).`,
+    target_below_price: (p: Params) => `L’objectif doit être au-dessus du prix d’achat (${num(p.price)}).`,
     too_many_shares: (p: Params) =>
       `Vous pouvez vendre au plus ${num(p.sellable)} action${Number(p.sellable) > 1 ? 's' : ''} de ${String(p.symbol)}` +
       (Number(p.engaged) > 0 ? ` (${num(p.engaged)} déjà engagée${Number(p.engaged) > 1 ? 's' : ''} dans un ordre en attente).` : '.'),

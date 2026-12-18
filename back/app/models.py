@@ -146,6 +146,11 @@ class Order(Base):
     note: Mapped[str | None] = mapped_column(String(280))
     # Why it was rejected (or cancelled by the system), shown to the user.
     reason: Mapped[str | None] = mapped_column(String(160))
+    # A buy's exits, in the instrument's currency: once it fills they become two sells (a stop
+    # and a limit) with `parent_id` set, and the first of them to fill cancels the other.
+    stop_loss: Mapped[Decimal | None] = mapped_column(PRICE)
+    take_profit: Mapped[Decimal | None] = mapped_column(PRICE)
+    parent_id: Mapped[int | None] = mapped_column(BigInteger, ForeignKey("orders.id", ondelete="CASCADE"))
 
 
 class DailyPrice(Base):

@@ -381,6 +381,11 @@ export const ru: Messages = {
     sending: 'Отправка…',
     submitBuy: 'Выставить ордер на покупку',
     submitSell: 'Выставить ордер на продажу',
+    exitStop: 'Стоп-лосс',
+    exitTarget: 'Цель',
+    optional: 'Необязательно',
+    exitOf: 'выход из покупки',
+    exitsHelp: 'После исполнения покупки стоп-лосс и цель становятся двумя ордерами на продажу: первый исполненный отменяет другой.',
     short: 'Продать в шорт',
     cover: 'Откупить',
     submitShort: 'Выставить короткую продажу',
@@ -818,6 +823,9 @@ export const ru: Messages = {
     short_while_long: (p: Params) => `Сначала продайте свои акции ${String(p.symbol)}, затем открывайте шорт.`,
     buy_while_short: (p: Params) => `Сначала откупите проданные в шорт акции ${String(p.symbol)}.`,
     too_many_to_cover: (p: Params) => `Можно откупить не более ${num(p.coverable)} акций ${String(p.symbol)}.`,
+    exits_buy_only: () => 'Стоп-лосс и цель можно добавить только к покупке.',
+    stop_above_price: (p: Params) => `Стоп-лосс должен быть ниже цены покупки (${num(p.price)}).`,
+    target_below_price: (p: Params) => `Цель должна быть выше цены покупки (${num(p.price)}).`,
     too_many_shares: (p: Params) =>
       `Можно продать не более ${stocksAcc(Number(p.sellable))} ${String(p.symbol)}` +
       (Number(p.engaged) > 0 ? ` (${num(p.engaged)} уже в ожидающем ордере).` : '.'),

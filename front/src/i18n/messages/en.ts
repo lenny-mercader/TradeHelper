@@ -378,6 +378,11 @@ export const en: Messages = {
     sending: 'Sending…',
     submitBuy: 'Place buy order',
     submitSell: 'Place sell order',
+    exitStop: 'Stop-loss',
+    exitTarget: 'Target',
+    optional: 'Optional',
+    exitOf: 'exit of a buy',
+    exitsHelp: 'Once the buy fills, the stop-loss and the target become two sell orders: the first to fill cancels the other.',
     short: 'Sell short',
     cover: 'Buy to cover',
     submitShort: 'Place short sale',
@@ -815,6 +820,9 @@ export const en: Messages = {
     short_while_long: (p: Params) => `Sell your ${String(p.symbol)} shares before shorting them.`,
     buy_while_short: (p: Params) => `Buy back the shorted ${String(p.symbol)} shares first.`,
     too_many_to_cover: (p: Params) => `You can buy back at most ${num(p.coverable)} share(s) of ${String(p.symbol)}.`,
+    exits_buy_only: () => 'A stop-loss and a target can only be added to a buy.',
+    stop_above_price: (p: Params) => `The stop-loss must be below the buy price (${num(p.price)}).`,
+    target_below_price: (p: Params) => `The target must be above the buy price (${num(p.price)}).`,
     too_many_shares: (p: Params) =>
       `You can sell at most ${num(p.sellable)} share${s(Number(p.sellable))} of ${String(p.symbol)}` +
       (Number(p.engaged) > 0 ? ` (${num(p.engaged)} already in a pending order).` : '.'),

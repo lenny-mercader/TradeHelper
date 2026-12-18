@@ -379,6 +379,11 @@ export const es: Messages = {
     sending: 'Enviando…',
     submitBuy: 'Enviar la orden de compra',
     submitSell: 'Enviar la orden de venta',
+    exitStop: 'Stop-loss',
+    exitTarget: 'Objetivo',
+    optional: 'Opcional',
+    exitOf: 'salida de una compra',
+    exitsHelp: 'Una vez ejecutada la compra, el stop-loss y el objetivo se convierten en dos órdenes de venta: la primera ejecutada anula la otra.',
     short: 'Vender en corto',
     cover: 'Recomprar',
     submitShort: 'Enviar la venta en corto',
@@ -816,6 +821,9 @@ export const es: Messages = {
     short_while_long: (p: Params) => `Venda primero sus acciones ${String(p.symbol)} antes de venderlas en corto.`,
     buy_while_short: (p: Params) => `Recompre primero las acciones ${String(p.symbol)} vendidas en corto.`,
     too_many_to_cover: (p: Params) => `Puede recomprar como máximo ${num(p.coverable)} acción(es) de ${String(p.symbol)}.`,
+    exits_buy_only: () => 'El stop-loss y el objetivo solo se añaden a una compra.',
+    stop_above_price: (p: Params) => `El stop-loss debe estar por debajo del precio de compra (${num(p.price)}).`,
+    target_below_price: (p: Params) => `El objetivo debe estar por encima del precio de compra (${num(p.price)}).`,
     too_many_shares: (p: Params) =>
       `Puede vender como máximo ${num(p.sellable)} accion${Number(p.sellable) === 1 ? '' : 'es'} de ${String(p.symbol)}` +
       (Number(p.engaged) > 0 ? ` (${num(p.engaged)} ya en una orden pendiente).` : '.'),

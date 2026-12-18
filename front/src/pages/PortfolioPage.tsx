@@ -366,7 +366,17 @@ function Orders({ orders, onChange }: { orders: Order[]; onChange: () => void })
                 <td className="left">
                   <span className={o.side === 'buy' || o.side === 'cover' ? 'up' : 'down'}>{t.trading.side[o.side]}</span>{' '}
                   {formatQuantity(o.quantity)} <Link to={`/stock/${encodeURIComponent(o.symbol)}`}>{o.symbol}</Link>
-                  <div className="muted small">{t.trading.type[o.type]}</div>
+                  <div className="muted small">
+                    {t.trading.type[o.type]}
+                    {o.parent_id != null && ` · ${t.order.exitOf}`}
+                  </div>
+                  {(o.stop_loss != null || o.take_profit != null) && (
+                    <div className="muted small">
+                      {o.stop_loss != null && `${t.order.exitStop} ${formatLocal(o.stop_loss, o.currency)}`}
+                      {o.stop_loss != null && o.take_profit != null && ' · '}
+                      {o.take_profit != null && `${t.order.exitTarget} ${formatLocal(o.take_profit, o.currency)}`}
+                    </div>
+                  )}
                   {o.note && <div className="small wrap order-note-text">« {o.note} »</div>}
                   <div className="muted small mobile-only">
                     {t.portfolio.placedOn(formatDate(o.placed_on))}
