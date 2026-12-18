@@ -135,6 +135,10 @@ class Order(Base):
     fill_amount: Mapped[Decimal | None] = mapped_column(MONEY)
     ref_open: Mapped[Decimal | None] = mapped_column(PRICE)
     closed_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
+    # Simulated brokerage fee in EUR, paid on top of a buy and out of a sell (null before fees).
+    fee: Mapped[Decimal | None] = mapped_column(MONEY)
+    # Why the trader placed it, in their own words: their trading journal.
+    note: Mapped[str | None] = mapped_column(String(280))
     # Why it was rejected (or cancelled by the system), shown to the user.
     reason: Mapped[str | None] = mapped_column(String(160))
 

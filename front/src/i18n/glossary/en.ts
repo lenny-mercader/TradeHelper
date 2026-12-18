@@ -149,4 +149,16 @@ export const en: Glossary = {
     term: 'Diversification',
     text: 'Spreading money over several stocks, sectors and countries, so that bad news about one doesn’t weigh on the whole portfolio.',
   },
+  fees: {
+    term: 'Brokerage fees',
+    text: 'What the broker takes on each order. Here they are simulated: 0.1% of the amount (at least €1) for a stock, 0.25% for a cryptocurrency. Buying and selling often makes them add up fast.',
+  },
+  takeProfit: {
+    term: 'Taking profit',
+    text: 'Selling when the price reaches a target set in advance, to lock in the gain. On the site, it is a limit sell order above the current price.',
+  },
+  winRate: {
+    term: 'Win rate',
+    text: 'The share of your sells made at a gain. 40% can be enough if your average gains are much bigger than your average losses.',
+  },
 }

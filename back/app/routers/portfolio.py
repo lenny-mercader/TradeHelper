@@ -13,6 +13,7 @@ from app.schemas import (
     OrderIn,
     OrderOut,
     PortfolioHistory,
+    JournalOut,
     PortfolioOut,
     PositionOut,
 )
@@ -44,6 +45,8 @@ def _order_out(order: Order, instrument: Instrument | None) -> OrderOut:
         filled_on=order.filled_on,
         fill_price=num(order.fill_price),
         fill_amount=num(order.fill_amount),
+        fee=num(order.fee),
+        note=order.note,
         closed_at=order.closed_at,
         reason=order.reason,
     )
@@ -60,6 +63,7 @@ def get_portfolio(session: SessionDep, settings: SettingsDep, user_id: CurrentUs
         dim: [AllocationSlice(label=label, percent=pct) for label, pct in slices]
         for dim, slices in s.allocation.items()
     }
+    data["journal"] = JournalOut(**data["journal"])
     return PortfolioOut(**data)
 
 
@@ -92,7 +96,7 @@ def place_order(
     instrument = load_instrument(session, settings, body.symbol)
     try:
         order = trading.place_order(
-            session, user_id, instrument, body.side, body.type, body.quantity, body.price
+            session, user_id, instrument, body.side, body.type, body.quantity, body.price, body.note
         )
     except trading.OrderError as exc:
         session.rollback()

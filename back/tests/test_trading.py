@@ -5,7 +5,16 @@ from decimal import Decimal as D
 
 import pytest
 
-from app.services.trading import Fill, build_book, fill_price, is_fractional, split_factor, valid_quantity
+from app.services.portfolio import journal
+from app.services.trading import (
+    Fill,
+    build_book,
+    fee_for,
+    fill_price,
+    is_fractional,
+    split_factor,
+    valid_quantity,
+)
 
 DAY = dt.date(2026, 12, 1)
 
@@ -163,3 +172,45 @@ def test_a_crypto_holding_is_sold_whole_and_never_snapped():
 def test_a_tiny_crypto_holding_stays_in_the_book():
     book = build_book([buy("BTC-USD", D("0.0002"), "8"), sell("BTC-USD", D("0.0001"), "4")])
     assert book.positions["BTC-USD"].quantity == D("0.0001")
+
+
+def test_fees_follow_an_online_broker():
+    assert fee_for(D("5000.00"), fractional=False) == D("5.00")  # 0.1 %
+    assert fee_for(D("300.00"), fractional=False) == D("1.00")  # at least 1 EUR
+    assert fee_for(D("400.00"), fractional=True) == D("1.00")  # crypto: 0.25 %, no minimum
+    assert fee_for(D("1.00"), fractional=True) == D("0.00")
+
+
+def test_fees_count_in_the_cost_and_the_gain():
+    day = dt.date(2026, 12, 1)
+    book = build_book(
+        [
+            Fill("AAPL", "buy", D(10), D("1000.00"), day, fee=D("1.00")),
+            Fill("AAPL", "sell", D(10), D("1010.00"), day + dt.timedelta(days=1), fee=D("1.01")),
+        ]
+    )
+    # +10 EUR on the price, but 2.01 EUR of fees: the round trip gains 7.99 EUR.
+    assert book.realized == D("7.99")
+    assert book.fees == D("2.01")
+    assert book.cash_flow == D("7.99")
+    assert [t.gain for t in book.trades] == [D("7.99")]
+
+
+def test_journal_counts_wins_and_losses():
+    day = dt.date(2026, 12, 1)
+    book = build_book(
+        [
+            Fill("A", "buy", D(1), D("100.00"), day),
+            Fill("B", "buy", D(1), D("100.00"), day),
+            Fill("C", "buy", D(1), D("100.00"), day),
+            Fill("A", "sell", D(1), D("110.00"), day),  # +10 %
+            Fill("B", "sell", D(1), D("130.00"), day),  # +30 %
+            Fill("C", "sell", D(1), D("95.00"), day),  # -5 %
+        ]
+    )
+    j = journal(book.trades)
+    assert (j.trades, j.wins) == (3, 2)
+    assert j.win_rate == pytest.approx(200 / 3)
+    assert j.average_gain == pytest.approx(20)
+    assert j.average_loss == pytest.approx(-5)
+    assert journal([]).win_rate is None

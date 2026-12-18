@@ -327,6 +327,8 @@ export type OrderInput = {
   type: OrderType
   quantity: number
   price?: number | null
+  // Why the trader places it (their journal), at most 280 characters.
+  note?: string | null
 }
 
 export type Order = {
@@ -345,6 +347,9 @@ export type Order = {
   filled_on: string | null
   fill_price: number | null
   fill_amount: number | null
+  // Simulated brokerage fee (EUR); null before fees existed or until filled.
+  fee: number | null
+  note: string | null
   closed_at: string | null
   reason: string | null
 }
@@ -371,6 +376,15 @@ export type Position = {
 
 export type AllocationSlice = { label: string; percent: number }
 
+/** The trader's sells, fees included: how many, how many at a gain, and the average gain and loss (%). */
+export type Journal = {
+  trades: number
+  wins: number
+  win_rate: number | null
+  average_gain: number | null
+  average_loss: number | null
+}
+
 export type Portfolio = {
   initial_cash: number
   cash: number
@@ -381,6 +395,8 @@ export type Portfolio = {
   pnl: number
   pnl_percent: number
   realized: number
+  fees: number
+  journal: Journal
   started_on: string
   benchmark_percent: number | null
   positions: Position[]

@@ -6,8 +6,10 @@ Rules (see also models.Order):
 - Limit buy: fills at the open if it is at or below the limit, else at the limit if the day's low
   reaches it. Limit sell and stop sell mirror that on the high / low.
 - Whole shares for stocks; cryptocurrencies down to 8 decimals (a buy of at least 1 EUR). No
-  short selling, no leverage, no fees. Amounts are in EUR, converted at the fill day's rate;
+  short selling, no leverage. Amounts are in EUR, converted at the fill day's rate;
   prices stay in the instrument's currency.
+- A simulated brokerage fee is charged on every fill (see fee_for): paid on top of a buy, taken
+  out of a sell. It counts in the cost of the shares, so a round trip must beat it to gain.
 - Pending buys reserve cash, pending sells reserve shares. A buy that no longer fits the cash
   when it fills (the price moved up) is rejected, never partially filled.
 """
@@ -34,6 +36,14 @@ FRACTION_DIGITS = 8
 MIN_FRACTIONAL_BUY_EUR = Decimal("1")
 CENT = Decimal("0.01")
 SPLIT_THRESHOLD = Decimal("0.2")
+
+# Simulated brokerage fees, like an online broker's: stocks 0.1 % of the amount, at least 1 EUR
+# (so small orders cost proportionally more, as they do for real); cryptocurrencies 0.25 %, no
+# minimum (a 1 EUR buy is allowed).
+STOCK_FEE_RATE = Decimal("0.001")
+STOCK_FEE_MIN = Decimal("1.00")
+CRYPTO_FEE_RATE = Decimal("0.0025")
+NOTE_MAX = 280
 
 SIDES = ("buy", "sell")
 TYPES = ("market", "limit", "stop")
@@ -104,6 +114,13 @@ def split_factor(ref_price: Decimal | None, current_price: Decimal | None) -> De
     return Decimal(1) if abs(factor - 1) < SPLIT_THRESHOLD else factor
 
 
+def fee_for(amount: Decimal, fractional: bool) -> Decimal:
+    """The simulated brokerage fee on an order of `amount` EUR."""
+    if fractional:
+        return money(amount * CRYPTO_FEE_RATE)
+    return max(money(amount * STOCK_FEE_RATE), STOCK_FEE_MIN)
+
+
 def _snap(quantity: Decimal) -> Decimal:
     """Whole shares stay whole after a split adjustment despite price rounding."""
     nearest = quantity.to_integral_value()
@@ -118,6 +135,7 @@ class Fill:
     amount: Decimal  # EUR
     filled_on: dt.date
     factor: Decimal = Decimal(1)  # see split_factor
+    fee: Decimal = Decimal(0)  # EUR
 
     @property
     def shares(self) -> Decimal:
@@ -155,10 +173,26 @@ def valid_quantity(quantity: Decimal, fractional: bool) -> bool:
 
 
 @dataclass
+class ClosedTrade:
+    """One sell: what it brought in (net of fees) against what the shares sold had cost."""
+
+    symbol: str
+    filled_on: dt.date
+    gain: Decimal  # EUR, fees included
+    cost: Decimal  # EUR, fees included
+
+    @property
+    def percent(self) -> float:
+        return float(self.gain / self.cost * 100) if self.cost else 0.0
+
+
+@dataclass
 class Book:
     positions: dict[str, Position] = field(default_factory=dict)
-    realized: Decimal = Decimal(0)  # EUR, on sells
-    cash_flow: Decimal = Decimal(0)  # EUR: sells minus buys
+    realized: Decimal = Decimal(0)  # EUR, on sells, net of fees
+    cash_flow: Decimal = Decimal(0)  # EUR: sells minus buys, net of fees
+    fees: Decimal = Decimal(0)  # EUR, every fee paid
+    trades: list[ClosedTrade] = field(default_factory=list)
 
 
 def build_book(fills: list[Fill]) -> Book:
@@ -167,15 +201,18 @@ def build_book(fills: list[Fill]) -> Book:
     for f in fills:
         pos = book.positions.setdefault(f.symbol, Position(f.symbol))
         shares = f.shares
+        book.fees += f.fee
         if f.side == "buy":
             pos.quantity += shares
-            pos.cost += f.amount
-            book.cash_flow -= f.amount
+            pos.cost += f.amount + f.fee
+            book.cash_flow -= f.amount + f.fee
             continue
         shares = min(shares, pos.quantity)
         cost_out = pos.cost * shares / pos.quantity if pos.quantity else Decimal(0)
-        book.realized += f.amount - cost_out
-        book.cash_flow += f.amount
+        proceeds = f.amount - f.fee
+        book.realized += proceeds - cost_out
+        book.cash_flow += proceeds
+        book.trades.append(ClosedTrade(f.symbol, f.filled_on, proceeds - cost_out, cost_out))
         pos.quantity -= shares
         pos.cost -= cost_out
         # Below a satoshi: rounding dust, not a holding (0.0001 BTC is a few euros).
@@ -241,6 +278,7 @@ def fills(session: Session, user_id: str) -> list[Fill]:
             amount=o.fill_amount or Decimal(0),
             filled_on=o.filled_on,  # type: ignore[arg-type]
             factor=split_factor(o.ref_open, current.get((o.symbol, o.filled_on))),
+            fee=o.fee or Decimal(0),
         )
         for o in rows
     ]
@@ -277,6 +315,7 @@ def place_order(
     type_: str,
     quantity: Decimal,
     price: Decimal | None,
+    note: str | None = None,
 ) -> Order:
     """Validate and record a pending order. `instrument` must have its history loaded."""
     if side not in SIDES or type_ not in TYPES:
@@ -320,13 +359,13 @@ def place_order(
         estimate = fx.Converter(session, instrument.currency).to_eur(float(unit) * float(quantity), today)
         if estimate is None:
             raise OrderError("no_rate", "No exchange rate for this currency")
-        reserved = money(estimate)
-        if fractional and reserved < MIN_FRACTIONAL_BUY_EUR:
+        if fractional and money(estimate) < MIN_FRACTIONAL_BUY_EUR:
             raise OrderError(
                 "below_minimum",
                 f"Buy at least {eur(MIN_FRACTIONAL_BUY_EUR)} worth",
                 minimum=float(MIN_FRACTIONAL_BUY_EUR),
             )
+        reserved = money(estimate) + fee_for(money(estimate), fractional)
         available = portfolio.cash - reserved_cash(pending)
         if reserved > available:
             raise OrderError(
@@ -364,6 +403,7 @@ def place_order(
         status="pending",
         placed_on=today,
         reserved=reserved,
+        note=(note or "").strip()[:NOTE_MAX] or None,
     )
     session.add(order)
     session.commit()
@@ -449,21 +489,22 @@ def process_user(session: Session, user_id: str) -> tuple[int, int]:
         if in_eur is None:
             continue  # no exchange rate yet: retried on the next run
         amount = money(in_eur)
+        fee = fee_for(amount, is_fractional(instrument_type))
 
         if order.side == "buy":
             still_pending = [o for o in pending if o.status == "pending"]
             available = portfolio.cash - reserved_cash(still_pending, exclude=order)
-            if amount > available:
+            if amount + fee > available:
                 _reject(
                     order,
                     "insufficient_funds_on",
                     day=day.isoformat(),
-                    needed=float(amount),
+                    needed=float(amount + fee),
                     available=float(available),
                 )
                 rejected += 1
                 continue
-            portfolio.cash -= amount
+            portfolio.cash -= amount + fee
         else:
             session.flush()
             held = build_book(fills(session, user_id)).positions.get(order.symbol)
@@ -471,12 +512,13 @@ def process_user(session: Session, user_id: str) -> tuple[int, int]:
                 _reject(order, "not_enough_shares")
                 rejected += 1
                 continue
-            portfolio.cash += amount
+            portfolio.cash += amount - fee
 
         order.status = "filled"
         order.filled_on = day
         order.fill_price = price
         order.fill_amount = amount
+        order.fee = fee
         # The open, not the close: it is final once the session has started, while the stored
         # bar of a session in progress (Yahoo) has a provisional close.
         order.ref_open = bar.open

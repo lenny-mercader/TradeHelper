@@ -149,4 +149,16 @@ export const es: Glossary = {
     term: 'Diversificación',
     text: 'Repartir el dinero entre varias acciones, sectores y países, para que una mala noticia sobre una no pese en toda la cartera.',
   },
+  fees: {
+    term: 'Comisiones de corretaje',
+    text: 'Lo que el bróker cobra en cada orden. Aquí son simuladas: 0,1 % del importe (mínimo 1 €) para una acción, 0,25 % para una criptomoneda. Comprar y vender a menudo las hace subir rápido.',
+  },
+  takeProfit: {
+    term: 'Toma de beneficios',
+    text: 'Vender cuando el precio alcanza un objetivo fijado de antemano, para asegurar la ganancia. En el sitio es una orden de venta limitada por encima del precio actual.',
+  },
+  winRate: {
+    term: 'Tasa de acierto',
+    text: 'La parte de sus ventas hechas con ganancia. Un 40 % puede bastar si sus ganancias medias son mucho mayores que sus pérdidas medias.',
+  },
 }

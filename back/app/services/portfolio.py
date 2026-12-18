@@ -101,6 +101,29 @@ class PositionView:
 
 
 @dataclass
+class Journal:
+    """What the trader's sells add up to (fees included): the journal's scoreboard."""
+
+    trades: int
+    wins: int
+    win_rate: float | None  # % of sells at a gain
+    average_gain: float | None  # %, over the sells at a gain
+    average_loss: float | None  # %, over the sells at a loss (negative)
+
+
+def journal(trades: list[trading.ClosedTrade]) -> Journal:
+    gains = [t.percent for t in trades if t.gain > 0]
+    losses = [t.percent for t in trades if t.gain <= 0]
+    return Journal(
+        trades=len(trades),
+        wins=len(gains),
+        win_rate=len(gains) / len(trades) * 100 if trades else None,
+        average_gain=sum(gains) / len(gains) if gains else None,
+        average_loss=sum(losses) / len(losses) if losses else None,
+    )
+
+
+@dataclass
 class Summary:
     initial_cash: float
     cash: float
@@ -111,6 +134,8 @@ class Summary:
     pnl: float
     pnl_percent: float
     realized: float
+    fees: float  # every simulated brokerage fee paid since the start
+    journal: Journal
     started_on: dt.date
     benchmark_percent: float | None
     positions: list[PositionView]
@@ -231,6 +256,8 @@ def summary(session: Session, portfolio: Portfolio) -> Summary:
         pnl=total - initial,
         pnl_percent=(total / initial - 1) * 100 if initial else 0,
         realized=float(book.realized),
+        fees=float(book.fees),
+        journal=journal(book.trades),
         started_on=portfolio.started_on,
         benchmark_percent=benchmark_percent(
             session, portfolio.started_on, live_quotes.get(BENCHMARK)

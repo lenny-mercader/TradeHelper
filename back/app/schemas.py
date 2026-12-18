@@ -4,7 +4,7 @@ import datetime as dt
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class Quote(BaseModel):
@@ -316,6 +316,8 @@ class OrderIn(BaseModel):
     quantity: Decimal
     # Limit price or stop trigger; ignored for market orders.
     price: Decimal | None = None
+    # Why the trader places it (their journal), at most 280 characters.
+    note: str | None = Field(default=None, max_length=280)
 
 
 class OrderOut(BaseModel):
@@ -334,6 +336,8 @@ class OrderOut(BaseModel):
     filled_on: dt.date | None
     fill_price: float | None
     fill_amount: float | None
+    fee: float | None  # simulated brokerage fee, EUR (null: placed before fees, or not filled)
+    note: str | None
     closed_at: dt.datetime | None
     # Rejected orders: JSON {code, params} (older rows: plain French text).
     reason: str | None
@@ -364,6 +368,14 @@ class AllocationSlice(BaseModel):
     percent: float
 
 
+class JournalOut(BaseModel):
+    trades: int
+    wins: int
+    win_rate: float | None
+    average_gain: float | None
+    average_loss: float | None
+
+
 class PortfolioOut(BaseModel):
     initial_cash: float
     cash: float
@@ -375,6 +387,8 @@ class PortfolioOut(BaseModel):
     pnl: float
     pnl_percent: float
     realized: float
+    fees: float
+    journal: JournalOut
     started_on: dt.date
     # S&P 500 change (EUR) over the same period, for comparison.
     benchmark_percent: float | None

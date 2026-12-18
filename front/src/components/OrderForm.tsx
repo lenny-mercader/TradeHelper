@@ -2,6 +2,12 @@ import { type FormEvent, useState } from 'react'
 import { api, type OrderSide, type OrderType, type Quote } from '../api'
 import { formatEur, formatLocal, formatQuantity } from '../format'
 import { useT } from '../i18n/context'
+import { Term } from './Term'
+
+/** The server's simulated brokerage fee (services/trading.py fee_for), for the estimate. */
+function estimatedFee(amount: number, fractional: boolean) {
+  return fractional ? amount * 0.0025 : Math.max(amount * 0.001, 1)
+}
 
 type Props = {
   quote: Quote
@@ -19,6 +25,7 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
   const fractional = quote.type === 'CRYPTOCURRENCY'
   const [quantity, setQuantity] = useState(fractional ? '' : '1')
   const [price, setPrice] = useState('')
+  const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
@@ -56,7 +63,9 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
         type,
         quantity: qty,
         price: needsPrice ? priceValue : null,
+        note: note.trim() || null,
       })
+      setNote('')
       setDone(t.order.placed(side, formatQuantity(qty), quote.symbol))
       onPlaced?.()
     } catch (err) {
@@ -87,7 +96,15 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
           ))}
         </div>
       </div>
-      <p className="muted order-help">{t.trading.typeHelp[type]}</p>
+      <p className="muted order-help">
+        {side === 'sell' && type === 'limit' ? (
+          <>
+            <Term id="takeProfit" /> — {t.order.takeProfitHelp}
+          </>
+        ) : (
+          t.trading.typeHelp[type]
+        )}
+      </p>
 
       <div className="order-form-row">
         <label>
@@ -115,6 +132,16 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
             />
           </label>
         )}
+        <label className="order-note">
+          {t.order.note}
+          <textarea
+            rows={2}
+            maxLength={280}
+            placeholder={t.order.notePlaceholder}
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+          />
+        </label>
         <button type="submit" disabled={busy || !validQty || !validPrice}>
           {busy ? t.order.sending : side === 'buy' ? t.order.submitBuy : t.order.submitSell}
         </button>
@@ -122,7 +149,14 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
 
       <p className="muted order-help">
         {t.order.lastPrice(formatLocal(quote.close_local, quote.currency), formatEur(quote.close))}
-        {estimate != null && <> · {t.order.estimate(formatEur(estimate))}</>}
+        {estimate != null && (
+          <>
+            {' · '}
+            {t.order.estimate(formatEur(estimate))}
+            {' · '}
+            <Term id="fees">{t.order.fees(formatEur(estimatedFee(estimate, fractional)))}</Term>
+          </>
+        )}
         {held != null && side === 'sell' && (
           <>
             {' · '}

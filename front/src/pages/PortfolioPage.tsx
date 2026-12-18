@@ -137,6 +137,9 @@ export function PortfolioPage() {
           <Status loading={orders.loading} error={orders.error} />
           {orders.data && <Orders orders={orders.data} onChange={reload} />}
 
+          <h2 className="section-title">{t.portfolio.journalTitle}</h2>
+          <Journal p={p} />
+
           {p.positions.length > 0 && (
             <>
               <h2 className="section-title">{t.portfolio.allocation}</h2>
@@ -200,6 +203,44 @@ function Summary({ p }: { p: Portfolio }) {
         <span className="muted"><Term id="realized">{t.portfolio.realized}</Term></span>
         <strong className={trendClass(p.realized)}>{formatEur(p.realized)}</strong>
       </div>
+      <div>
+        <span className="muted"><Term id="fees">{t.portfolio.fees}</Term></span>
+        <strong>{formatEur(p.fees)}</strong>
+      </div>
+    </div>
+  )
+}
+
+/** The scoreboard of the trader's sells (fees included); their reasons are in the orders' notes. */
+function Journal({ p }: { p: Portfolio }) {
+  const t = useT()
+  const j = p.journal
+  return (
+    <div className="panel">
+      <p className="muted">{t.portfolio.journalIntro}</p>
+      {j.trades === 0 ? (
+        <p className="muted">{t.portfolio.journalEmpty}</p>
+      ) : (
+        <div className="stats">
+          <div>
+            <span className="muted">{t.portfolio.journalTrades}</span>
+            <strong>{j.trades}</strong>
+          </div>
+          <div>
+            <span className="muted"><Term id="winRate">{t.portfolio.journalWinRate}</Term></span>
+            <strong>{formatRatio(j.win_rate)}</strong>
+            <span className="muted small">{j.wins} / {j.trades}</span>
+          </div>
+          <div>
+            <span className="muted">{t.portfolio.journalAvgGain}</span>
+            <strong className={trendClass(j.average_gain)}>{formatPercent(j.average_gain)}</strong>
+          </div>
+          <div>
+            <span className="muted">{t.portfolio.journalAvgLoss}</span>
+            <strong className={trendClass(j.average_loss)}>{formatPercent(j.average_loss)}</strong>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -323,6 +364,7 @@ function Orders({ orders, onChange }: { orders: Order[]; onChange: () => void })
                   <span className={o.side === 'buy' ? 'up' : 'down'}>{t.trading.side[o.side]}</span>{' '}
                   {formatQuantity(o.quantity)} <Link to={`/stock/${encodeURIComponent(o.symbol)}`}>{o.symbol}</Link>
                   <div className="muted small">{t.trading.type[o.type]}</div>
+                  {o.note && <div className="small wrap order-note-text">« {o.note} »</div>}
                   <div className="muted small mobile-only">
                     {t.portfolio.placedOn(formatDate(o.placed_on))}
                     {o.price != null && ` · ${t.portfolio.askedPrice(formatLocal(o.price, o.currency))}`}
@@ -350,8 +392,12 @@ function Orders({ orders, onChange }: { orders: Order[]; onChange: () => void })
                 </td>
                 <td className="hide-mobile">{o.fill_price != null ? formatLocal(o.fill_price, o.currency) : '—'}</td>
                 <td>
-                  {o.fill_amount != null
-                    ? formatEur(o.fill_amount)
+                  {o.fill_amount != null ? (
+                    <>
+                      {formatEur(o.fill_amount)}
+                      {o.fee != null && <div className="muted small">{t.portfolio.feeLine(formatEur(o.fee))}</div>}
+                    </>
+                  )
                     : o.reserved != null
                       ? <span className="muted">≈ {formatEur(o.reserved)}</span>
                       : '—'}

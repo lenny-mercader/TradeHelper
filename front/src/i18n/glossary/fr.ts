@@ -151,6 +151,18 @@ export const fr = {
     term: 'Diversification',
     text: 'Répartir son argent entre plusieurs actions, secteurs et pays, pour qu’une mauvaise nouvelle sur l’une ne pèse pas sur tout le portefeuille.',
   },
+  fees: {
+    term: 'Frais de courtage',
+    text: 'Ce que le courtier prend sur chaque ordre. Ici, ils sont simulés : 0,1 % du montant (1 € minimum) pour une action, 0,25 % pour une cryptomonnaie. Acheter et revendre souvent les fait vite grimper.',
+  },
+  takeProfit: {
+    term: 'Prise de bénéfice',
+    text: 'Vendre quand le cours atteint un objectif fixé à l’avance, pour encaisser le gain. Sur le site, c’est un ordre de vente à cours limité au-dessus du cours actuel.',
+  },
+  winRate: {
+    term: 'Taux de réussite',
+    text: 'La part de vos ventes faites avec un gain. Un taux de 40 % peut suffire si vos gains moyens sont bien plus grands que vos pertes moyennes.',
+  },
 } satisfies Record<string, { term: string; text: string }>
 
 export type TermId = keyof typeof fr
