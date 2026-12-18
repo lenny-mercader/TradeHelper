@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.models import UsSnapshot
 from app.providers import yahoo
+from app.services import alerts
 from app.services.crypto import refresh_crypto
 from app.services.world import refresh_world
 
@@ -65,9 +66,16 @@ def refresh_us_live(session: Session) -> str:
     return f"ok: {len(changes)}/{len(rows)} US stocks live" + (f" ({day})" if day else "")
 
 
-def intraday_refresh(session: Session, _settings: Settings) -> dict[str, str]:
+def intraday_refresh(session: Session, settings: Settings) -> dict[str, str]:
     results: dict[str, str] = {}
-    for name, step in (("us_live", refresh_us_live), ("world", refresh_world), ("crypto", refresh_crypto)):
+    steps = (
+        ("us_live", refresh_us_live),
+        ("world", refresh_world),
+        ("crypto", refresh_crypto),
+        # Last: e-mails the price alerts the session reached so far.
+        ("alerts", lambda s: alerts.notify_all(s, settings)),
+    )
+    for name, step in steps:
         try:
             results[name] = step(session)
         except Exception as exc:  # one failing source must not stop the others

@@ -13,7 +13,7 @@ from app.config import Settings
 from app.models import Instrument
 from app.providers.common import ProviderError, redact
 from app.providers.massive import MassiveClient
-from app.services import calendar, fx, instruments, market, trading
+from app.services import alerts, calendar, fx, instruments, market, trading
 from app.services.catalog import refresh_catalog
 from app.services.crypto import refresh_crypto
 from app.services.world import refresh_world
@@ -96,6 +96,11 @@ def daily_refresh(session: Session, settings: Settings) -> dict[str, str]:
         results["orders"] = trading.process_all(session)
 
     guard("orders", orders)
+
+    def alert_emails() -> None:
+        results["alerts"] = alerts.notify_all(session, settings)
+
+    guard("alerts", alert_emails)
     return results
 
 

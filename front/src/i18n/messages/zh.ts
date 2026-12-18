@@ -547,6 +547,9 @@ export const zh: Messages = {
     names: { us10y: '美国 10 年期国债收益率', gold: '黄金', oil: '布伦特原油' },
   },
   profilePage: {
+    alertEmails: '提醒触发时发送电子邮件',
+    alertEmailsHint: '发送到您账户的邮箱，交易时段内最多每 20 分钟一次。',
+    alertEmailsTo: (email: string) => `发送到 ${email}，交易时段内最多每 20 分钟一次。`,
     tabs: { pro: '专业模式和货币', display: '显示', charts: '图表', alerts: '我的提醒' },
     proSwitch: '已开启专业模式',
     proSwitchHint: '与网站名称旁的开关相同。',
@@ -776,6 +779,7 @@ export const zh: Messages = {
     escape: ' 按 Esc 取消。',
   },
   errors: {
+    no_email: () => '您的账户没有主邮箱地址。',
     pro_required: () => '请先在个人资料中解锁专业模式再创建提醒。',
     too_many_alerts: (p: Params) => `最多 ${num(p.max)} 个提醒：请先删除一个。`,
     unknown_type: () => '未知的订单类型。',

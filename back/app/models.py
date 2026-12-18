@@ -100,6 +100,9 @@ class Portfolio(Base):
     started_on: Mapped[dt.date] = mapped_column(Date)
     # Pro mode, unlocked once the user has passed the awareness quiz (services/profile.py).
     pro_unlocked: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # Where triggered price alerts are e-mailed (the Clerk account's primary address, copied when
+    # the user opts in); null: no e-mail.
+    alert_email: Mapped[str | None] = mapped_column(String(320))
     created_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -259,3 +262,5 @@ class PriceAlert(Base):
     )
     created_on: Mapped[dt.date] = mapped_column(Date)
     triggered_on: Mapped[dt.date | None] = mapped_column(Date)
+    # When the triggered alert was e-mailed (null: not sent, or e-mail not enabled then).
+    notified_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))

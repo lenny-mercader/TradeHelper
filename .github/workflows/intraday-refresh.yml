@@ -37,4 +37,7 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           # Required by the settings, unused by this job.
           MASSIVE_API_KEY: ${{ secrets.MASSIVE_API_KEY }}
+          # Price alert e-mails (Brevo): skipped while these secrets are not set.
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          ALERT_SENDER_EMAIL: ${{ secrets.ALERT_SENDER_EMAIL }}
         run: python -m app.jobs intraday

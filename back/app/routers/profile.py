@@ -1,10 +1,11 @@
-"""The signed-in user's profile: pro mode access."""
+"""The signed-in user's profile: pro mode access, e-mails of triggered price alerts."""
 
+from clerk_backend_api import Clerk
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel
 
 from app.auth import CurrentUser
-from app.routers.deps import SessionDep
+from app.routers.deps import SessionDep, SettingsDep
 from app.services import trading
 from app.services.profile import quiz_passed
 
@@ -13,6 +14,12 @@ router = APIRouter(prefix="/profile", tags=["profile"])
 
 class ProfileOut(BaseModel):
     pro_unlocked: bool
+    # Where triggered price alerts are e-mailed (null: off).
+    alert_email: str | None = None
+
+
+class AlertEmailIn(BaseModel):
+    enabled: bool
 
 
 class ProQuizIn(BaseModel):
@@ -23,7 +30,7 @@ class ProQuizIn(BaseModel):
 def get_profile(session: SessionDep, user_id: CurrentUser) -> ProfileOut:
     portfolio = trading.get_portfolio(session, user_id)
     session.commit()  # the account row may have just been created
-    return ProfileOut(pro_unlocked=portfolio.pro_unlocked)
+    return ProfileOut(pro_unlocked=portfolio.pro_unlocked, alert_email=portfolio.alert_email)
 
 
 @router.post("/pro")
@@ -34,4 +41,34 @@ def unlock_pro(body: ProQuizIn, session: SessionDep, user_id: CurrentUser) -> Pr
     portfolio = trading.get_portfolio(session, user_id, lock=True)
     portfolio.pro_unlocked = True
     session.commit()
-    return ProfileOut(pro_unlocked=True)
+    return ProfileOut(pro_unlocked=True, alert_email=portfolio.alert_email)
+
+
+def _primary_email(secret_key: str, user_id: str) -> str | None:
+    """The account's primary address, from Clerk (never from the browser: no e-mailing others)."""
+    user = Clerk(bearer_auth=secret_key).users.get(user_id=user_id)
+    for address in user.email_addresses or []:
+        if address.id == user.primary_email_address_id:
+            return address.email_address
+    return None
+
+
+@router.put("/alert-email")
+def set_alert_email(
+    body: AlertEmailIn, session: SessionDep, settings: SettingsDep, user_id: CurrentUser
+) -> ProfileOut:
+    """Turn the e-mails of triggered price alerts on (to the account's primary address) or off."""
+    portfolio = trading.get_portfolio(session, user_id, lock=True)
+    if not portfolio.pro_unlocked:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, {"code": "pro_required", "params": {}})
+    email = None
+    if body.enabled:
+        try:
+            email = _primary_email(settings.clerk_secret_key or "", user_id)
+        except Exception:
+            raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Clerk unavailable, try again") from None
+        if not email:
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, {"code": "no_email", "params": {}})
+    portfolio.alert_email = email
+    session.commit()
+    return ProfileOut(pro_unlocked=True, alert_email=email)

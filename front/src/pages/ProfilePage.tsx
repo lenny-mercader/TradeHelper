@@ -280,6 +280,49 @@ function MyAlerts() {
       <Status loading={all.loading} error={all.error} />
       {all.data && <AlertList alerts={all.data} onChange={all.reload} />}
       <p className="muted small">{t.alerts.how}</p>
+      <AlertEmails />
     </section>
+  )
+}
+
+/** E-mails of triggered alerts, sent by the jobs to the account's address. */
+function AlertEmails() {
+  const t = useT()
+  const p = t.profilePage
+  const { userId } = useAuth()
+  const account = useApi(`account-${userId}`, () => api.account())
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const email = account.data?.alert_email ?? null
+
+  async function toggle(enabled: boolean) {
+    setBusy(true)
+    setError(null)
+    try {
+      await api.setAlertEmail(enabled)
+      account.reload()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="settings-list">
+      <label className="setting">
+        <span>
+          <strong>{p.alertEmails}</strong>
+          <span className="muted small">{email ? p.alertEmailsTo(email) : p.alertEmailsHint}</span>
+        </span>
+        <input
+          type="checkbox"
+          checked={email != null}
+          disabled={busy || !account.data}
+          onChange={(e) => toggle(e.target.checked)}
+        />
+      </label>
+      {error && <p className="error">{error}</p>}
+    </div>
   )
 }

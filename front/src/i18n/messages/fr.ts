@@ -571,6 +571,9 @@ export const fr = {
     names: { us10y: 'Taux US 10 ans', gold: 'Or', oil: 'Pétrole Brent' },
   },
   profilePage: {
+    alertEmails: 'Recevoir un e-mail quand une alerte se déclenche',
+    alertEmailsHint: 'Envoyé à l’adresse de votre compte, au plus toutes les 20 minutes pendant les séances.',
+    alertEmailsTo: (email: string) => `Envoyé à ${email}, au plus toutes les 20 minutes pendant les séances.`,
     tabs: { pro: 'Mode pro et devise', display: 'Affichage', charts: 'Graphiques', alerts: 'Mes alertes' },
     proSwitch: 'Mode pro activé',
     proSwitchHint: 'Comme l’interrupteur à côté du nom du site.',
@@ -805,6 +808,7 @@ export const fr = {
   },
   /** Coded API errors (see back/app/services/trading.py and the watchlist and compare routes). */
   errors: {
+    no_email: () => 'Votre compte n’a pas d’adresse e-mail principale.',
     pro_required: () => 'Débloquez le mode pro dans votre profil pour créer des alertes.',
     too_many_alerts: (p: Params) => `Maximum ${num(p.max)} alertes : supprimez-en une d’abord.`,
     unknown_type: () => 'Type d’ordre inconnu.',

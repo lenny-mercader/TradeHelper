@@ -433,7 +433,8 @@ export type MacroQuote = {
 }
 
 /** The signed-in account's settings. */
-export type Account = { pro_unlocked: boolean }
+/** `alert_email`: where triggered price alerts are e-mailed (null: off). */
+export type Account = { pro_unlocked: boolean; alert_email?: string | null }
 
 export type Portfolio = {
   initial_cash: number
@@ -560,6 +561,8 @@ export const api = {
   account: () => request<Account>('/api/profile'),
   unlockPro: (answers: Record<string, string>) =>
     request<Account>('/api/profile/pro', json({ answers })),
+  setAlertEmail: (enabled: boolean) =>
+    request<Account>('/api/profile/alert-email', { ...json({ enabled }), method: 'PUT' }),
   catalogFacets: () => request<CatalogFacets>('/api/catalog/facets'),
   cryptoCatalog: (f: CryptoFilters) => {
     const params = new URLSearchParams()

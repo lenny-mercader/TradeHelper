@@ -20,6 +20,13 @@ class Settings(BaseSettings):
         "https://trade-helper-rho.vercel.app",
     ]
 
+    # Brevo (e-mails of triggered price alerts): the API key and the verified sender address.
+    # Optional: without them the jobs skip the e-mails.
+    brevo_api_key: str | None = None
+    alert_sender_email: str | None = None
+    # Links in those e-mails.
+    site_url: str = "https://trade-helper-rho.vercel.app"
+
     # Depth of the history loaded the first time an instrument is opened.
     history_years: int = 5
 

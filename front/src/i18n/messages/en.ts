@@ -567,6 +567,9 @@ export const en: Messages = {
     names: { us10y: 'US 10-year yield', gold: 'Gold', oil: 'Brent oil' },
   },
   profilePage: {
+    alertEmails: 'E-mail me when an alert triggers',
+    alertEmailsHint: 'Sent to your account’s address, at most every 20 minutes during sessions.',
+    alertEmailsTo: (email: string) => `Sent to ${email}, at most every 20 minutes during sessions.`,
     tabs: { pro: 'Pro mode and currency', display: 'Display', charts: 'Charts', alerts: 'My alerts' },
     proSwitch: 'Pro mode on',
     proSwitchHint: 'Same as the switch next to the site’s name.',
@@ -800,6 +803,7 @@ export const en: Messages = {
     escape: ' Esc to cancel.',
   },
   errors: {
+    no_email: () => 'Your account has no primary e-mail address.',
     pro_required: () => 'Unlock pro mode in your profile to create alerts.',
     too_many_alerts: (p: Params) => `At most ${num(p.max)} alerts: delete one first.`,
     unknown_type: () => 'Unknown order type.',

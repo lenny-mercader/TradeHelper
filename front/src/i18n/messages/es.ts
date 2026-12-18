@@ -568,6 +568,9 @@ export const es: Messages = {
     names: { us10y: 'Bono EE. UU. 10 años', gold: 'Oro', oil: 'Petróleo Brent' },
   },
   profilePage: {
+    alertEmails: 'Recibir un correo cuando se active una alerta',
+    alertEmailsHint: 'Enviado a la dirección de su cuenta, como mucho cada 20 minutos durante las sesiones.',
+    alertEmailsTo: (email: string) => `Enviado a ${email}, como mucho cada 20 minutos durante las sesiones.`,
     tabs: { pro: 'Modo pro y moneda', display: 'Visualización', charts: 'Gráficos', alerts: 'Mis alertas' },
     proSwitch: 'Modo pro activado',
     proSwitchHint: 'Igual que el interruptor junto al nombre del sitio.',
@@ -801,6 +804,7 @@ export const es: Messages = {
     escape: ' Esc para cancelar.',
   },
   errors: {
+    no_email: () => 'Su cuenta no tiene una dirección de correo principal.',
     pro_required: () => 'Desbloquee el modo pro en su perfil para crear alertas.',
     too_many_alerts: (p: Params) => `Máximo ${num(p.max)} alertas: elimine una primero.`,
     unknown_type: () => 'Tipo de orden desconocido.',
