@@ -91,6 +91,25 @@ def company_key(name: str) -> str:
     return " ".join(w for w in text.split() if w not in _NOISE)
 
 
+# Where a depositary receipt's own description starts: "Toyota Motor Corporation American
+# Depositary Shares (Each representing ten Ordinary Shares)", "SAP SE Sponsored ADR"...
+_RECEIPT_WORDS = re.compile(r"\b(american depositary|sponsored|each represent|ads\b|adr\b)", re.IGNORECASE)
+
+
+def receipt_company_key(name: str) -> str:
+    """company_key of a US depositary receipt's company, without the receipt's own description."""
+    return _linking_key(_RECEIPT_WORDS.split(name, maxsplit=1)[0])
+
+
+def _linking_key(name: str) -> str:
+    """company_key keeping words in brackets: "Banco Santander (Brasil)" is not Banco Santander."""
+    return company_key(name.replace("(", " ").replace(")", " "))
+
+
+# Latin American companies quoted in Madrid (Latibex: XVALO.MC for Vale): not their home exchange.
+_LATIBEX = re.compile(r"^X[A-Z]+\.MC$")
+
+
 @dataclass
 class Candidate:
     symbol: str
@@ -169,6 +188,29 @@ def _pick_listings(candidates: list[Candidate], us_names: set[str]) -> tuple[lis
     return list(best.values()), len(candidates) - len(best)
 
 
+def link_receipts(receipts: list[tuple[str, str]], kept: list[Candidate]) -> dict[str, Candidate]:
+    """US depositary receipts (symbol, name) matched to their company's home listing."""
+    home = {_linking_key(c.name): c for c in kept if not _LATIBEX.match(c.symbol)}
+    links = {}
+    for symbol, name in receipts:
+        key = receipt_company_key(name)
+        if key and key in home:
+            links[symbol] = home[key]
+    return links
+
+
+def _link_receipts(session: Session, kept: list[Candidate]) -> int:
+    """Points each US depositary receipt to its company's home listing (and country), so the
+    company shows once, where it is based. Unmatched receipts keep their US listing."""
+    receipts = session.scalars(select(Instrument).where(Instrument.is_us, Instrument.type == "ADRC")).all()
+    links = link_receipts([(r.symbol, r.name or "") for r in receipts], kept)
+    for r in receipts:
+        match = links.get(r.symbol)
+        r.home_symbol = match.symbol if match else None
+        r.country = match.country if match else None
+    return len(links)
+
+
 def refresh_world(session: Session) -> str:
     us_names = {
         company_key(n)
@@ -234,7 +276,11 @@ def refresh_world(session: Session) -> str:
         # Below the threshold now, delisted, or a duplicate: out of the catalogue. Kept when an
         # exchange failed, so one Yahoo hiccup doesn't empty a whole country.
         session.execute(delete(WorldSnapshot).where(WorldSnapshot.symbol.not_in([c.symbol for c in kept])))
+        # Only from a complete list: a failed exchange would unlink its companies' receipts.
+        linked = _link_receipts(session, kept)
     session.commit()
 
     summary = f"{len(kept)} stocks from {len(EXCHANGES) - len(errors)} exchanges, {duplicates} duplicate listings dropped"
-    return f"error: {summary}; {'; '.join(errors)}" if errors else f"ok: {summary}"
+    if errors:
+        return f"error: {summary}; {'; '.join(errors)}"
+    return f"ok: {summary}, {linked} US depositary receipts linked to their home listing"

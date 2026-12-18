@@ -323,6 +323,8 @@ export const en: Messages = {
     loading: (symbol: string) => `Loading ${symbol} (first opening: a few seconds)…`,
     priceIn: (currency: string) => `Price in ${currency}`,
     localCurrency: 'local currency',
+    alsoListed: 'Also listed:',
+    alsoListedHint: 'The same company on another exchange. Its price there is in another currency, and one share there may stand for several.',
     volume: 'Volume',
     session: 'Session',
     liveNote:

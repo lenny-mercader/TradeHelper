@@ -10,7 +10,13 @@ from app.models import CryptoSnapshot, DailyPrice, Instrument, UsSnapshot, World
 from app.providers.common import Bar, NotAvailableYetError
 from app.providers.massive import MassiveClient
 from app.services import crypto, fx
-from app.services.catalog_browse import COUNTRY, MARKET_CAP_EUR, SECTOR, _LATEST_FX_RATE
+from app.services.catalog_browse import (
+    _LATEST_FX_RATE,
+    COUNTRY,
+    MARKET_CAP_EUR,
+    NOT_A_SECOND_LISTING,
+    SECTOR,
+)
 from app.services.instruments import save_bars
 
 # How far back to look for the last trading day (weekends, holidays, data not published yet).
@@ -236,6 +242,7 @@ def _world_candidates():
             UsSnapshot.close >= MIN_PRICE,
             UsSnapshot.volume >= MIN_VOLUME,
             Instrument.type.in_(("CS", "ADRC")),
+            NOT_A_SECOND_LISTING,
         )
     )
     cap = WorldSnapshot.market_cap.cast(Float)

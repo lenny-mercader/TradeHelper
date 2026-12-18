@@ -195,12 +195,13 @@ def summary(session: Session, portfolio: Portfolio) -> Summary:
                 # Coins have neither: "Crypto" in both breakdowns, like ETFs in the sectors.
                 sector=profile.get("sector")
                 or {"ETF": "ETF", crypto.TYPE: crypto.MARKET}.get(instrument.type or "", UNKNOWN),
+                # The company's country, as in the catalogue (Medtronic: Ireland, ASML: Netherlands).
                 country=(
-                    "United States"
-                    if instrument.is_us
-                    else crypto.MARKET
+                    crypto.MARKET
                     if instrument.type == crypto.TYPE
-                    else instrument.country or profile.get("country")
+                    else instrument.country
+                    or profile.get("country")
+                    or ("United States" if instrument.is_us else None)
                 )
                 or UNKNOWN,
                 live_as_of=(

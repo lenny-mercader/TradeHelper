@@ -326,6 +326,8 @@ export const ru: Messages = {
     loading: (symbol: string) => `Загрузка ${symbol} (при первом открытии — несколько секунд)…`,
     priceIn: (currency: string) => `Цена в ${currency}`,
     localCurrency: 'местной валюте',
+    alsoListed: 'Также торгуется:',
+    alsoListedHint: 'Та же компания на другой бирже. Цена там в другой валюте, и одна бумага может соответствовать нескольким акциям.',
     volume: 'Объём',
     session: 'Сессия',
     liveNote:

@@ -23,11 +23,17 @@ US_STOCK_TYPES = ("CS", "ADRC")
 INTL_STOCK_TYPES = ("EQUITY",)
 
 SECTOR = Instrument.profile["sector"].astext
-# Outside the US: the listing's country (world job), else the profile's.
+# The company's country, not the listing's: set by the world job outside the US and for US
+# depositary receipts it matched, else the profile's (Medtronic: Ireland), else the listing's.
 COUNTRY = case(
-    (Instrument.is_us, "United States"),
+    (
+        Instrument.is_us,
+        func.coalesce(Instrument.country, Instrument.profile["country"].astext, "United States"),
+    ),
     else_=func.coalesce(Instrument.country, Instrument.profile["country"].astext),
 )
+# A US depositary receipt shown through its home listing instead (see Instrument.home_symbol).
+NOT_A_SECOND_LISTING = Instrument.home_symbol.is_(None)
 
 _MARKET_CAP_LOCAL = Instrument.profile["marketCap"].astext.cast(Float)
 # A company's own currency, not the trading day: the latest known rate is accurate enough for a
@@ -91,7 +97,12 @@ def _us_rows():
         )
         .select_from(Instrument)
         .join(UsSnapshot, UsSnapshot.symbol == Instrument.symbol)
-        .where(Instrument.is_us, Instrument.type.in_(US_STOCK_TYPES), UsSnapshot.split.is_(False))
+        .where(
+            Instrument.is_us,
+            Instrument.type.in_(US_STOCK_TYPES),
+            UsSnapshot.split.is_(False),
+            NOT_A_SECOND_LISTING,
+        )
     )
 
 
@@ -192,7 +203,15 @@ def search(
 
     if q:
         pattern = f"%{q.strip()}%"
-        stmt = stmt.where(union.c.symbol.ilike(pattern) | union.c.name.ilike(pattern))
+        # A US receipt's symbol (TSM) finds its company's home listing (2330.TW), shown instead.
+        receipt_of = select(Instrument.home_symbol).where(
+            Instrument.home_symbol.is_not(None), Instrument.symbol.ilike(pattern)
+        )
+        stmt = stmt.where(
+            union.c.symbol.ilike(pattern)
+            | union.c.name.ilike(pattern)
+            | union.c.symbol.in_(receipt_of)
+        )
     if countries:
         stmt = stmt.where(union.c.country.in_(countries))
     if sector:

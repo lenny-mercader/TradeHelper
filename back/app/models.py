@@ -37,9 +37,12 @@ class Instrument(Base):
     # Loaded once and never auto-refreshed (fundamentals change slowly; see services/instruments).
     profile: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     profile_loaded_at: Mapped[dt.datetime | None] = mapped_column(DateTime(timezone=True))
-    # Country of the listing (English names, like Yahoo profiles), set by the world job for
-    # stocks outside the US.
+    # Country of the company (English names, like Yahoo profiles): its listing's for stocks outside
+    # the US (world job), its home listing's for a US depositary receipt matched to one.
     country: Mapped[str | None] = mapped_column(String(64))
+    # A US depositary receipt (ADRC) whose company the world job lists on its home exchange: that
+    # listing. The catalogue and the maps then show the company once, on its home exchange.
+    home_symbol: Mapped[str | None] = mapped_column(String(32), index=True)
 
 
 class WatchlistItem(Base):

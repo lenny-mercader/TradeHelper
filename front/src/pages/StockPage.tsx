@@ -99,6 +99,18 @@ export function StockPage() {
                   )}
                 </p>
               )}
+              {profile.data && profile.data.other_listings.length > 0 && (
+                <p className="muted small stock-listings" title={t.stock.alsoListedHint}>
+                  {t.stock.alsoListed}{' '}
+                  {profile.data.other_listings.map((l, i) => (
+                    <span key={l.symbol}>
+                      {i > 0 && ', '}
+                      <Link to={`/stock/${encodeURIComponent(l.symbol)}`}>{l.symbol}</Link>
+                      {' '}({[l.country && countryLabel(l.country), l.currency].filter(Boolean).join(', ')})
+                    </span>
+                  ))}
+                </p>
+              )}
               <p className="stock-price">
                 <span>{formatEur(q.close)}</span>
                 <span className={trendClass(q.change_percent)}>{formatPercent(q.change_percent)}</span>

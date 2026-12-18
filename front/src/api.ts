@@ -235,6 +235,8 @@ export type InstrumentProfile = {
   // The close the price-dependent figures are computed at, and the day the other figures date from.
   price_date: string | null
   fundamentals_date: string | null
+  // The same company on another exchange (a US depositary receipt and its home listing).
+  other_listings: { symbol: string; country: string | null; currency: string | null }[]
   transactions_today: number | null
   vix: Vix | null
 }

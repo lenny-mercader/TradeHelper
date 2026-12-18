@@ -324,6 +324,8 @@ export const es: Messages = {
     loading: (symbol: string) => `Cargando ${symbol} (primera apertura: unos segundos)…`,
     priceIn: (currency: string) => `Precio en ${currency}`,
     localCurrency: 'moneda local',
+    alsoListed: 'También cotiza:',
+    alsoListedHint: 'La misma empresa en otra bolsa. Allí el precio está en otra moneda, y un título puede representar varias acciones.',
     volume: 'Volumen',
     session: 'Sesión',
     liveNote:

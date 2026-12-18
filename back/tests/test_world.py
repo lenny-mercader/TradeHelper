@@ -1,6 +1,9 @@
 """Which screener quotes become catalogue stocks: names, duplicates, filters (no database)."""
 
-from app.services.world import Exchange, _candidate, _pick_listings, company_key
+import datetime as dt
+from decimal import Decimal
+
+from app.services.world import Candidate, Exchange, _candidate, _pick_listings, company_key, link_receipts
 
 PARIS = Exchange("PAR", "France", "EUR")
 XETRA = Exchange("GER", "Germany", "EUR", home_reporting_only=True)
@@ -70,3 +73,41 @@ def test_one_listing_per_company_the_most_traded_unless_a_us_stock():
     kept, dropped = _pick_listings([london, tokyo, apple], us_names={company_key("Apple Inc. Common Stock")})
     assert [c.symbol for c in kept] == ["7203.T"]
     assert dropped == 2
+
+
+def test_receipts_are_linked_to_their_home_listing():
+    def listing(symbol: str, name: str, country: str) -> Candidate:
+        return Candidate(
+            symbol=symbol, name=name, exchange_name=None, currency="EUR", country=country,
+            date=dt.date(2026, 12, 17), close=Decimal(1), prev_close=None, volume=None,
+            market_cap=Decimal(1), turnover_eur=1.0, priority=0,
+        )
+
+    kept = [
+        listing("ASML.AS", "ASML Holding N.V.", "Netherlands"),
+        listing("7203.T", "Toyota Motor Corporation", "Japan"),
+        listing("9988.HK", "Alibaba Group Holding Limited", "Hong Kong"),
+        listing("NOVO-B.CO", "Novo Nordisk A/S", "Denmark"),
+        listing("SAN.MC", "Banco Santander, S.A.", "Spain"),
+        listing("XVALO.MC", "Vale S.A.", "Spain"),  # Latibex: not Vale's home exchange
+    ]
+    links = link_receipts(
+        [
+            ("ASML", "ASML Holding NV"),
+            ("TM", "Toyota Motor Corporation American Depositary Shares (Each representing ten Ordinary Shares)"),
+            ("BABA", "Alibaba Group Holding Limited American Depositary Shares, each represents eight Ordinary Shares"),
+            ("NVO", "Novo-Nordisk A/S"),
+            ("TSM", "Taiwan Semiconductor Manufacturing Company Ltd."),  # Taiwan not listed here
+            ("BSBR", "BANCO SANTANDER (BRASIL) SA"),
+            ("SAN", "Banco Santander S.A."),
+            ("VALE", "VALE S.A."),
+        ],
+        kept,
+    )
+    assert {s: c.symbol for s, c in links.items()} == {
+        "ASML": "ASML.AS",
+        "TM": "7203.T",
+        "BABA": "9988.HK",
+        "NVO": "NOVO-B.CO",
+        "SAN": "SAN.MC",
+    }

@@ -315,6 +315,8 @@ export const zh: Messages = {
     loading: (symbol: string) => `正在加载 ${symbol}（首次打开需几秒钟）…`,
     priceIn: (currency: string) => `${currency}价格`,
     localCurrency: '本地货币',
+    alsoListed: '同时上市：',
+    alsoListedHint: '同一家公司在另一家交易所上市。那里的价格以另一种货币计，一份证券可能代表多股股票。',
     volume: '成交量',
     session: '交易日',
     liveNote: 'Yahoo 行情最多延迟 15 分钟，每 3 分钟刷新。投资组合的订单始终按日线交易日成交。',

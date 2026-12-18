@@ -251,6 +251,14 @@ class Vix(BaseModel):
     label: str
 
 
+class OtherListing(BaseModel):
+    """The same company on another exchange (a US depositary receipt and its home listing)."""
+
+    symbol: str
+    country: str | None  # of the exchange: "United States" for a receipt
+    currency: str | None
+
+
 class InstrumentProfile(BaseModel):
     """Everything for the stock page's tabs beyond the quote itself. All fields optional: not
     every instrument has every field (ETFs have no sector; some tickers lack analyst coverage)."""
@@ -290,6 +298,7 @@ class InstrumentProfile(BaseModel):
     # day Yahoo's figures were taken (EPS, margins, analysts are as of then). Null: unknown.
     price_date: dt.date | None = None  # may be a session still in progress
     fundamentals_date: dt.date | None = None
+    other_listings: list[OtherListing] = []
 
     # Marché
     transactions_today: int | None = None  # US only (Massive); null otherwise

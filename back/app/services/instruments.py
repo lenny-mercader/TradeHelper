@@ -4,7 +4,7 @@ import datetime as dt
 import re
 from dataclasses import dataclass
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
@@ -12,7 +12,7 @@ from app.models import DailyPrice, Instrument
 from app.providers import yahoo
 from app.providers.common import Bar, NotFoundError, ProviderError
 from app.providers.massive import MassiveClient
-from app.schemas import InstrumentProfile, Vix
+from app.schemas import InstrumentProfile, OtherListing, Vix
 from app.services import fx
 from app.services.upsert import PRICE_COLUMNS, upsert
 
@@ -296,5 +296,27 @@ __all__ = [
     "ProviderError",
     "build_profile",
     "ensure_loaded",
+    "other_listings",
     "profile_prices",
 ]
+
+
+def other_listings(session: Session, instrument: Instrument) -> list[OtherListing]:
+    """The company's other listings: a receipt's home listing, or a home listing's receipts."""
+    home = instrument.home_symbol or instrument.symbol
+    rows = session.scalars(
+        select(Instrument)
+        .where(
+            or_(Instrument.symbol == home, Instrument.home_symbol == home),
+            Instrument.symbol != instrument.symbol,
+        )
+        .order_by(Instrument.is_us, Instrument.symbol)
+    ).all()
+    return [
+        OtherListing(
+            symbol=r.symbol,
+            country="United States" if r.is_us else r.country,
+            currency=r.currency,
+        )
+        for r in rows
+    ]

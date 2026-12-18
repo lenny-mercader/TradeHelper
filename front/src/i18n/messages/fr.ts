@@ -325,6 +325,8 @@ export const fr = {
     loading: (symbol: string) => `Chargement de ${symbol} (première ouverture : quelques secondes)…`,
     priceIn: (currency: string) => `Prix en ${currency}`,
     localCurrency: 'devise locale',
+    alsoListed: 'Aussi cotée :',
+    alsoListedHint: 'La même entreprise sur une autre bourse. Le cours y est dans une autre devise, et un titre peut y représenter plusieurs actions.',
     volume: 'Volume',
     session: 'Séance',
     liveNote:

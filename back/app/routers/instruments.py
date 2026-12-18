@@ -62,7 +62,9 @@ def get_profile(symbol: str, session: SessionDep, settings: SettingsDep) -> Inst
     instrument = load_instrument(session, settings, symbol)
     transactions = market.transactions_today(session, instrument.symbol) if instrument.is_us else None
     prices = instruments.profile_prices(session, instrument)
-    return instruments.build_profile(instrument, transactions, vix_service.get_vix(), prices)
+    profile = instruments.build_profile(instrument, transactions, vix_service.get_vix(), prices)
+    profile.other_listings = instruments.other_listings(session, instrument)
+    return profile
 
 
 @router.get("/{symbol}/live", dependencies=[cache_for(LIVE)])
