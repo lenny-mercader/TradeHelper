@@ -39,7 +39,7 @@ def _error(code: str, message: str, **params: object) -> HTTPException:
     )
 
 
-@router.get("", dependencies=[cache_for(NEWS, stale=3600)])
+@router.get("", dependencies=[cache_for(NEWS)])
 async def news(limit: Annotated[int, Query(ge=1, le=15)] = 5) -> list[NewsFeed]:
     """5 fixed financial news sources, most recent articles first. Public, no login needed."""
     return await news_service.get_news(limit)

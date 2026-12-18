@@ -63,7 +63,7 @@ def get_profile(symbol: str, session: SessionDep, settings: SettingsDep) -> Inst
     return instruments.build_profile(instrument, transactions, vix_service.get_vix())
 
 
-@router.get("/{symbol}/live", dependencies=[cache_for(LIVE, stale=60)])
+@router.get("/{symbol}/live", dependencies=[cache_for(LIVE)])
 def get_live(symbol: str, session: SessionDep) -> LiveQuote | None:
     """Intraday price (delayed up to ~15 min), or null when the market has no newer price than
     the last stored close (closed, not opened yet today) or Yahoo is unavailable. Cached ~3 min.
@@ -88,7 +88,7 @@ def get_live(symbol: str, session: SessionDep) -> LiveQuote | None:
     )
 
 
-@router.get("/{symbol}/chart", dependencies=[cache_for(LIVE, stale=60)])
+@router.get("/{symbol}/chart", dependencies=[cache_for(LIVE)])
 def get_chart(
     symbol: str,
     session: SessionDep,

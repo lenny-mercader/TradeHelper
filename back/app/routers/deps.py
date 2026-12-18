@@ -14,28 +14,25 @@ from app.services.instruments import InvalidSymbolError, ensure_loaded
 SessionDep = Annotated[Session, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
-# Shared-cache lifetimes for public responses (same answer whoever asks). Vercel's network
-# keeps them that long, then serves the stale copy while fetching a fresh one in the background.
-# Browsers must not: they apply stale-while-revalidate too (even with max-age=0), so a visitor
-# would see yesterday's session first, then today's figures on the next page.
+# Shared-cache lifetimes for public responses (same answer whoever asks): Vercel's network keeps
+# them that long (s-maxage), then may serve its old copy `stale` more seconds while it fetches
+# a new one. The stale window stays short: browsers apply it too (even with max-age=0), and
+# Vercel does not refresh its copy in the background when the window is set in its own
+# Vercel-CDN-Cache-Control header (a day-long window kept yesterday's movers for a day).
 DAILY = 600  # data from the daily refresh: at most 10 min late after it runs
 SEARCH = 3600  # the catalog changes weekly
 NEWS = 300
 LIVE = 60
 
 
-def shared_cache(response: Response, seconds: int, stale: int = 86400) -> None:
-    """Let Vercel's network keep a public response; browsers always ask again (a cheap answer
-    from Vercel's copy). Never use on per-user routes."""
-    response.headers["Cache-Control"] = "public, max-age=0, must-revalidate"
-    # Read by Vercel only: it takes precedence over Cache-Control there, and Vercel removes it
-    # from the response the browser gets.
-    response.headers["Vercel-CDN-Cache-Control"] = (
-        f"max-age={seconds}, stale-while-revalidate={stale}"
+def shared_cache(response: Response, seconds: int, stale: int = 60) -> None:
+    """Let Vercel's network keep a public response. Never use on per-user routes."""
+    response.headers["Cache-Control"] = (
+        f"public, max-age=0, s-maxage={seconds}, stale-while-revalidate={stale}"
     )
 
 
-def cache_for(seconds: int, stale: int = 86400):
+def cache_for(seconds: int, stale: int = 60):
     """Route dependency form of shared_cache: `dependencies=[cache_for(DAILY)]`.
 
     Error responses (HTTPException) are built afresh, so they never carry this header."""
