@@ -211,6 +211,7 @@ class CatalogRow(BaseModel):
     change_percent: float | None
     # EUR, like `close` — "—" until the instrument's profile is loaded.
     market_cap: float | None
+    date: dt.date | None  # the session the price and change describe
 
 
 class CatalogPage(BaseModel):

@@ -1737,15 +1737,41 @@ button.market-picker-button:hover:not(:disabled) {
 }
 
 /* Intraday prices (Yahoo, delayed up to ~15 min) */
-.live-dot {
-  display: inline-block;
+/* Whether the market trades now (components/SessionInfo.tsx): a dot, green and pulsing when open. */
+.market-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.market-dot {
   width: 8px;
   height: 8px;
-  margin-right: 6px;
   border-radius: 50%;
+  background: var(--muted);
+}
+
+.market-badge.open .market-dot,
+.market-badge.always .market-dot {
   background: var(--up);
-  vertical-align: middle;
   animation: live-pulse 2s ease-in-out infinite;
+}
+
+.market-badge.pre .market-dot {
+  background: var(--accent);
+}
+
+/* The session of a figure that differs from the rest of its list. */
+.row-date {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.panel-session {
+  margin: -6px 0 10px;
 }
 
 @keyframes live-pulse {
@@ -1755,8 +1781,8 @@ button.market-picker-button:hover:not(:disabled) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .live-dot {
-    animation: none;
+  .market-dot {
+    animation: none !important;
   }
 }
 

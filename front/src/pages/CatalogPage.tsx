@@ -6,10 +6,11 @@ import { CompareToggle, FollowToggle, QuickActionsLegend } from '../components/Q
 import { Status } from '../components/Status'
 import { CONTINENTS, countryLabel } from '../countryGroups'
 import { sectorLabel } from '../sectors'
-import { formatCompactLocal, formatEur, formatPercent, trendClass } from '../format'
+import { formatCompactLocal, formatDate, formatEur, formatPercent, mostCommonDate, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useT } from '../i18n/context'
+import { sessionInProgress } from '../marketHours'
 
 /** Default direction when a column is first chosen: names A to Z, figures largest first. */
 const FIRST_ORDER: Record<CatalogSort, 'asc' | 'desc'> = { name: 'asc', change: 'desc', market_cap: 'desc' }
@@ -144,6 +145,9 @@ export function CatalogPage() {
   const hasFilters = q !== '' || countries.length > 0 || sector !== ''
 
   const pageCount = result.data ? Math.ceil(result.data.total / result.data.page_size) : 0
+  // The session most rows of the page describe; a row from another one (another market, or not
+  // updated yet) says its own date under its price.
+  const mainDate = useMemo(() => mostCommonDate((result.data?.rows ?? []).map((r) => r.date)), [result.data])
 
   return (
     <>
@@ -260,6 +264,7 @@ export function CatalogPage() {
             {result.data && (
               <span className="muted">
                 {t.catalog.total(result.data.total)}
+                {mainDate && <> · {t.session.lastCloseOf(formatDate(mainDate))}</>}
               </span>
             )}
             {hasFilters && (
@@ -337,7 +342,16 @@ export function CatalogPage() {
                         <span>{r.country ? countryLabel(r.country) : '—'}</span>
                         <span className="muted">{r.sector ? sectorLabel(r.sector) : t.catalog.unknownSector}</span>
                       </td>
-                      <td className="hide-narrow">{formatEur(r.close)}</td>
+                      <td className="hide-narrow">
+                        {formatEur(r.close)}
+                        {r.date && r.date !== mainDate && (
+                          <span className="row-date muted">
+                            {sessionInProgress(r.country, r.date)
+                              ? t.session.live(formatDate(r.date))
+                              : t.session.closeOf(formatDate(r.date))}
+                          </span>
+                        )}
+                      </td>
                       <td className={trendClass(r.change_percent)}>
                         {formatPercent(r.change_percent)}
                       </td>

@@ -1,8 +1,10 @@
 import { Link } from 'react-router'
 import type { Quote } from '../api'
+import { mostCommonDate } from '../format'
 import { useT } from '../i18n/context'
 import { splitGainersLosers } from '../movers'
 import { MiniQuoteList } from './MiniQuoteList'
+import { SessionInfo } from './SessionInfo'
 
 type Props = {
   quotes: Quote[]
@@ -12,6 +14,8 @@ export function WatchlistSummaryPanel({ quotes }: Props) {
   const t = useT()
   const { gainers, losers } = splitGainersLosers(quotes)
   const favorites = quotes.filter((q) => q.favorite)
+  // Stocks of several markets: the session most of them describe, the others say their own.
+  const mainDate = mostCommonDate(quotes.map((q) => q.date))
 
   return (
     <aside className="watchlist-panel">
@@ -21,6 +25,11 @@ export function WatchlistSummaryPanel({ quotes }: Props) {
           {t.watchSummary.seeAll}
         </Link>
       </div>
+      {mainDate && (
+        <p className="muted small panel-session">
+          <SessionInfo date={mainDate} />
+        </p>
+      )}
 
       {quotes.length === 0 ? (
         <p className="muted">{t.watchSummary.empty}</p>
@@ -30,9 +39,20 @@ export function WatchlistSummaryPanel({ quotes }: Props) {
             title={t.watchSummary.favorites}
             quotes={favorites}
             emptyText={t.watchSummary.favoritesEmpty}
+            mainDate={mainDate}
           />
-          <MiniQuoteList title={t.watchSummary.gainers} quotes={gainers} emptyText={t.watchSummary.gainersEmpty} />
-          <MiniQuoteList title={t.watchSummary.losers} quotes={losers} emptyText={t.watchSummary.losersEmpty} />
+          <MiniQuoteList
+            title={t.watchSummary.gainers}
+            quotes={gainers}
+            emptyText={t.watchSummary.gainersEmpty}
+            mainDate={mainDate}
+          />
+          <MiniQuoteList
+            title={t.watchSummary.losers}
+            quotes={losers}
+            emptyText={t.watchSummary.losersEmpty}
+            mainDate={mainDate}
+          />
         </>
       )}
     </aside>

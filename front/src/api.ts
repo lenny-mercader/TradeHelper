@@ -245,6 +245,8 @@ export type CatalogRow = {
   close: number | null
   change_percent: number | null
   market_cap: number | null
+  /** The session the price and change describe (each market has its own). */
+  date: string | null
 }
 
 export type CatalogPage = {

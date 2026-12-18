@@ -61,6 +61,7 @@ class CatalogRow:
     close: float | None  # EUR
     change_percent: float | None
     market_cap: float | None  # EUR
+    date: dt.date | None  # the session the price and change describe
 
 
 @dataclass
@@ -229,6 +230,7 @@ def search(
             else None,
             change_percent=r.change_percent,
             market_cap=r.market_cap,
+            date=r.date,
         )
         for r in page_rows
     ]

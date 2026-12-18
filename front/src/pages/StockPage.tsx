@@ -2,12 +2,13 @@ import { SignInButton, useAuth } from '@clerk/react'
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, type LiveQuote, type Quote } from '../api'
-import { countryLabel } from '../countryGroups'
+import { CRYPTO_MARKET, countryLabel } from '../countryGroups'
 import { OrderForm } from '../components/OrderForm'
 import { PriceChart } from '../components/PriceChart'
 import { ProfileTabs } from '../components/ProfileTabs'
 import { CompareToggle, FollowToggle } from '../components/QuickActions'
 import { SimilarStocks } from '../components/SimilarStocks'
+import { MarketBadge } from '../components/SessionInfo'
 import { Status } from '../components/Status'
 import {
   formatDate,
@@ -25,6 +26,7 @@ import { markFollowed } from '../hooks/useFollowed'
 import { catalogUrl } from '../links'
 import { sectorLabel } from '../sectors'
 import { useT } from '../i18n/context'
+import { marketOfCurrency, marketStatus } from '../marketHours'
 
 export function StockPage() {
   const t = useT()
@@ -52,6 +54,10 @@ export function StockPage() {
   // keepPrevious may still hold the previous stock's price right after navigating.
   const lq = live.data && live.data.symbol === quote.data?.symbol ? live.data : null
   const q = quote.data && lq ? withLive(quote.data, lq) : quote.data
+  // Open or closed from the exchange's usual hours; no recent trade during them means a holiday.
+  const market = q?.type === 'CRYPTOCURRENCY' ? CRYPTO_MARKET : marketOfCurrency(q?.currency)
+  const hoursStatus = marketStatus(market)
+  const status = hoursStatus === 'open' && live.data !== undefined && !lq?.recent ? 'closed' : hoursStatus
   if (quote.error && /unknown symbol|not found|introuvable/i.test(quote.error)) {
     return (
       <div className="empty-state">
@@ -97,13 +103,14 @@ export function StockPage() {
                 <span>{formatEur(q.close)}</span>
                 <span className={trendClass(q.change_percent)}>{formatPercent(q.change_percent)}</span>
                 <span className="muted small stock-price-when">
-                  {lq ? (
+                  <MarketBadge status={status} />
+                  {status && <span aria-hidden="true"> · </span>}
+                  {lq?.recent ? (
                     <>
-                      {lq.recent && <span className="live-dot" aria-hidden="true" />}
-                      {lq.recent ? t.stock.live : t.stock.lastPrice} · {formatTime(lq.as_of)}
+                      {t.session.live(formatDate(lq.session_date))} · {t.session.delayed(formatTime(lq.as_of))}
                     </>
                   ) : (
-                    t.stock.closeOf(formatDate(q.date))
+                    t.session.closeOf(formatDate(lq ? lq.session_date : q.date))
                   )}
                 </span>
               </p>

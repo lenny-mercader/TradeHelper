@@ -2,13 +2,16 @@ name: Daily market data refresh
 
 on:
   schedule:
-    # 07:00 UTC every day (02:00-03:00 New York time): cryptocurrencies trade at weekends too; on
-    # Sundays and Mondays the stock steps find no new session and change nothing.
-    # Massive's free plan only serves a session once its day is over in New York, so running
-    # after midnight there fetches the
-    # session that just ended (earlier runs fall back to the one before, a day behind).
-    # Tokyo has closed by then (06:30 UTC) and Europe has not opened yet.
-    - cron: "0 7 * * *"
+    # Several times a day, off the hour: GitHub starts scheduled runs late (often by hours) and
+    # skips some, especially on the hour; a later run catches up, and a run with nothing new
+    # changes nothing.
+    # - 22:23 UTC: the US session is over (21:00 UTC in winter) and Massive's free plan already
+    #   serves its closes (a run at 21:50 New York time got them), so the homepage map shows the
+    #   session that just ended the same evening.
+    # - 01:23 and 05:23: retries; Tokyo has closed by 06:30 UTC, Europe opens at 08:00.
+    # - 09:23 and 13:23: retries, and Asian closes.
+    # Cryptocurrencies trade at weekends too, so it runs every day.
+    - cron: "23 1,5,9,13,22 * * *"
   workflow_dispatch:
 
 jobs:

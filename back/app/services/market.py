@@ -112,12 +112,17 @@ def refresh_snapshot(
 
 
 def _tradable_snapshot():
-    """Liquid, non-split US common stocks/ADRs with a known previous close."""
+    """Liquid, non-split US common stocks/ADRs with a known previous close, in the latest session.
+
+    A ticker missing from the latest session (halted, delisted, renamed) keeps its row with an
+    older date: its move is not today's, so it stays out of the movers and the map."""
     change = (UsSnapshot.close - UsSnapshot.prev_close) / UsSnapshot.prev_close
+    latest = select(func.max(UsSnapshot.date)).scalar_subquery()
     return (
         select(UsSnapshot, Instrument.name, change.label("change"))
         .join(Instrument, Instrument.symbol == UsSnapshot.symbol)
         .where(
+            UsSnapshot.date == latest,
             UsSnapshot.prev_close.is_not(None),
             UsSnapshot.prev_close > 0,
             UsSnapshot.split.is_(False),
@@ -223,6 +228,9 @@ def _world_candidates():
         .join(UsSnapshot, UsSnapshot.symbol == Instrument.symbol)
         .where(
             Instrument.is_us,
+            # Latest session only, as in _tradable_snapshot (the world snapshot has no stale rows:
+            # its job deletes the stocks it no longer lists).
+            UsSnapshot.date == select(func.max(UsSnapshot.date)).scalar_subquery(),
             UsSnapshot.prev_close > 0,
             UsSnapshot.split.is_(False),
             UsSnapshot.close >= MIN_PRICE,

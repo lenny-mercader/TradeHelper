@@ -15,8 +15,9 @@ SessionDep = Annotated[Session, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 # Shared-cache lifetimes for public responses (same answer whoever asks). Vercel's network
-# keeps them for `s-maxage`, then serves the stale copy while fetching a fresh one in the
-# background. Browsers keep nothing (max-age=0): the front behaves exactly as before.
+# keeps them that long, then serves the stale copy while fetching a fresh one in the background.
+# Browsers must not: they apply stale-while-revalidate too (even with max-age=0), so a visitor
+# would see yesterday's session first, then today's figures on the next page.
 DAILY = 600  # data from the daily refresh: at most 10 min late after it runs
 SEARCH = 3600  # the catalog changes weekly
 NEWS = 300
@@ -24,9 +25,13 @@ LIVE = 60
 
 
 def shared_cache(response: Response, seconds: int, stale: int = 86400) -> None:
-    """Let shared caches (Vercel) keep a public response. Never use on per-user routes."""
-    response.headers["Cache-Control"] = (
-        f"public, max-age=0, s-maxage={seconds}, stale-while-revalidate={stale}"
+    """Let Vercel's network keep a public response; browsers always ask again (a cheap answer
+    from Vercel's copy). Never use on per-user routes."""
+    response.headers["Cache-Control"] = "public, max-age=0, must-revalidate"
+    # Read by Vercel only: it takes precedence over Cache-Control there, and Vercel removes it
+    # from the response the browser gets.
+    response.headers["Vercel-CDN-Cache-Control"] = (
+        f"max-age={seconds}, stale-while-revalidate={stale}"
     )
 
 

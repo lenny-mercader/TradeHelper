@@ -4,6 +4,7 @@ import { api, type Mover } from '../api'
 import { HeatmapPanel } from '../components/HeatmapPanel'
 import { NewsSidebar } from '../components/NewsSidebar'
 import { SignInPrompt } from '../components/SignInPrompt'
+import { SessionInfo } from '../components/SessionInfo'
 import { Status } from '../components/Status'
 import { WatchlistSummaryPanel } from '../components/WatchlistSummaryPanel'
 import { formatEur, formatPercent, formatVolume, trendClass } from '../format'
@@ -97,6 +98,12 @@ export function MarketPage() {
 
           <p className="muted small movers-note" id="apres-carte" tabIndex={-1}>
             {t.market.moversNote}
+            {movers.data?.date && (
+              <>
+                {' '}
+                <SessionInfo date={movers.data.date} />.
+              </>
+            )}
           </p>
           <Status loading={movers.loading} error={movers.error} />
           {movers.data && (

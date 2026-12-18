@@ -3,7 +3,9 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api, type CryptoSort } from '../api'
 import { CompareToggle, FollowToggle, QuickActionsLegend } from '../components/QuickActions'
 import { Status } from '../components/Status'
-import { formatCompactLocal, formatDate, formatEur, formatLocal, formatPercent, trendClass } from '../format'
+import { formatCompactLocal, formatEur, formatLocal, formatPercent, trendClass } from '../format'
+import { CRYPTO_MARKET } from '../countryGroups'
+import { SessionInfo } from '../components/SessionInfo'
 import { useApi } from '../hooks/useApi'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -86,8 +88,12 @@ export function CryptoCatalogPage() {
         <h1>{t.cryptoCatalog.title}</h1>
         <p className="muted">
           {t.cryptoCatalog.intro}
-          {result.data?.date && <> {t.cryptoCatalog.day(formatDate(result.data.date))}</>}
         </p>
+        {result.data?.date && (
+          <p className="muted small">
+            <SessionInfo market={CRYPTO_MARKET} date={result.data.date} />
+          </p>
+        )}
       </header>
 
       <div className="crypto-catalog">

@@ -9,6 +9,7 @@ import { useI18n } from '../i18n/context'
 import { sectorLabel } from '../sectors'
 import { type Rect, squarify } from '../treemap'
 import { MarketPicker, type MarketChoice } from './MarketPicker'
+import { SessionInfo } from './SessionInfo'
 import { Status } from './Status'
 
 // Fixed, theme-independent colors: a heatmap is its own self-contained visual zone (like a
@@ -160,6 +161,11 @@ export function HeatmapPanel({ limit = 150 }: Props) {
                   ? t.heatmap.bySector(count)
                   : t.heatmap.byCap(count)}
           </p>
+          {heat.data?.date && (
+            <p className="muted small">
+              <SessionInfo market={choice.kind === 'country' ? choice.value : null} date={heat.data.date} />
+            </p>
+          )}
         </div>
         <div className="heatmap-legend" aria-label={t.heatmap.legend}>
           {LEGEND_STEPS.map((p) => (

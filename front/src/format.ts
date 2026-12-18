@@ -134,3 +134,12 @@ export function formatRelativeDate(iso: string) {
 /** Local time of a timestamp ("15:42"), in the viewer's time zone. */
 export const formatTime = (iso: string | null | undefined) =>
   iso ? cached('time', (tag) => new Intl.DateTimeFormat(tag, { hour: '2-digit', minute: '2-digit' })).format(new Date(iso)) : DASH
+
+/** The date most of these figures describe (each market has its own sessions); null if none. */
+export function mostCommonDate(dates: (string | null | undefined)[]): string | null {
+  const counts = new Map<string, number>()
+  for (const d of dates) if (d) counts.set(d, (counts.get(d) ?? 0) + 1)
+  let best: string | null = null
+  for (const [d, n] of counts) if (best === null || n > (counts.get(best) ?? 0)) best = d
+  return best
+}
