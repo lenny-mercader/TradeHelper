@@ -310,6 +310,8 @@ export const zh: Messages = {
     cryptoDay: (date: string) => `${date}（UTC）`,
   },
   stock: {
+    newsTitle: '新闻',
+    newsSource: '来自 Yahoo Finance 的英文标题，点击打开发布方网站。',
     notFoundTitle: '找不到股票',
     notFoundText: (symbol: string) => `没有代码为“${symbol}”的股票。请在搜索栏中按名称查找，或浏览股票目录。`,
     openCatalog: '打开股票目录',
@@ -534,8 +536,12 @@ export const zh: Messages = {
     intro: '未来 90 天，涵盖您的股票（持仓、订单、我的列表）和市值最大的 20 家公司。日期来自 Yahoo，可能变动。',
     loading: '正在加载日历…',
     none: '暂无即将发生的事件。',
-    kind: { earnings: '财报', ex_dividend: '除息日', dividend: '股息派发' },
+    kind: { earnings: '财报', ex_dividend: '除息日', dividend: '股息派发', fed: '美联储', ecb: '欧洲央行' },
     eps: (value: string) => `预期每股收益：${value}`,
+    rateDecision: {
+      fed: '美联储利率决议，纽约时间 14:00 公布',
+      ecb: '欧洲央行利率决议，法兰克福时间 14:15 公布',
+    },
     mine: '您的股票',
   },
   macro: {
@@ -607,6 +613,14 @@ export const zh: Messages = {
     more: '查看术语表 →',
   },
   priceChart: {
+    indicatorsLabel: '技术指标',
+    indicator: { sma20: 'MA 20', sma50: 'MA 50', bollinger: '布林带', rsi: 'RSI 14' },
+    indicatorTitle: {
+      sma20: '最近 20 根K线的移动平均',
+      sma50: '最近 50 根K线的移动平均',
+      bollinger: '布林带：20 根K线均值 ± 2 个标准差',
+      rsi: '14 根K线的 RSI：高于 70 常称超买，低于 30 常称超卖',
+    },
     stepLabel: '每根 K 线的时长',
     steps: { '1m': '1 分钟', '5m': '5 分钟', '15m': '15 分钟', '60m': '1 小时', '1d': '1 天', '1wk': '1 周', '1mo': '1 月' },
     inEur: '欧元价格',

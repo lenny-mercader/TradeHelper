@@ -25,7 +25,7 @@ MAX_WORKERS = 8
 @dataclass
 class Event:
     date: dt.date
-    kind: str  # earnings | ex_dividend | dividend
+    kind: str  # earnings | ex_dividend | dividend | fed | ecb (rate decisions: no symbol)
     symbol: str
     name: str | None
     mine: bool  # held, ordered or in the user's watchlist
@@ -79,6 +79,16 @@ def user_symbols(session: Session, user_id: str) -> set[str]:
     return trading.held_symbols(session, user_id) | set(watched)
 
 
+# Rate decision days (the last day of each meeting), from the official calendars: Federal Reserve
+# (federalreserve.gov/monetarypolicy/fomccalendars.htm, updated 2026-12-09; the October 2027
+# meeting is a strategy meeting, without a decision) and ECB (ecb.europa.eu/press/calendars/mgcgc).
+# To extend each year once they publish the next one.
+RATE_DECISIONS = {
+    "fed": ["2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15", "2027-11-17"],
+    "ecb": ["2027-02-04", "2027-03-18", "2027-04-29", "2027-06-10", "2027-07-22", "2027-09-09", "2027-10-28", "2027-12-16"],
+}
+
+
 def events(session: Session, user_id: str) -> list[Event]:
     mine = user_symbols(session, user_id)
     symbols = mine | set(_largest(session))
@@ -97,6 +107,10 @@ def events(session: Session, user_id: str) -> list[Event]:
         for kind in ("ex_dividend", "dividend"):
             if cal.get(kind):
                 out.append(Event(dt.date.fromisoformat(cal[kind]), kind, **common))
+    for kind, days in RATE_DECISIONS.items():
+        out.extend(Event(dt.date.fromisoformat(d), kind, "", None, False) for d in days)
+    # Rate decisions first on their day, then the user's stocks.
     return sorted(
-        (e for e in out if today <= e.date <= today + HORIZON), key=lambda e: (e.date, not e.mine, e.symbol)
+        (e for e in out if today <= e.date <= today + HORIZON),
+        key=lambda e: (e.date, e.symbol != "", not e.mine, e.symbol),
     )

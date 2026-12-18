@@ -14,6 +14,7 @@ from app.routers.deps import DAILY, NEWS, SessionDep, cache_for
 from app.schemas import (
     CustomFeed,
     FeedCheckIn,
+    NewsArticle,
     NewsCatalog,
     NewsFeed,
     NewsPreferences,
@@ -43,6 +44,16 @@ def _error(code: str, message: str, **params: object) -> HTTPException:
 async def news(limit: Annotated[int, Query(ge=1, le=15)] = 5) -> list[NewsFeed]:
     """5 fixed financial news sources, most recent articles first. Public, no login needed."""
     return await news_service.get_news(limit)
+
+
+@router.get("/stock/{symbol}", dependencies=[cache_for(NEWS)])
+async def stock_news(symbol: str, limit: Annotated[int, Query(ge=1, le=15)] = 6) -> list[NewsArticle]:
+    """Latest headlines about one stock (in English). Public, no login needed."""
+    try:
+        symbol = normalize_symbol(symbol)
+    except InvalidSymbolError:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid symbol") from None
+    return await news_service.get_stock_news(symbol, limit)
 
 
 @router.get("/catalog", dependencies=[cache_for(DAILY)])

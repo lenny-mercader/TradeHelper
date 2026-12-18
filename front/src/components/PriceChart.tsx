@@ -18,8 +18,10 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useT } from '../i18n/context'
 import { intlTag } from '../i18n/locale'
 import { Status } from './Status'
-import { CandleChart } from './CandleChart'
+
 import { type Bar, dateTime, dedupe, localTime, weekTime } from '../trading/bars'
+import { CandleChart } from './CandleChart'
+import { INDICATORS, type IndicatorId } from '../trading/indicators'
 import { setDefaultView, storedRange, storedView as savedView } from '../hooks/useSettings'
 
 type RangeId = '1D' | '5D' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '5Y' | 'MAX'
@@ -191,6 +193,17 @@ type Props = {
   live: LiveQuote | null
 }
 
+const INDICATORS_KEY = 'priceChart.indicators'
+
+function storedIndicators(): IndicatorId[] {
+  try {
+    const saved = localStorage.getItem(INDICATORS_KEY)?.split(',') ?? []
+    return INDICATORS.filter((i) => saved.includes(i))
+  } catch {
+    return []
+  }
+}
+
 export function PriceChart({ symbol, currency, history, live }: Props) {
   const t = useT()
   const tag = intlTag()
@@ -208,6 +221,17 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
   const pro = useProMode()
   const [steps, setSteps] = useState<Partial<Record<RangeId, Step>>>({})
   const step = (pro && steps[range]) || DEFAULT_STEP[range]
+  // Pro mode, candlesticks: the indicators drawn (kept for the next visits).
+  const [indicators, setIndicators] = useState<IndicatorId[]>(storedIndicators)
+  function toggleIndicator(id: IndicatorId) {
+    const next = indicators.includes(id) ? indicators.filter((i) => i !== id) : [...indicators, id]
+    setIndicators(next)
+    try {
+      localStorage.setItem(INDICATORS_KEY, next.join(','))
+    } catch {
+      // private browsing: kept for this page only
+    }
+  }
   const remote = STEPS[range].find((o) => o.step === step)?.remote ?? null
   const intradayBars = INTRADAY_STEPS.includes(step)
   // Today's chart follows the session: refetched every 2 minutes (every minute at 1-minute bars).
@@ -342,6 +366,21 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
           </div>
         )}
       </div>
+      {pro && view === 'candles' && (
+        <div className="segmented indicator-picker" role="group" aria-label={t.priceChart.indicatorsLabel}>
+          {INDICATORS.map((id) => (
+            <button
+              key={id}
+              type="button"
+              title={t.priceChart.indicatorTitle[id]}
+              aria-pressed={indicators.includes(id)}
+              onClick={() => toggleIndicator(id)}
+            >
+              {t.priceChart.indicator[id]}
+            </button>
+          ))}
+        </div>
+      )}
 
       {remote && (
         <Status loading={!series && chart.loading} error={chart.error} loadingText={t.priceChart.loading} />
@@ -350,7 +389,13 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
         <p className="muted">{t.priceChart.notEnough}</p>
       )}
       {view === 'candles' && bars && bars.length >= 2 && (
-        <CandleChart bars={bars} currency={currency} intraday={intraday} weekly={step === '1wk'} />
+        <CandleChart
+          bars={bars}
+          currency={currency}
+          intraday={intraday}
+          weekly={step === '1wk'}
+          indicators={pro ? indicators : []}
+        />
       )}
       {view === 'line' && series && points.length >= 2 && (
         <ResponsiveContainer width="100%" height={340}>

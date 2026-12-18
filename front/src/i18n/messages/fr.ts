@@ -318,6 +318,8 @@ export const fr = {
     cryptoDay: (date: string) => `Journée du ${date} (UTC)`,
   },
   stock: {
+    newsTitle: 'Actualités',
+    newsSource: 'Titres de Yahoo Finance, en anglais. Ouvrent le site de l’éditeur.',
     notFoundTitle: 'Action introuvable',
     notFoundText: (symbol: string) =>
       `Aucune action ne porte le symbole « ${symbol} ». Cherchez-la par son nom dans la barre de recherche, ou parcourez le catalogue.`,
@@ -558,8 +560,12 @@ export const fr = {
     intro: 'Les 90 prochains jours pour vos actions (portefeuille, ordres, Ma liste) et les 20 plus grosses capitalisations. Dates Yahoo, susceptibles de changer.',
     loading: 'Chargement du calendrier…',
     none: 'Aucun événement prévu.',
-    kind: { earnings: 'Résultats', ex_dividend: 'Détachement du dividende', dividend: 'Paiement du dividende' },
+    kind: { earnings: 'Résultats', ex_dividend: 'Détachement du dividende', dividend: 'Paiement du dividende', fed: 'Fed', ecb: 'BCE' },
     eps: (value: string) => `BPA attendu : ${value}`,
+    rateDecision: {
+      fed: 'Décision de taux de la Réserve fédérale américaine, à 14 h heure de New York',
+      ecb: 'Décision de taux de la Banque centrale européenne, à 14 h 15 heure de Francfort',
+    },
     mine: 'Vos actions',
   },
   macro: {
@@ -632,6 +638,14 @@ export const fr = {
     more: 'Voir le glossaire →',
   },
   priceChart: {
+    indicatorsLabel: 'Indicateurs',
+    indicator: { sma20: 'MM 20', sma50: 'MM 50', bollinger: 'Bollinger', rsi: 'RSI 14' },
+    indicatorTitle: {
+      sma20: 'Moyenne mobile des 20 dernières bougies',
+      sma50: 'Moyenne mobile des 50 dernières bougies',
+      bollinger: 'Bandes de Bollinger : moyenne sur 20 bougies ± 2 écarts-types',
+      rsi: 'RSI sur 14 bougies : au-dessus de 70, souvent dit suracheté ; sous 30, survendu',
+    },
     stepLabel: 'Durée de chaque bougie',
     steps: { '1m': '1 min', '5m': '5 min', '15m': '15 min', '60m': '1 h', '1d': '1 j', '1wk': '1 sem.', '1mo': '1 mois' },
     inEur: 'Cours en EUR',

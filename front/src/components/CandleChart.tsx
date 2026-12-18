@@ -4,6 +4,8 @@ import {
   createChart,
   CrosshairMode,
   HistogramSeries,
+  LineSeries,
+  LineStyle,
   PriceScaleMode,
   type IChartApi,
   type UTCTimestamp,
@@ -13,6 +15,7 @@ import { formatLocal, formatVolume } from '../format'
 import { useT } from '../i18n/context'
 import { intlTag } from '../i18n/locale'
 import type { Bar } from '../trading/bars'
+import { bollinger, rsi, sma, type IndicatorId } from '../trading/indicators'
 
 type Props = {
   bars: Bar[]
@@ -21,7 +24,11 @@ type Props = {
   intraday: boolean
   /** Weekly bars (MAX): the legend says "week of". */
   weekly: boolean
+  /** Pro mode: overlays (moving averages, Bollinger bands) and the RSI in a pane below. */
+  indicators?: IndicatorId[]
 }
+
+const SMA_COLORS = { sma20: '#f59e0b', sma50: '#8b5cf6' }
 
 function readColors() {
   const css = getComputedStyle(document.documentElement)
@@ -30,11 +37,12 @@ function readColors() {
 }
 
 /** Candlesticks and volume in the stock's own currency, with the hovered bar's values spelled out. */
-export function CandleChart({ bars, currency, intraday, weekly }: Props) {
+export function CandleChart({ bars, currency, intraday, weekly, indicators = [] }: Props) {
   const t = useT()
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const [hovered, setHovered] = useState<Bar | null>(null)
+  const shownIndicators = indicators.join(',')
 
   useEffect(() => {
     const el = containerRef.current
@@ -92,6 +100,41 @@ export function CandleChart({ bars, currency, intraday, weekly }: Props) {
         color: `${b.close >= b.open ? colors.up : colors.down}59`, // hex colours + 35 % opacity
       })),
     )
+    // Indicators over the shown bars (the first ones have none: not enough bars before them).
+    const closes = bars.map((b) => b.close)
+    const line = (values: (number | null)[], color: string, pane = 0, dashed = false) => {
+      const s = chart.addSeries(
+        LineSeries,
+        {
+          color,
+          lineWidth: 1,
+          lineStyle: dashed ? LineStyle.Dashed : LineStyle.Solid,
+          priceLineVisible: false,
+          lastValueVisible: false,
+          crosshairMarkerVisible: false,
+        },
+        pane,
+      )
+      s.setData(
+        bars.flatMap((b, i) => (values[i] == null ? [] : [{ time: b.time as UTCTimestamp, value: values[i]! }])),
+      )
+      return s
+    }
+    const wanted = new Set(shownIndicators.split(','))
+    if (wanted.has('sma20')) line(sma(closes, 20), SMA_COLORS.sma20)
+    if (wanted.has('sma50')) line(sma(closes, 50), SMA_COLORS.sma50)
+    if (wanted.has('bollinger')) {
+      const bands = bollinger(closes)
+      line(bands.upper, colors.text, 0, true)
+      line(bands.lower, colors.text, 0, true)
+    }
+    if (wanted.has('rsi')) {
+      const r = line(rsi(closes), '#0ea5e9', 1)
+      r.createPriceLine({ price: 70, color: colors.down, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: '' })
+      r.createPriceLine({ price: 30, color: colors.up, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: '' })
+      r.applyOptions({ priceFormat: { type: 'price', precision: 0, minMove: 1 } })
+      chart.panes()[1]?.setHeight(90)
+    }
     chart.timeScale().fitContent()
 
     const byTime = new Map(bars.map((b) => [b.time, b]))
@@ -102,7 +145,7 @@ export function CandleChart({ bars, currency, intraday, weekly }: Props) {
       chart.remove()
       chartRef.current = null
     }
-  }, [bars, intraday, weekly])
+  }, [bars, intraday, weekly, shownIndicators])
 
   const shown = hovered ?? bars[bars.length - 1]
   const money = (v: number) => formatLocal(v, currency)
@@ -132,7 +175,7 @@ export function CandleChart({ bars, currency, intraday, weekly }: Props) {
           <div><dt>{c.volume}</dt><dd>{formatVolume(shown.volume)}</dd></div>
         </dl>
       )}
-      <div ref={containerRef} className="candle-chart" />
+      <div ref={containerRef} className={indicators.includes('rsi') ? 'candle-chart with-rsi' : 'candle-chart'} />
       <p className="muted small beginner-only">{intraday ? c.helpIntraday : weekly ? c.helpWeekly : c.help}</p>
     </>
   )

@@ -7,7 +7,7 @@ import { useApi } from '../hooks/useApi'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useT } from '../i18n/context'
 
-/** Pro mode: the next 90 days of earnings and dividends, the user's stocks first on each day. */
+/** Pro mode: the next 90 days of rate decisions, earnings and dividends, the user's stocks first. */
 export function CalendarPage() {
   const t = useT()
   const c = t.calendar
@@ -32,8 +32,14 @@ export function CalendarPage() {
             {list.map((e) => (
               <li key={`${e.kind}-${e.symbol}`} className={e.mine ? 'mine' : undefined}>
                 <span className={`calendar-kind ${e.kind}`}>{c.kind[e.kind]}</span>
-                <Link to={`/stock/${encodeURIComponent(e.symbol)}`}>{e.symbol}</Link>
-                <span className="muted">{e.name ?? ''}</span>
+                {e.symbol ? (
+                  <>
+                    <Link to={`/stock/${encodeURIComponent(e.symbol)}`}>{e.symbol}</Link>
+                    <span className="muted">{e.name ?? ''}</span>
+                  </>
+                ) : (
+                  <span className="muted">{e.kind === 'fed' || e.kind === 'ecb' ? c.rateDecision[e.kind] : ''}</span>
+                )}
                 {e.eps_estimate != null && (
                   <span className="muted small">
                     {c.eps(formatLocal(e.eps_estimate, e.currency))}

@@ -366,3 +366,10 @@ async def inspect_feed(url: str) -> Feed:
         feed = await read(client, url, MAX_CACHED_ARTICLES, public_only=True)
     _cache[url] = (dt.datetime.now(dt.UTC), feed)
     return feed
+
+
+async def get_stock_news(symbol: str, limit: int) -> list[NewsArticle]:
+    """Latest headlines about one stock (Yahoo Finance's feed for it); empty when unavailable."""
+    url = stock_feed_url(symbol)
+    feed = (await _feeds({url}))[url]
+    return _articles([feed], limit) if isinstance(feed, Feed) else []

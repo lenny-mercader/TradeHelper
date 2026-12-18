@@ -109,3 +109,7 @@ export function macd(values: number[], fast = 12, slow = 26, signalPeriod = 9): 
   )
   return { macd: line, signal, histogram }
 }
+
+/** The stock page's indicators (pro mode, candlesticks). */
+export type IndicatorId = 'sma20' | 'sma50' | 'bollinger' | 'rsi'
+export const INDICATORS: IndicatorId[] = ['sma20', 'sma50', 'bollinger', 'rsi']

@@ -316,6 +316,8 @@ export const en: Messages = {
     cryptoDay: (date: string) => `Day of ${date} (UTC)`,
   },
   stock: {
+    newsTitle: 'News',
+    newsSource: 'Headlines from Yahoo Finance. They open the publisher’s site.',
     notFoundTitle: 'Stock not found',
     notFoundText: (symbol: string) =>
       `No stock has the symbol “${symbol}”. Search for it by name in the search bar, or browse the catalog.`,
@@ -554,8 +556,12 @@ export const en: Messages = {
     intro: 'The next 90 days for your stocks (portfolio, orders, watchlist) and the 20 largest companies. Yahoo dates, which can change.',
     loading: 'Loading the calendar…',
     none: 'No upcoming events.',
-    kind: { earnings: 'Earnings', ex_dividend: 'Ex-dividend', dividend: 'Dividend payment' },
+    kind: { earnings: 'Earnings', ex_dividend: 'Ex-dividend', dividend: 'Dividend payment', fed: 'Fed', ecb: 'ECB' },
     eps: (value: string) => `Expected EPS: ${value}`,
+    rateDecision: {
+      fed: 'US Federal Reserve rate decision, at 2 pm New York time',
+      ecb: 'European Central Bank rate decision, at 2:15 pm Frankfurt time',
+    },
     mine: 'Your stocks',
   },
   macro: {
@@ -628,6 +634,14 @@ export const en: Messages = {
     more: 'See the glossary →',
   },
   priceChart: {
+    indicatorsLabel: 'Indicators',
+    indicator: { sma20: 'MA 20', sma50: 'MA 50', bollinger: 'Bollinger', rsi: 'RSI 14' },
+    indicatorTitle: {
+      sma20: 'Moving average of the last 20 candles',
+      sma50: 'Moving average of the last 50 candles',
+      bollinger: 'Bollinger bands: 20-candle average ± 2 standard deviations',
+      rsi: '14-candle RSI: above 70 is often called overbought; below 30, oversold',
+    },
     stepLabel: 'Length of each bar',
     steps: { '1m': '1 min', '5m': '5 min', '15m': '15 min', '60m': '1 h', '1d': '1 d', '1wk': '1 wk', '1mo': '1 mo' },
     inEur: 'Price in EUR',

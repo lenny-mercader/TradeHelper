@@ -17,6 +17,7 @@ import {
   formatEur,
   formatLocal,
   formatPercent,
+  formatRelativeDate,
   formatTime,
   formatVolume,
   trendClass,
@@ -168,6 +169,8 @@ export function StockPage() {
 
           <ProfileTabs profile={profile} currency={q.currency} />
 
+          <StockNews symbol={q.symbol} />
+
           <SimilarStocks
             symbol={q.symbol}
             sector={profile.data?.sector ?? null}
@@ -176,6 +179,29 @@ export function StockPage() {
         </>
       )}
     </>
+  )
+}
+
+/** The latest headlines about this stock (Yahoo Finance, in English). Hidden when there are none. */
+function StockNews({ symbol }: { symbol: string }) {
+  const t = useT()
+  const news = useApi(`stock-news-${symbol}`, () => api.stockNews(symbol))
+  if (!news.data?.length) return null
+  return (
+    <section className="panel stock-news">
+      <h2>{t.stock.newsTitle}</h2>
+      <ul>
+        {news.data.map((a) => (
+          <li key={a.url}>
+            <a href={a.url} target="_blank" rel="noopener noreferrer">
+              {a.title}
+            </a>
+            {a.published_at && <span className="muted small"> · {formatRelativeDate(a.published_at)}</span>}
+          </li>
+        ))}
+      </ul>
+      <p className="muted small">{t.stock.newsSource}</p>
+    </section>
   )
 }
 

@@ -400,7 +400,7 @@ export type Journal = {
 /** Pro mode's calendar: an upcoming earnings or dividend date. */
 export type CalendarEvent = {
   date: string
-  kind: 'earnings' | 'ex_dividend' | 'dividend'
+  kind: 'earnings' | 'ex_dividend' | 'dividend' | 'fed' | 'ecb' // fed, ecb: rate decisions (empty symbol)
   symbol: string
   name: string | null
   /** Held, ordered or in the user's watchlist. */
@@ -539,6 +539,7 @@ export const api = {
   performance: (symbols: string[], period: Period) =>
     request<Performance>(`/api/performance?symbols=${enc(symbols.join(','))}&period=${period}`),
   news: (limit: number) => request<NewsFeed[]>(`/api/news?limit=${limit}`),
+  stockNews: (symbol: string) => request<NewsArticle[]>(`/api/news/stock/${encodeURIComponent(symbol)}`),
   newsCatalog: () => request<NewsCatalog>('/api/news/catalog'),
   myNews: (limit: number) => request<PersonalNews>(`/api/news/mine?limit=${limit}`),
   saveNewsPreferences: (preferences: NewsPreferences) =>

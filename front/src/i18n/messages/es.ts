@@ -317,6 +317,8 @@ export const es: Messages = {
     cryptoDay: (date: string) => `Día ${date} (UTC)`,
   },
   stock: {
+    newsTitle: 'Noticias',
+    newsSource: 'Titulares de Yahoo Finance, en inglés. Abren el sitio del editor.',
     notFoundTitle: 'Acción no encontrada',
     notFoundText: (symbol: string) =>
       `Ninguna acción tiene el símbolo «${symbol}». Búsquela por su nombre en la barra de búsqueda, o recorra el catálogo.`,
@@ -555,8 +557,12 @@ export const es: Messages = {
     intro: 'Los próximos 90 días para sus acciones (cartera, órdenes, Mi lista) y las 20 mayores capitalizaciones. Fechas de Yahoo, que pueden cambiar.',
     loading: 'Cargando el calendario…',
     none: 'No hay eventos previstos.',
-    kind: { earnings: 'Resultados', ex_dividend: 'Fecha ex-dividendo', dividend: 'Pago del dividendo' },
+    kind: { earnings: 'Resultados', ex_dividend: 'Fecha ex-dividendo', dividend: 'Pago del dividendo', fed: 'Fed', ecb: 'BCE' },
     eps: (value: string) => `BPA esperado: ${value}`,
+    rateDecision: {
+      fed: 'Decisión de tipos de la Reserva Federal, a las 14:00 hora de Nueva York',
+      ecb: 'Decisión de tipos del Banco Central Europeo, a las 14:15 hora de Fráncfort',
+    },
     mine: 'Sus acciones',
   },
   macro: {
@@ -629,6 +635,14 @@ export const es: Messages = {
     more: 'Ver el glosario →',
   },
   priceChart: {
+    indicatorsLabel: 'Indicadores',
+    indicator: { sma20: 'MM 20', sma50: 'MM 50', bollinger: 'Bollinger', rsi: 'RSI 14' },
+    indicatorTitle: {
+      sma20: 'Media móvil de las últimas 20 velas',
+      sma50: 'Media móvil de las últimas 50 velas',
+      bollinger: 'Bandas de Bollinger: media de 20 velas ± 2 desviaciones típicas',
+      rsi: 'RSI de 14 velas: por encima de 70 se suele decir sobrecomprado; por debajo de 30, sobrevendido',
+    },
     stepLabel: 'Duración de cada vela',
     steps: { '1m': '1 min', '5m': '5 min', '15m': '15 min', '60m': '1 h', '1d': '1 d', '1wk': '1 sem.', '1mo': '1 mes' },
     inEur: 'Cotización en EUR',

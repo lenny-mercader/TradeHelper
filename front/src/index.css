@@ -4902,6 +4902,14 @@ main > p,
   height: 340px;
 }
 
+.candle-chart.with-rsi {
+  height: 430px;
+}
+
+.indicator-picker {
+  margin-top: 8px;
+}
+
 /* Values of the hovered candle (the last one otherwise). */
 .candle-legend {
   display: flex;
@@ -5227,6 +5235,20 @@ body:has(.compare-tray) main {
 
 .calendar-kind.earnings {
   color: var(--accent);
+}
+
+.calendar-kind.fed,
+.calendar-kind.ecb {
+  color: var(--down);
+}
+
+.stock-news ul {
+  margin: 0 0 8px;
+  padding-left: 18px;
+}
+
+.stock-news li {
+  margin: 6px 0;
 }
 
 .calendar-mine {
