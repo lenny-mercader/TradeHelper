@@ -601,7 +601,7 @@ export const fr = {
   },
   priceChart: {
     stepLabel: 'Durée de chaque bougie',
-    step: (minutes: string) => `${minutes} min`,
+    steps: { '1m': '1 min', '5m': '5 min', '15m': '15 min', '60m': '1 h', '1d': '1 j', '1wk': '1 sem.', '1mo': '1 mois' },
     inEur: 'Cours en EUR',
     inQuoteCurrency: (c: string) => `Cours en ${c} (devise de cotation)`,
     label: 'Période du graphique',

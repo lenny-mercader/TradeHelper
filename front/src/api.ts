@@ -29,7 +29,8 @@ export type HistoryPoint = {
 }
 
 /** Ranges served by Yahoo (intraday, weekly); the others come from the daily history. */
-export type ChartRange = '1D' | '1D_1m' | '1D_15m' | '5D' | '1M' | 'MAX'
+/** The chart API's ranges: 1D, 5D, 1M, MAX, or "<period>_<bar length>" in pro mode. */
+export type ChartRange = string
 
 export type Chart = {
   symbol: string

@@ -39,6 +39,29 @@ RANGES = {
     "MAX": RangeSpec("max", "1wk", dt.timedelta(hours=12), in_eur=False),
 }
 
+# Pro mode: other bar lengths per period ("<period>_<interval>"). Yahoo keeps 1-minute bars for
+# 7 days and 5/15-minute bars for 60 days; longer periods use hours, weeks or months.
+_TTL = {"1m": 1, "5m": 2, "15m": 10, "60m": 30, "1wk": 360, "1mo": 720}  # minutes
+_EXTRA = {
+    "5D": ("5d", ("1m", "5m", "60m")),
+    "1M": ("1mo", ("15m",)),
+    "3M": ("3mo", ("60m", "1wk")),
+    "6M": ("6mo", ("60m", "1wk")),
+    "YTD": ("ytd", ("60m", "1wk")),
+    "1Y": ("1y", ("60m", "1wk")),
+    "5Y": ("5y", ("1wk", "1mo")),
+    "MAX": ("max", ("1mo",)),
+}
+for _range, (_period, _intervals) in _EXTRA.items():
+    for _interval in _intervals:
+        RANGES[f"{_range}_{_interval}"] = RangeSpec(
+            _period,
+            _interval,
+            dt.timedelta(minutes=_TTL[_interval]),
+            # Converted to EUR, except over years (no exchange rates that far back).
+            in_eur=_range not in ("5Y", "MAX"),
+        )
+
 
 @dataclass
 class ChartPoint:

@@ -25,10 +25,60 @@ type RangeId = '1D' | '5D' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '5Y' | 'MAX'
 
 const RANGES: RangeId[] = ['1D', '5D', '1M', '3M', '6M', 'YTD', '1Y', '5Y', 'MAX']
 
-const REMOTE: Partial<Record<RangeId, ChartRange>> = { '1D': '1D', '5D': '5D', MAX: 'MAX' }
-/** Pro mode's bar length on the 1D range. */
-type Step = '1m' | '5m' | '15m'
-const DAY_STEPS: Record<Step, ChartRange> = { '1m': '1D_1m', '5m': '1D', '15m': '1D_15m' }
+/** Length of one bar (candle, or point of the line). */
+type Step = '1m' | '5m' | '15m' | '60m' | '1d' | '1wk' | '1mo'
+type StepOption = { step: Step; remote: ChartRange | null } // null: the stored daily history
+
+const long = (r: RangeId): StepOption[] => [
+  { step: '60m', remote: `${r}_60m` },
+  { step: '1d', remote: null },
+  { step: '1wk', remote: `${r}_1wk` },
+]
+/** The bar lengths pro mode offers on each period (the chart API's ranges, see services/chart). */
+const STEPS: Record<RangeId, StepOption[]> = {
+  '1D': [
+    { step: '1m', remote: '1D_1m' },
+    { step: '5m', remote: '1D' },
+    { step: '15m', remote: '1D_15m' },
+  ],
+  '5D': [
+    { step: '1m', remote: '5D_1m' },
+    { step: '5m', remote: '5D_5m' },
+    { step: '15m', remote: '5D' },
+    { step: '60m', remote: '5D_60m' },
+  ],
+  '1M': [
+    { step: '15m', remote: '1M_15m' },
+    { step: '60m', remote: '1M' },
+    { step: '1d', remote: null },
+  ],
+  '3M': long('3M'),
+  '6M': long('6M'),
+  YTD: long('YTD'),
+  '1Y': long('1Y'),
+  '5Y': [
+    { step: '1d', remote: null },
+    { step: '1wk', remote: '5Y_1wk' },
+    { step: '1mo', remote: '5Y_1mo' },
+  ],
+  MAX: [
+    { step: '1wk', remote: 'MAX' },
+    { step: '1mo', remote: 'MAX_1mo' },
+  ],
+}
+/** The bar length outside pro mode (and its starting point). */
+const DEFAULT_STEP: Record<RangeId, Step> = {
+  '1D': '5m',
+  '5D': '15m',
+  '1M': '1d',
+  '3M': '1d',
+  '6M': '1d',
+  YTD: '1d',
+  '1Y': '1d',
+  '5Y': '1d',
+  MAX: '1wk',
+}
+const INTRADAY_STEPS: Step[] = ['1m', '5m', '15m', '60m']
 
 /** Axis and tooltip dates in the site's language (built per render: the language can change). */
 function dateFormats(tag: string) {
@@ -157,13 +207,14 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
       // Private browsing: the choice just isn't kept.
     }
   }
-  // Pro mode: today's chart at 1, 5 or 15-minute bars (5 otherwise).
+  // Pro mode: a choice of bar lengths on each period (the default one otherwise).
   const pro = useProMode()
-  const [step, setStep] = useState<Step>('5m')
-  const dayStep = pro ? step : '5m'
-  const remote = range === '1D' && dayStep !== '5m' ? DAY_STEPS[dayStep] : REMOTE[range]
+  const [steps, setSteps] = useState<Partial<Record<RangeId, Step>>>({})
+  const step = (pro && steps[range]) || DEFAULT_STEP[range]
+  const remote = STEPS[range].find((o) => o.step === step)?.remote ?? null
+  const intradayBars = INTRADAY_STEPS.includes(step)
   // Today's chart follows the session: refetched every 2 minutes (every minute at 1-minute bars).
-  const tick = usePolling(remote === '1D_1m' ? 60_000 : 120_000, range === '1D')
+  const tick = usePolling(step === '1m' ? 60_000 : 120_000, range === '1D')
   const chart = useApi(remote ? `${symbol}:${remote}:${range === '1D' ? tick : 0}` : null, () =>
     api.chart(symbol, remote!),
   { keepPrevious: true })
@@ -185,7 +236,7 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
     if (!remote) return dailyBars(history, live, range)
     const c = chart.data
     if (!c || c.range !== remote || c.symbol !== symbol) return null
-    const stamp = remote === 'MAX' ? weekTime : localTime
+    const stamp = intradayBars ? localTime : weekTime
     return dedupe(
       c.points.map((p) => ({
         time: stamp(p.time),
@@ -196,7 +247,7 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
         volume: p.volume,
       })),
     )
-  }, [view, remote, history, live, range, chart.data, symbol])
+  }, [view, remote, intradayBars, history, live, range, chart.data, symbol])
 
   const points = series?.points ?? []
   const last = points[points.length - 1]
@@ -215,7 +266,7 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
       : series?.base && last ? (last.value / series.base - 1) * 100 : null
   const color = change == null || change >= 0 ? 'var(--up)' : 'var(--down)'
   const money = (v: number) => (series?.inEur ? formatEur(v) : formatLocal(v, currency))
-  const intraday = range === '1D' || range === '5D'
+  const intraday = intradayBars
   // 5D: one tick at the first bar of each session (the date alone would repeat otherwise).
   const sessionTicks =
     range === '5D'
@@ -230,7 +281,7 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
     const t = points[i]?.t
     if (!t) return ''
     if (range === '1D') return formatTime(t)
-    if (range === '5D') return dayShort.format(new Date(t))
+    if (range === '5D' || range === '1M') return dayShort.format(new Date(t))
     if (range === 'MAX') return year.format(new Date(t))
     if (range === '5Y') return monthYear.format(new Date(t))
     return formatDate(t)
@@ -238,7 +289,7 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
 
   function tooltipLabel(time: string) {
     if (intraday) return dayTime.format(new Date(time))
-    if (range === 'MAX') return t.priceChart.weekOf(formatDate(time))
+    if (step === '1wk') return t.priceChart.weekOf(formatDate(time))
     return formatDate(time)
   }
 
@@ -279,11 +330,16 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
             </button>
           ))}
         </div>
-        {pro && range === '1D' && (
+        {pro && (
           <div className="segmented" role="group" aria-label={t.priceChart.stepLabel}>
-            {(Object.keys(DAY_STEPS) as Step[]).map((s) => (
-              <button key={s} type="button" aria-pressed={s === dayStep} onClick={() => setStep(s)}>
-                {t.priceChart.step(s.replace('m', ''))}
+            {STEPS[range].map(({ step: s }) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={s === step}
+                onClick={() => setSteps((prev) => ({ ...prev, [range]: s }))}
+              >
+                {t.priceChart.steps[s]}
               </button>
             ))}
           </div>
@@ -297,7 +353,7 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
         <p className="muted">{t.priceChart.notEnough}</p>
       )}
       {view === 'candles' && bars && bars.length >= 2 && (
-        <CandleChart bars={bars} currency={currency} intraday={intraday} weekly={range === 'MAX'} />
+        <CandleChart bars={bars} currency={currency} intraday={intraday} weekly={step === '1wk'} />
       )}
       {view === 'line' && series && points.length >= 2 && (
         <ResponsiveContainer width="100%" height={340}>

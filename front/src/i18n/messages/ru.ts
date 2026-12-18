@@ -600,7 +600,7 @@ export const ru: Messages = {
   },
   priceChart: {
     stepLabel: 'Длительность каждой свечи',
-    step: (minutes: string) => `${minutes} мин`,
+    steps: { '1m': '1 мин', '5m': '5 мин', '15m': '15 мин', '60m': '1 ч', '1d': '1 д', '1wk': '1 нед.', '1mo': '1 мес.' },
     inEur: 'Цена в EUR',
     inQuoteCurrency: (c: string) => `Цена в ${c} (валюта котировки)`,
     label: 'Период графика',
