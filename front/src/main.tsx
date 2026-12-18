@@ -9,6 +9,7 @@ import '@fontsource/cormorant-garamond/cyrillic-500.css'
 import '@fontsource/cormorant-garamond/cyrillic-600.css'
 import '@fontsource/cormorant-garamond/cyrillic-500-italic.css'
 import './index.css'
+import './hooks/useSettings' // applies the chosen theme before the first render
 import App from './App.tsx'
 import { I18nProvider } from './i18n/I18nProvider'
 import { LocalizedClerk } from './i18n/LocalizedClerk'

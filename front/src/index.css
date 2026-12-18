@@ -45,7 +45,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #0e0d0b;
     --surface: #161412;
     --surface-2: #1d1a17;
@@ -74,6 +74,42 @@
     --series-7: #a197d8;
     --series-8: #e07f7f;
   }
+}
+
+/* Theme chosen in the settings (data-theme on <html>, see hooks/useSettings); none: the system's. */
+:root[data-theme='dark'] {
+  --bg: #0e0d0b;
+  --surface: #161412;
+  --surface-2: #1d1a17;
+  --text: #ebe5da;
+  --muted: #aaa194;
+  --grid: #2a2622;
+  --line-strong: #3a352f;
+  --control-border: #736b5f;
+  --accent: #c9a96b;
+  --accent-soft: rgb(201 169 107 / 10%);
+  --accent-text: #15120d;
+  --ink: #ebe5da;
+  --ink-text: #121009;
+  --up: #6fcf8e;
+  --down: #ff8a73;
+  --hover: #1f1c18;
+  --best: #1e2a21;
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 32px rgb(0 0 0 / 35%);
+
+  --series-1: #7fa6c9;
+  --series-2: #d99a62;
+  --series-3: #7fb895;
+  --series-4: #d8b866;
+  --series-5: #cf85a6;
+  --series-6: #9cbc6a;
+  --series-7: #a197d8;
+  --series-8: #e07f7f;
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
 }
 
 * {
@@ -5186,4 +5222,89 @@ body:has(.compare-tray) main {
 .calendar-mine {
   margin-left: auto;
   color: var(--accent);
+}
+
+/* Profile and settings: a menu on the side, one panel at a time. */
+.settings {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.settings-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  position: sticky;
+  top: 16px;
+}
+
+.settings-menu button {
+  justify-content: flex-start;
+  text-align: left;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0;
+}
+
+.settings-menu button:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.settings-menu button[aria-current='page'] {
+  color: var(--text);
+  font-weight: 600;
+  border-left-color: var(--accent);
+}
+
+.settings-panel > .panel {
+  margin-top: 0;
+}
+
+.setting {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 14px 0;
+  border-top: 1px solid var(--grid);
+}
+
+.setting > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.setting input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+@media (max-width: 767px) {
+  .settings {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .settings-menu {
+    position: static;
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .settings-menu button {
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+
+  .settings-menu button[aria-current='page'] {
+    border-bottom-color: var(--accent);
+  }
 }

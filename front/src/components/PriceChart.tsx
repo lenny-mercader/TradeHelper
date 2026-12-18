@@ -20,6 +20,7 @@ import { intlTag } from '../i18n/locale'
 import { Status } from './Status'
 import { CandleChart } from './CandleChart'
 import { type Bar, dateTime, dedupe, localTime, weekTime } from '../trading/bars'
+import { setDefaultView, storedRange, storedView as savedView } from '../hooks/useSettings'
 
 type RangeId = '1D' | '5D' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '5Y' | 'MAX'
 
@@ -97,12 +98,11 @@ function dateFormats(tag: string) {
 }
 
 type View = 'line' | 'candles'
-const VIEW_KEY = 'priceChart.view'
 
 /** Stored choice of line or candlesticks (kept from one stock page to the next). */
 function storedView(): View {
   try {
-    const stored = localStorage.getItem(VIEW_KEY)
+    const stored = savedView()
     // Pro mode starts on candlesticks until a view is picked.
     if (stored == null) return isProMode() ? 'candles' : 'line'
     return stored === 'candles' ? 'candles' : 'line'
@@ -196,16 +196,13 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
   const tag = intlTag()
   const { dayShort, monthYear, year, dayTime } = useMemo(() => dateFormats(tag), [tag])
   const narrow = useMediaQuery('(max-width: 767px)')
-  const [range, setRange] = useState<RangeId>('1Y')
+  // The settings page's default period (1 year otherwise).
+  const [range, setRange] = useState<RangeId>(storedRange)
   const [view, setView] = useState<View>(storedView)
   function toggleView() {
     const next = view === 'line' ? 'candles' : 'line'
     setView(next)
-    try {
-      localStorage.setItem(VIEW_KEY, next)
-    } catch {
-      // Private browsing: the choice just isn't kept.
-    }
+    setDefaultView(next)
   }
   // Pro mode: a choice of bar lengths on each period (the default one otherwise).
   const pro = useProMode()
