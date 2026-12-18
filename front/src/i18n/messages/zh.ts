@@ -527,6 +527,8 @@ export const zh: Messages = {
     mine: '您的股票',
   },
   macro: {
+    currency: "显示货币",
+    currencyHint: "金额按欧洲央行最新汇率从欧元换算。您输入的金额仍以欧元计。",
     label: '市场行情（延迟最多 15 分钟）',
     names: { us10y: '美国 10 年期国债收益率', gold: '黄金', oil: '布伦特原油' },
   },

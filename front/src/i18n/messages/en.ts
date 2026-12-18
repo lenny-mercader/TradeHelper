@@ -547,6 +547,8 @@ export const en: Messages = {
     mine: 'Your stocks',
   },
   macro: {
+    currency: "Display currency",
+    currencyHint: "Amounts converted from euros at the latest ECB rate. Amounts you enter stay in euros.",
     label: 'Markets now (delayed up to 15 min)',
     names: { us10y: 'US 10-year yield', gold: 'Gold', oil: 'Brent oil' },
   },

@@ -548,6 +548,8 @@ export const es: Messages = {
     mine: 'Sus acciones',
   },
   macro: {
+    currency: "Moneda de visualización",
+    currencyHint: "Importes convertidos desde el euro al último tipo del BCE. Los importes que introduce siguen en euros.",
     label: 'Mercados ahora (diferido hasta 15 min)',
     names: { us10y: 'Bono EE. UU. 10 años', gold: 'Oro', oil: 'Petróleo Brent' },
   },

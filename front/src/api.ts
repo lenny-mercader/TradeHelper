@@ -512,6 +512,7 @@ export const api = {
     request<Quote>(`/api/watchlist/${enc(symbol)}/favorite`, { method: 'DELETE' }),
   movers: () => request<Movers>('/api/market/movers'),
   macro: () => request<MacroQuote[]>('/api/market/macro'),
+  fx: () => request<Record<string, number>>('/api/market/fx'),
   calendar: () => request<CalendarEvent[]>('/api/calendar'),
   alerts: () => request<PriceAlert[]>('/api/alerts'),
   createAlert: (alert: { symbol: string; direction: AlertDirection; price: number }) =>

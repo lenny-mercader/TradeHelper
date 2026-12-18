@@ -1,3 +1,4 @@
+import { displayCurrency } from './hooks/useCurrency'
 import { currentLocale, intlTag } from './i18n/locale'
 
 /**
@@ -20,7 +21,8 @@ function cached<T extends Intl.NumberFormat | Intl.DateTimeFormat | Intl.Relativ
   return f
 }
 
-const eur = () => cached('eur', (tag) => new Intl.NumberFormat(tag, { style: 'currency', currency: 'EUR' }))
+const money = (currency: string) =>
+  cached(`money:${currency}`, (tag) => new Intl.NumberFormat(tag, { style: 'currency', currency }))
 const number = () => cached('number', (tag) => new Intl.NumberFormat(tag, { maximumFractionDigits: 2 }))
 const date = () => cached('date', (tag) => new Intl.DateTimeFormat(tag, { dateStyle: 'medium', timeZone: 'UTC' }))
 
@@ -36,8 +38,13 @@ const tiny = (currency: string) =>
     new Intl.NumberFormat(tag, { style: 'currency', currency, maximumSignificantDigits: 4 }),
   )
 
-export const formatEur = (n: number | null | undefined) =>
-  n == null ? DASH : isTiny(n) ? tiny('EUR').format(n) : eur().format(n)
+/** An amount in EUR, shown in pro mode's display currency when one is chosen (see useCurrency). */
+export function formatEur(n: number | null | undefined) {
+  if (n == null) return DASH
+  const { currency, rate } = displayCurrency()
+  const v = n * rate
+  return isTiny(v) ? tiny(currency).format(v) : money(currency).format(v)
+}
 
 /** Plain number in the site's language ("1 234,5" / "1,234.5"). */
 export const formatNumber = (n: number | null | undefined) => (n == null ? DASH : number().format(n))

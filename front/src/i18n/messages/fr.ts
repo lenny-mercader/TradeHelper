@@ -551,6 +551,8 @@ export const fr = {
     mine: 'Vos actions',
   },
   macro: {
+    currency: "Devise d'affichage",
+    currencyHint: "Montants convertis depuis l'euro au dernier taux BCE. Les montants saisis restent en euros.",
     label: 'Marchés en direct (différé jusqu’à 15 min)',
     names: { us10y: 'Taux US 10 ans', gold: 'Or', oil: 'Pétrole Brent' },
   },

@@ -4,11 +4,14 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
+from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+from app.models import FxRate
 
 from app.routers.deps import DAILY, LIVE, SessionDep, cache_for
 from app.schemas import Heatmap, Movers
-from app.services import crypto, live, market
+from app.services import crypto, fx, live, market
 from app.services.memo import ttl_cache
 
 router = APIRouter(prefix="/market", tags=["market"])
@@ -73,3 +76,24 @@ def get_macro() -> list[MacroQuoteOut]:
     """The pro mode's market bar: indices, VIX, US 10-year rate, EUR/USD, gold, oil, bitcoin
     (Yahoo, delayed up to ~15 minutes)."""
     return [MacroQuoteOut(**asdict(q)) for q in live.macro()]
+
+
+# Pro mode's display currencies (amounts are computed in EUR, then shown at the latest rate).
+DISPLAY_CURRENCIES = ("USD", "GBP", "CHF", "JPY", "CAD")
+
+
+@router.get("/fx", dependencies=[cache_for(DAILY)])
+def get_fx(session: SessionDep) -> dict[str, float]:
+    """Latest stored rate (units for 1 EUR, ECB) of each display currency."""
+    for currency in DISPLAY_CURRENCIES:
+        try:
+            fx.ensure_currency(session, currency)
+        except Exception:  # shown in EUR until the daily job has the rate
+            session.rollback()
+    latest = (
+        select(FxRate.currency, FxRate.rate)
+        .distinct(FxRate.currency)
+        .where(FxRate.currency.in_(DISPLAY_CURRENCIES))
+        .order_by(FxRate.currency, FxRate.date.desc())
+    )
+    return {c: float(r) for c, r in session.execute(latest)}
