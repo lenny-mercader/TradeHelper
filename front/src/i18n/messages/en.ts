@@ -536,6 +536,16 @@ export const en: Messages = {
     how: 'Checked against each session’s high and low and today’s delayed price. Reached alerts show in the market bar.',
     triggeredCount: (n: number) => (n > 1 ? `${n} alerts reached` : '1 alert reached'),
   },
+  calendar: {
+    nav: 'Calendar',
+    title: 'Earnings and dividends calendar',
+    intro: 'The next 90 days for your stocks (portfolio, orders, watchlist) and the 20 largest companies. Yahoo dates, which can change.',
+    loading: 'Loading the calendar…',
+    none: 'No upcoming events.',
+    kind: { earnings: 'Earnings', ex_dividend: 'Ex-dividend', dividend: 'Dividend payment' },
+    eps: (value: string) => `Expected EPS: ${value}`,
+    mine: 'Your stocks',
+  },
   macro: {
     label: 'Markets now (delayed up to 15 min)',
     names: { us10y: 'US 10-year yield', gold: 'Gold', oil: 'Brent oil' },

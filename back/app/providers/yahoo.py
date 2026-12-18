@@ -334,3 +334,31 @@ def daily_closes(symbols: list[str], days: int = 5) -> dict[str, list[tuple[dt.d
         if rows:
             out[symbol] = rows
     return out
+
+
+@dataclass
+class Calendar:
+    """A company's next events (Yahoo): earnings date(s), ex-dividend and payment dates."""
+
+    earnings: list[dt.date]
+    eps_estimate: float | None
+    ex_dividend: dt.date | None
+    dividend: dt.date | None
+
+
+def fetch_calendar(symbol: str) -> Calendar:
+    data = _call(lambda: yf.Ticker(symbol).calendar) or {}
+
+    def day(value: Any) -> dt.date | None:
+        if isinstance(value, dt.datetime):
+            return value.date()
+        return value if isinstance(value, dt.date) else None
+
+    earnings = [d for d in (day(v) for v in data.get("Earnings Date") or []) if d]
+    eps = data.get("Earnings Average")
+    return Calendar(
+        earnings=earnings,
+        eps_estimate=float(eps) if isinstance(eps, int | float) and math.isfinite(eps) else None,
+        ex_dividend=day(data.get("Ex-Dividend Date")),
+        dividend=day(data.get("Dividend Date")),
+    )

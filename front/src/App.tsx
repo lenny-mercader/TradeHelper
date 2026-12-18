@@ -1,3 +1,4 @@
+import { useProMode } from './hooks/useProMode'
 import { useRef } from 'react'
 import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
@@ -18,6 +19,7 @@ import { GlossaryPage } from './pages/GlossaryPage'
 import { ComparePage } from './pages/ComparePage'
 import { MarketPage } from './pages/MarketPage'
 import { NewsPage } from './pages/NewsPage'
+import { CalendarPage } from './pages/CalendarPage'
 import { PortfolioPage } from './pages/PortfolioPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { StockPage } from './pages/StockPage'
@@ -30,6 +32,7 @@ function App() {
   const inCatalog = pathname === '/catalog' || pathname.startsWith('/catalog/')
   const onStock = pathname.startsWith('/stock/')
   const t = useT()
+  const pro = useProMode()
   // Checked once per page load: the free-tier API may be asleep (see useServerWake).
   const server = useServerWake()
   const compare = useCompareList()
@@ -69,6 +72,7 @@ function App() {
             </NavLink>
             <NavLink to="/news">{t.site.nav.news}</NavLink>
             <NavLink to="/glossary">{t.site.nav.glossary}</NavLink>
+            {pro && <NavLink to="/calendar">{t.calendar.nav}</NavLink>}
             <span className="nav-divider" aria-hidden="true" />
             <NavLink to="/watchlist">{t.site.nav.watchlist}</NavLink>
             <NavLink to="/portfolio">{t.site.nav.portfolio}</NavLink>
@@ -122,6 +126,7 @@ function App() {
             <Route path="/news" element={<NewsPage />} />
             <Route path="/glossary" element={<GlossaryPage />} />
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/calendar" element={<CalendarPage />} />
             <Route
               path="*"
               element={<NotFound />}

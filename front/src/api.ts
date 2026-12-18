@@ -389,6 +389,17 @@ export type Journal = {
   average_loss: number | null
 }
 
+/** Pro mode's calendar: an upcoming earnings or dividend date. */
+export type CalendarEvent = {
+  date: string
+  kind: 'earnings' | 'ex_dividend' | 'dividend'
+  symbol: string
+  name: string | null
+  /** Held, ordered or in the user's watchlist. */
+  mine: boolean
+  eps_estimate: number | null
+}
+
 export type AlertDirection = 'above' | 'below'
 
 /** Pro mode: a price level on a stock (its currency); `triggered_on` once reached. */
@@ -500,6 +511,7 @@ export const api = {
     request<Quote>(`/api/watchlist/${enc(symbol)}/favorite`, { method: 'DELETE' }),
   movers: () => request<Movers>('/api/market/movers'),
   macro: () => request<MacroQuote[]>('/api/market/macro'),
+  calendar: () => request<CalendarEvent[]>('/api/calendar'),
   alerts: () => request<PriceAlert[]>('/api/alerts'),
   createAlert: (alert: { symbol: string; direction: AlertDirection; price: number }) =>
     request<PriceAlert>('/api/alerts', json(alert)),

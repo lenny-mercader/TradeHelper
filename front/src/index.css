@@ -5131,3 +5131,48 @@ body:has(.compare-tray) main {
   font-weight: 600;
   color: var(--accent);
 }
+
+/* Pro mode: the earnings and dividends calendar. */
+.calendar-page {
+  max-width: 860px;
+}
+
+.calendar-day h2 {
+  margin: 24px 0 6px;
+  font-size: 1.15rem;
+}
+
+.calendar-day ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calendar-day li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--grid);
+}
+
+.calendar-day li.mine {
+  background: var(--accent-soft);
+  border-radius: var(--radius-sm);
+}
+
+.calendar-kind {
+  min-width: 190px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.calendar-kind.earnings {
+  color: var(--accent);
+}
+
+.calendar-mine {
+  margin-left: auto;
+  color: var(--accent);
+}

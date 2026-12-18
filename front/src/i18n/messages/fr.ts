@@ -540,6 +540,16 @@ export const fr = {
     how: 'Vérifiées sur les plus hauts et plus bas de chaque séance et le cours différé du jour. Les alertes atteintes s’affichent dans le bandeau des marchés.',
     triggeredCount: (n: number) => (n > 1 ? `${n} alertes atteintes` : '1 alerte atteinte'),
   },
+  calendar: {
+    nav: 'Calendrier',
+    title: 'Calendrier des résultats et dividendes',
+    intro: 'Les 90 prochains jours pour vos actions (portefeuille, ordres, Ma liste) et les 20 plus grosses capitalisations. Dates Yahoo, susceptibles de changer.',
+    loading: 'Chargement du calendrier…',
+    none: 'Aucun événement prévu.',
+    kind: { earnings: 'Résultats', ex_dividend: 'Détachement du dividende', dividend: 'Paiement du dividende' },
+    eps: (value: string) => `BPA attendu : ${value}`,
+    mine: 'Vos actions',
+  },
   macro: {
     label: 'Marchés en direct (différé jusqu’à 15 min)',
     names: { us10y: 'Taux US 10 ans', gold: 'Or', oil: 'Pétrole Brent' },

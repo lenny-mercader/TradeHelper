@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from app.routers import (
     alerts,
+    calendar,
     catalog,
     compare,
     instruments,
@@ -56,6 +57,7 @@ for module in (
     profile,
     news,
     alerts,
+    calendar,
     catalog,
     webhooks,
 ):

@@ -537,6 +537,16 @@ export const es: Messages = {
     how: 'Se comprueban con el máximo y el mínimo de cada sesión y el precio diferido del día. Las alertas alcanzadas aparecen en la barra de mercados.',
     triggeredCount: (n: number) => (n > 1 ? `${n} alertas alcanzadas` : '1 alerta alcanzada'),
   },
+  calendar: {
+    nav: 'Calendario',
+    title: 'Calendario de resultados y dividendos',
+    intro: 'Los próximos 90 días para sus acciones (cartera, órdenes, Mi lista) y las 20 mayores capitalizaciones. Fechas de Yahoo, que pueden cambiar.',
+    loading: 'Cargando el calendario…',
+    none: 'No hay eventos previstos.',
+    kind: { earnings: 'Resultados', ex_dividend: 'Fecha ex-dividendo', dividend: 'Pago del dividendo' },
+    eps: (value: string) => `BPA esperado: ${value}`,
+    mine: 'Sus acciones',
+  },
   macro: {
     label: 'Mercados ahora (diferido hasta 15 min)',
     names: { us10y: 'Bono EE. UU. 10 años', gold: 'Oro', oil: 'Petróleo Brent' },

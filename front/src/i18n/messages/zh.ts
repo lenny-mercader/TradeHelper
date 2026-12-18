@@ -516,6 +516,16 @@ export const zh: Messages = {
     how: '根据每个交易时段的最高价和最低价以及当日延迟价格检查。已达到的提醒会显示在市场行情栏中。',
     triggeredCount: (n: number) => `${n} 个提醒已达到`,
   },
+  calendar: {
+    nav: '日历',
+    title: '财报与股息日历',
+    intro: '未来 90 天，涵盖您的股票（持仓、订单、我的列表）和市值最大的 20 家公司。日期来自 Yahoo，可能变动。',
+    loading: '正在加载日历…',
+    none: '暂无即将发生的事件。',
+    kind: { earnings: '财报', ex_dividend: '除息日', dividend: '股息派发' },
+    eps: (value: string) => `预期每股收益：${value}`,
+    mine: '您的股票',
+  },
   macro: {
     label: '市场行情（延迟最多 15 分钟）',
     names: { us10y: '美国 10 年期国债收益率', gold: '黄金', oil: '布伦特原油' },
