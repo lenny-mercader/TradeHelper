@@ -311,7 +311,7 @@ class InstrumentProfile(BaseModel):
 
 class OrderIn(BaseModel):
     symbol: str
-    side: Literal["buy", "sell"]
+    side: Literal["buy", "sell", "short", "cover"]
     type: Literal["market", "limit", "stop"]
     # Whole shares for stocks; up to 8 decimals for cryptocurrencies (checked by the service).
     quantity: Decimal
@@ -380,8 +380,10 @@ class JournalOut(BaseModel):
 class PortfolioOut(BaseModel):
     initial_cash: float
     cash: float
-    # Cash set aside by pending buy orders; `available` = cash - reserved.
+    # Cash set aside by pending buy orders, and blocked by short positions;
+    # `available` = cash - reserved - collateral.
     reserved: float
+    collateral: float = 0
     available: float
     positions_value: float
     total: float

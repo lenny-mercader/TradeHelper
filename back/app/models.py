@@ -121,7 +121,7 @@ class Order(Base):
         String(64), ForeignKey("portfolios.user_id", ondelete="CASCADE"), index=True
     )
     symbol: Mapped[str] = mapped_column(String(32), ForeignKey("instruments.symbol"))
-    side: Mapped[str] = mapped_column(String(4))  # buy | sell
+    side: Mapped[str] = mapped_column(String(5))  # buy | sell | short | cover (short selling, pro)
     type: Mapped[str] = mapped_column(String(8))  # market | limit | stop (stop: sell only)
     # Whole shares for stocks; up to 8 decimals for cryptocurrencies (see services/trading).
     quantity: Mapped[Decimal] = mapped_column(Numeric(24, 8))

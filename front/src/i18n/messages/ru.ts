@@ -351,7 +351,7 @@ export const ru: Messages = {
     colCap: 'Капитализация',
   },
   trading: {
-    side: { buy: 'Покупка', sell: 'Продажа' },
+    side: { buy: 'Покупка', sell: 'Продажа', short: 'Короткая продажа', cover: 'Откуп' },
     type: { market: 'Рыночный', limit: 'Лимитный', stop: 'Стоп-лосс' },
     status: { pending: 'Ожидает', filled: 'Исполнен', cancelled: 'Отменён', rejected: 'Отклонён' },
     typeHelp: {
@@ -363,8 +363,8 @@ export const ru: Messages = {
       'Симуляция на виртуальные деньги, не инвестиционная рекомендация. Оценка по ценам с задержкой до 15 мин во время сессий, ордера исполняются по дневным ценам, дивиденды не учитываются.',
   },
   order: {
-    placed: (side: 'buy' | 'sell', qty: string, symbol: string) =>
-      `Ордер сохранён: ${side === 'buy' ? 'покупка' : 'продажа'} ${qty} ${symbol}. Он исполнится в одну из ближайших сессий — смотрите его в ожидающих ордерах.`,
+    placed: (side: 'buy' | 'sell' | 'short' | 'cover', qty: string, symbol: string) =>
+      `Ордер сохранён: ${({ buy: 'покупка', sell: 'продажа', short: 'короткая продажа', cover: 'откуп' })[side]} ${qty} ${symbol}. Он исполнится в одну из ближайших сессий — смотрите его в ожидающих ордерах.`,
     sideLabel: 'Направление',
     typeLabel: 'Тип ордера',
     buy: 'Купить',
@@ -381,6 +381,13 @@ export const ru: Messages = {
     sending: 'Отправка…',
     submitBuy: 'Выставить ордер на покупку',
     submitSell: 'Выставить ордер на продажу',
+    short: 'Продать в шорт',
+    cover: 'Откупить',
+    submitShort: 'Выставить короткую продажу',
+    submitCover: 'Выставить ордер на откуп',
+    toCover: (n: number) => `Нужно откупить акций: ${n}`,
+    shortHelp: 'Вы продаёте взятые взаймы акции и зарабатываете, если курс падает. При росте курса убыток не ограничен: 150 % суммы блокируется как залог.',
+    collateral: (v: string) => `из них ${v} заблокировано как залог по коротким продажам`,
     lastPrice: (local: string, euros: string) => `Последняя цена: ${local} (${euros})`,
     estimate: (amount: string) => `Ориентировочная сумма: ${amount}`,
     held: (n: number) => `У вас ${stocks(n)}`,
@@ -805,6 +812,10 @@ export const ru: Messages = {
     no_rate: () => 'Курс для этой валюты недоступен.',
     insufficient_funds: (p: Params) =>
       `Недостаточно средств: нужно около ${eur(p.needed)}, доступно ${eur(p.available)}.`,
+    short_stocks_only: () => 'В шорт можно продавать только акции.',
+    short_while_long: (p: Params) => `Сначала продайте свои акции ${String(p.symbol)}, затем открывайте шорт.`,
+    buy_while_short: (p: Params) => `Сначала откупите проданные в шорт акции ${String(p.symbol)}.`,
+    too_many_to_cover: (p: Params) => `Можно откупить не более ${num(p.coverable)} акций ${String(p.symbol)}.`,
     too_many_shares: (p: Params) =>
       `Можно продать не более ${stocksAcc(Number(p.sellable))} ${String(p.symbol)}` +
       (Number(p.engaged) > 0 ? ` (${num(p.engaged)} уже в ожидающем ордере).` : '.'),

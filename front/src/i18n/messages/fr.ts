@@ -350,7 +350,7 @@ export const fr = {
     colCap: 'Capitalisation',
   },
   trading: {
-    side: { buy: 'Achat', sell: 'Vente' },
+    side: { buy: 'Achat', sell: 'Vente', short: 'Vente à découvert', cover: 'Rachat' },
     type: { market: 'Au marché', limit: 'À cours limité', stop: 'Stop-loss' },
     status: { pending: 'En attente', filled: 'Exécuté', cancelled: 'Annulé', rejected: 'Refusé' },
     typeHelp: {
@@ -362,8 +362,8 @@ export const fr = {
       'Simulation avec de l’argent fictif : pas un conseil en investissement. Valorisation aux cours différés jusqu’à 15 min pendant les séances, ordres exécutés sur les cours journaliers, dividendes non comptés.',
   },
   order: {
-    placed: (side: 'buy' | 'sell', qty: string, symbol: string) =>
-      `Ordre enregistré : ${side === 'buy' ? 'achat' : 'vente'} de ${qty} ${symbol}. Il s’exécutera sur une prochaine séance : retrouvez-le dans vos ordres en attente.`,
+    placed: (side: 'buy' | 'sell' | 'short' | 'cover', qty: string, symbol: string) =>
+      `Ordre enregistré : ${({ buy: 'achat', sell: 'vente', short: 'vente à découvert', cover: 'rachat' })[side]} de ${qty} ${symbol}. Il s’exécutera sur une prochaine séance : retrouvez-le dans vos ordres en attente.`,
     sideLabel: 'Sens',
     typeLabel: 'Type d’ordre',
     buy: 'Acheter',
@@ -380,6 +380,13 @@ export const fr = {
     sending: 'Envoi…',
     submitBuy: 'Passer l’ordre d’achat',
     submitSell: 'Passer l’ordre de vente',
+    short: 'Vendre à découvert',
+    cover: 'Racheter',
+    submitShort: 'Passer la vente à découvert',
+    submitCover: 'Passer l’ordre de rachat',
+    toCover: (n: number) => `Vous devez racheter ${n} action${n > 1 ? 's' : ''}`,
+    shortHelp: 'Vous vendez des actions empruntées et gagnez si le cours baisse. La perte n’a pas de limite si le cours monte : 150 % du montant reste bloqué en garantie.',
+    collateral: (v: string) => `dont ${v} bloqués en garantie des ventes à découvert`,
     lastPrice: (local: string, eur: string) => `Dernier cours : ${local} (${eur})`,
     estimate: (amount: string) => `Montant estimé : ${amount}`,
     held: (n: number) => `Vous détenez ${n} action${n > 1 ? 's' : ''}`,
@@ -807,6 +814,10 @@ export const fr = {
     no_rate: () => 'Taux de change indisponible pour cette devise.',
     insufficient_funds: (p: Params) =>
       `Fonds insuffisants : environ ${eur(p.needed)} nécessaires, ${eur(p.available)} disponibles.`,
+    short_stocks_only: () => 'Seules les actions peuvent être vendues à découvert.',
+    short_while_long: (p: Params) => `Vendez d’abord vos actions ${String(p.symbol)} avant de les vendre à découvert.`,
+    buy_while_short: (p: Params) => `Rachetez d’abord les actions ${String(p.symbol)} vendues à découvert.`,
+    too_many_to_cover: (p: Params) => `Vous pouvez racheter au plus ${num(p.coverable)} action(s) de ${String(p.symbol)}.`,
     too_many_shares: (p: Params) =>
       `Vous pouvez vendre au plus ${num(p.sellable)} action${Number(p.sellable) > 1 ? 's' : ''} de ${String(p.symbol)}` +
       (Number(p.engaged) > 0 ? ` (${num(p.engaged)} déjà engagée${Number(p.engaged) > 1 ? 's' : ''} dans un ordre en attente).` : '.'),

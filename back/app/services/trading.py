@@ -45,7 +45,13 @@ STOCK_FEE_MIN = Decimal("1.00")
 CRYPTO_FEE_RATE = Decimal("0.0025")
 NOTE_MAX = 280
 
-SIDES = ("buy", "sell")
+SIDES = ("buy", "sell", "short", "cover")
+# Short selling (pro mode, stocks only): "short" sells shares the user doesn't hold, "cover" buys
+# them back. The sale's cash is credited, but 150 % of the shorted shares' value stays blocked as
+# collateral (SHORT_MARGIN), so new buys and shorts only use what is left.
+SHORT_MARGIN = Decimal("1.5")
+# Which way each side trades: shorts sell, covers buy (fill prices, same-day ordering).
+DIRECTION = {"buy": "buy", "sell": "sell", "short": "sell", "cover": "buy"}
 TYPES = ("market", "limit", "stop")
 
 
@@ -98,6 +104,10 @@ def fill_price(
         if bar_open <= price:
             return bar_open  # gapped below the stop: sold at the open, worse than the stop
         return price if bar_low <= price else None
+    if type_ == "stop" and side == "buy":  # a short's stop-loss: buy back if the price rises
+        if bar_open >= price:
+            return bar_open
+        return price if bar_high >= price else None
     raise ValueError(f"unsupported order: {type_} {side}")
 
 
@@ -150,7 +160,9 @@ class Fill:
 class Position:
     symbol: str
     quantity: Decimal = Decimal(0)
-    cost: Decimal = Decimal(0)  # EUR paid for the shares still held (average cost method)
+    # EUR paid for the shares still held (average cost method). Short positions: negative
+    # quantity, and minus what their sale brought in.
+    cost: Decimal = Decimal(0)
 
     def sellable(self, fractional: bool = False) -> Decimal:
         """Whole shares (a split can leave a fraction, which orders can't sell), or the whole
@@ -202,6 +214,24 @@ def build_book(fills: list[Fill]) -> Book:
         pos = book.positions.setdefault(f.symbol, Position(f.symbol))
         shares = f.shares
         book.fees += f.fee
+        if f.side == "short":
+            proceeds = f.amount - f.fee
+            pos.quantity -= shares
+            pos.cost -= proceeds
+            book.cash_flow += proceeds
+            continue
+        if f.side == "cover":
+            shares = min(shares, -pos.quantity)
+            credit = -pos.cost * shares / -pos.quantity if pos.quantity else Decimal(0)
+            paid = f.amount + f.fee
+            book.realized += credit - paid
+            book.cash_flow -= paid
+            book.trades.append(ClosedTrade(f.symbol, f.filled_on, credit - paid, credit))
+            pos.quantity += shares
+            pos.cost += credit
+            if abs(pos.quantity) < Decimal(1).scaleb(-FRACTION_DIGITS):
+                del book.positions[f.symbol]
+            continue
         if f.side == "buy":
             pos.quantity += shares
             pos.cost += f.amount + f.fee
@@ -296,7 +326,7 @@ def pending_orders(session: Session, user_id: str) -> list[Order]:
 
 def reserved_cash(pending: list[Order], exclude: Order | None = None) -> Decimal:
     return sum(
-        (o.reserved or Decimal(0) for o in pending if o.side == "buy" and o is not exclude),
+        (o.reserved or Decimal(0) for o in pending if o.side != "sell" and o is not exclude),
         Decimal(0),
     )
 
@@ -305,6 +335,27 @@ def last_close(session: Session, symbol: str) -> DailyPrice | None:
     return session.scalar(
         select(DailyPrice).where(DailyPrice.symbol == symbol).order_by(DailyPrice.date.desc()).limit(1)
     )
+
+
+def short_collateral(session: Session, book: Book) -> Decimal:
+    """Cash blocked by open short positions: SHORT_MARGIN times their value at the last close."""
+    total = Decimal(0)
+    today = dt.date.today()
+    for pos in book.positions.values():
+        if pos.quantity >= 0:
+            continue
+        latest = last_close(session, pos.symbol)
+        instrument = session.get(Instrument, pos.symbol)
+        value = (
+            fx.Converter(session, instrument.currency if instrument else None).to_eur(
+                float(latest.close) * float(-pos.quantity), today
+            )
+            if latest
+            else None
+        )
+        # No price or rate: the sale's own amount stands in for the value.
+        total += money(value) if value is not None else -pos.cost
+    return money(total * SHORT_MARGIN)
 
 
 def place_order(
@@ -320,10 +371,12 @@ def place_order(
     """Validate and record a pending order. `instrument` must have its history loaded."""
     if side not in SIDES or type_ not in TYPES:
         raise OrderError("unknown_type", "Unknown order type")
-    if type_ == "stop" and side != "sell":
+    if type_ == "stop" and side not in ("sell", "cover"):
         raise OrderError("stop_sell_only", "Stop orders can only sell (stop-loss)")
     quantity = Decimal(quantity)
     fractional = is_fractional(instrument.type)
+    if side in ("short", "cover") and fractional:
+        raise OrderError("short_stocks_only", "Only stocks can be sold short")
     if not valid_quantity(quantity, fractional):
         if fractional:
             raise OrderError(
@@ -353,8 +406,51 @@ def place_order(
         raise OrderError("no_price", "No price for this stock yet")
     today = dt.date.today()
     reserved: Decimal | None = None
+    book = build_book(fills(session, user_id))
+    held = book.positions.get(instrument.symbol)
+    held_qty = held.quantity if held else Decimal(0)
 
-    if side == "buy":
+    if side == "short":
+        if not portfolio.pro_unlocked:
+            raise OrderError("pro_required", "Short selling needs pro mode")
+        if held_qty > 0:
+            raise OrderError("short_while_long", "Sell the shares you hold before shorting", symbol=instrument.symbol)
+        unit = price if price is not None else latest.close
+        estimate = fx.Converter(session, instrument.currency).to_eur(float(unit) * float(quantity), today)
+        if estimate is None:
+            raise OrderError("no_rate", "No exchange rate for this currency")
+        # The sale brings its amount in, the collateral blocks 150 % of it: half of it is needed.
+        reserved = money(money(estimate) * (SHORT_MARGIN - 1)) + fee_for(money(estimate), False)
+        available = portfolio.cash - reserved_cash(pending) - short_collateral(session, book)
+        if reserved > available:
+            raise OrderError(
+                "insufficient_funds",
+                f"Insufficient funds: about {eur(reserved)} needed, {eur(available)} available",
+                needed=float(reserved),
+                available=float(available),
+            )
+    elif side == "cover":
+        engaged = sum(
+            (o.quantity for o in pending if o.side == "cover" and o.symbol == instrument.symbol),
+            Decimal(0),
+        )
+        coverable = max(-held_qty - engaged, Decimal(0))
+        if quantity > coverable:
+            raise OrderError(
+                "too_many_to_cover",
+                f"You can buy back at most {coverable.normalize():f} shares of {instrument.symbol}",
+                coverable=float(coverable),
+                symbol=instrument.symbol,
+            )
+        unit = price if price is not None else latest.close
+        estimate = fx.Converter(session, instrument.currency).to_eur(float(unit) * float(quantity), today)
+        if estimate is None:
+            raise OrderError("no_rate", "No exchange rate for this currency")
+        # Covering frees its collateral: only the cash itself is checked at the fill.
+        reserved = money(estimate) + fee_for(money(estimate), False)
+    elif side == "buy" and held_qty < 0:
+        raise OrderError("buy_while_short", "Buy back the shorted shares first", symbol=instrument.symbol)
+    elif side == "buy":
         unit = price if price is not None else latest.close
         estimate = fx.Converter(session, instrument.currency).to_eur(float(unit) * float(quantity), today)
         if estimate is None:
@@ -366,7 +462,7 @@ def place_order(
                 minimum=float(MIN_FRACTIONAL_BUY_EUR),
             )
         reserved = money(estimate) + fee_for(money(estimate), fractional)
-        available = portfolio.cash - reserved_cash(pending)
+        available = portfolio.cash - reserved_cash(pending) - short_collateral(session, book)
         if reserved > available:
             raise OrderError(
                 "insufficient_funds",
@@ -375,8 +471,6 @@ def place_order(
                 available=float(available),
             )
     else:
-        book = build_book(fills(session, user_id))
-        held = book.positions.get(instrument.symbol)
         engaged = sum(
             (o.quantity for o in pending if o.side == "sell" and o.symbol == instrument.symbol),
             Decimal(0),
@@ -463,9 +557,10 @@ def process_user(session: Session, user_id: str) -> tuple[int, int]:
             .order_by(DailyPrice.date)
         )
         for bar in bars:
-            price = fill_price(order.type, order.side, order.price, bar.open, bar.low, bar.high)
+            direction = DIRECTION[order.side]
+            price = fill_price(order.type, direction, order.price, bar.open, bar.low, bar.high)
             if price is not None:
-                side_rank = 0 if order.side == "sell" else 1
+                side_rank = 0 if direction == "sell" else 1
                 candidates.append(
                     (bar.date, side_rank, order.placed_at, order.id, order, bar, price)
                 )
@@ -491,7 +586,49 @@ def process_user(session: Session, user_id: str) -> tuple[int, int]:
         amount = money(in_eur)
         fee = fee_for(amount, is_fractional(instrument_type))
 
-        if order.side == "buy":
+        if order.side == "short":
+            session.flush()
+            book = build_book(fills(session, user_id))
+            still_pending = [o for o in pending if o.status == "pending"]
+            needed = money(amount * (SHORT_MARGIN - 1)) + fee
+            available = (
+                portfolio.cash - reserved_cash(still_pending, exclude=order) - short_collateral(session, book)
+            )
+            held = book.positions.get(order.symbol)
+            if held and held.quantity > 0:
+                _reject(order, "short_while_long", symbol=order.symbol)
+                rejected += 1
+                continue
+            if needed > available:
+                _reject(
+                    order,
+                    "insufficient_funds_on",
+                    day=day.isoformat(),
+                    needed=float(needed),
+                    available=float(available),
+                )
+                rejected += 1
+                continue
+            portfolio.cash += amount - fee
+        elif order.side == "cover":
+            session.flush()
+            held = build_book(fills(session, user_id)).positions.get(order.symbol)
+            if not held or order.quantity > -held.quantity:
+                _reject(order, "not_enough_shares")
+                rejected += 1
+                continue
+            if amount + fee > portfolio.cash:
+                _reject(
+                    order,
+                    "insufficient_funds_on",
+                    day=day.isoformat(),
+                    needed=float(amount + fee),
+                    available=float(portfolio.cash),
+                )
+                rejected += 1
+                continue
+            portfolio.cash -= amount + fee
+        elif order.side == "buy":
             still_pending = [o for o in pending if o.status == "pending"]
             available = portfolio.cash - reserved_cash(still_pending, exclude=order)
             if amount + fee > available:

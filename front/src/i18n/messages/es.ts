@@ -349,7 +349,7 @@ export const es: Messages = {
     colCap: 'Capitalización',
   },
   trading: {
-    side: { buy: 'Compra', sell: 'Venta' },
+    side: { buy: 'Compra', sell: 'Venta', short: 'Venta en corto', cover: 'Recompra' },
     type: { market: 'A mercado', limit: 'Limitada', stop: 'Stop-loss' },
     status: { pending: 'Pendiente', filled: 'Ejecutada', cancelled: 'Cancelada', rejected: 'Rechazada' },
     typeHelp: {
@@ -361,8 +361,8 @@ export const es: Messages = {
       'Simulación con dinero ficticio: no es asesoramiento de inversión. Valoración con cotizaciones diferidas hasta 15 min durante las sesiones, órdenes ejecutadas con las cotizaciones diarias, dividendos no incluidos.',
   },
   order: {
-    placed: (side: 'buy' | 'sell', qty: string, symbol: string) =>
-      `Orden registrada: ${side === 'buy' ? 'compra' : 'venta'} de ${qty} ${symbol}. Se ejecutará en una próxima sesión: la encontrará en sus órdenes pendientes.`,
+    placed: (side: 'buy' | 'sell' | 'short' | 'cover', qty: string, symbol: string) =>
+      `Orden registrada: ${({ buy: 'compra', sell: 'venta', short: 'venta en corto', cover: 'recompra' })[side]} de ${qty} ${symbol}. Se ejecutará en una próxima sesión: la encontrará en sus órdenes pendientes.`,
     sideLabel: 'Sentido',
     typeLabel: 'Tipo de orden',
     buy: 'Comprar',
@@ -379,6 +379,13 @@ export const es: Messages = {
     sending: 'Enviando…',
     submitBuy: 'Enviar la orden de compra',
     submitSell: 'Enviar la orden de venta',
+    short: 'Vender en corto',
+    cover: 'Recomprar',
+    submitShort: 'Enviar la venta en corto',
+    submitCover: 'Enviar la orden de recompra',
+    toCover: (n: number) => `Debe recomprar ${n} acci${n > 1 ? 'ones' : 'ón'}`,
+    shortHelp: 'Vende acciones prestadas y gana si la cotización baja. La pérdida no tiene límite si sube: el 150 % del importe queda bloqueado como garantía.',
+    collateral: (v: string) => `de los que ${v} bloqueados como garantía de las ventas en corto`,
     lastPrice: (local: string, euros: string) => `Última cotización: ${local} (${euros})`,
     estimate: (amount: string) => `Importe estimado: ${amount}`,
     held: (n: number) => `Tiene ${n} accion${n === 1 ? '' : 'es'}`,
@@ -803,6 +810,10 @@ export const es: Messages = {
     no_rate: () => 'Tipo de cambio no disponible para esta moneda.',
     insufficient_funds: (p: Params) =>
       `Fondos insuficientes: se necesitan unos ${eur(p.needed)}, hay ${eur(p.available)} disponibles.`,
+    short_stocks_only: () => 'Solo las acciones se pueden vender en corto.',
+    short_while_long: (p: Params) => `Venda primero sus acciones ${String(p.symbol)} antes de venderlas en corto.`,
+    buy_while_short: (p: Params) => `Recompre primero las acciones ${String(p.symbol)} vendidas en corto.`,
+    too_many_to_cover: (p: Params) => `Puede recomprar como máximo ${num(p.coverable)} acción(es) de ${String(p.symbol)}.`,
     too_many_shares: (p: Params) =>
       `Puede vender como máximo ${num(p.sellable)} accion${Number(p.sellable) === 1 ? '' : 'es'} de ${String(p.symbol)}` +
       (Number(p.engaged) > 0 ? ` (${num(p.engaged)} ya en una orden pendiente).` : '.'),

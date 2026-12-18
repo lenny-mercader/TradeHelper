@@ -194,6 +194,9 @@ function Summary({ p }: { p: Portfolio }) {
         {p.reserved > 0 && (
           <span className="muted small">{t.portfolio.reserved(formatEur(p.reserved))}</span>
         )}
+        {(p.collateral ?? 0) > 0 && (
+          <span className="muted small">{t.order.collateral(formatEur(p.collateral))}</span>
+        )}
       </div>
       <div>
         <span className="muted">{t.portfolio.positionsValue}</span>
@@ -361,7 +364,7 @@ function Orders({ orders, onChange }: { orders: Order[]; onChange: () => void })
               <tr key={o.id}>
                 <td className="left hide-mobile">{formatDate(o.placed_on)}</td>
                 <td className="left">
-                  <span className={o.side === 'buy' ? 'up' : 'down'}>{t.trading.side[o.side]}</span>{' '}
+                  <span className={o.side === 'buy' || o.side === 'cover' ? 'up' : 'down'}>{t.trading.side[o.side]}</span>{' '}
                   {formatQuantity(o.quantity)} <Link to={`/stock/${encodeURIComponent(o.symbol)}`}>{o.symbol}</Link>
                   <div className="muted small">{t.trading.type[o.type]}</div>
                   {o.note && <div className="small wrap order-note-text">« {o.note} »</div>}

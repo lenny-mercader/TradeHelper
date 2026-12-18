@@ -128,6 +128,7 @@ class Summary:
     initial_cash: float
     cash: float
     reserved: float
+    collateral: float  # EUR blocked by short positions (see trading.short_collateral)
     available: float
     positions_value: float
     total: float
@@ -215,7 +216,8 @@ def summary(session: Session, portfolio: Portfolio) -> Summary:
                 date=prices.last_date,
                 value=value,
                 pnl=value - cost if value is not None else None,
-                pnl_percent=(value / cost - 1) * 100 if value is not None and cost else None,
+                # On the amount at stake: what was paid, or what a short sale brought in.
+                pnl_percent=(value - cost) / abs(cost) * 100 if value is not None and cost else None,
                 weight=None,
                 # Coins have neither: "Crypto" in both breakdowns, like ETFs in the sectors.
                 sector=profile.get("sector")
@@ -239,6 +241,7 @@ def summary(session: Session, portfolio: Portfolio) -> Summary:
 
     cash = float(portfolio.cash)
     reserved = float(trading.reserved_cash(pending))
+    collateral = float(trading.short_collateral(session, book))
     positions_value = sum(v.value or 0 for v in views)
     total = cash + positions_value
     for v in views:
@@ -250,7 +253,8 @@ def summary(session: Session, portfolio: Portfolio) -> Summary:
         initial_cash=initial,
         cash=cash,
         reserved=reserved,
-        available=cash - reserved,
+        collateral=collateral,
+        available=cash - reserved - collateral,
         positions_value=positions_value,
         total=total,
         pnl=total - initial,

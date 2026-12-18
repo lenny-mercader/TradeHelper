@@ -67,9 +67,16 @@ def test_stop_sell(stop, expected):
     assert fill_price("stop", "sell", stop, D("100"), D("95"), D("110")) == expected
 
 
-def test_stop_buy_is_not_supported():
-    with pytest.raises(ValueError):
-        fill_price("stop", "buy", D("100"), D("100"), D("95"), D("110"))
+@pytest.mark.parametrize(
+    ("stop", "expected"),
+    [
+        (D("105"), D("105")),  # reached during the session
+        (D("98"), D("100")),  # opened above the stop: bought back at the open, worse
+        (D("120"), None),  # never reached
+    ],
+)
+def test_stop_buy_protects_a_short(stop, expected):
+    assert fill_price("stop", "buy", stop, D("100"), D("95"), D("110")) == expected
 
 
 # --- split_factor ----------------------------------------------------------------------------
@@ -231,3 +238,23 @@ def test_price_alert_levels():
     assert not reached("above", D("100"), high=99.9, low=95)
     assert reached("below", D("90"), high=95, low=89)
     assert not reached("below", D("90"), high=95, low=None)
+
+
+def _fill(side: str, qty: int, amount: str, fee: str = "0") -> Fill:
+    return Fill("TSLA", side, D(qty), D(amount), DAY, fee=D(fee))
+
+
+def test_a_short_gains_when_the_price_falls():
+    book = build_book([_fill("short", 10, "2000", "2"), _fill("cover", 10, "1500", "1.5")])
+    assert "TSLA" not in book.positions
+    assert book.realized == D("1998") - D("1501.5")  # sale net of fees, minus buy-back with fees
+    assert book.cash_flow == book.realized
+    assert book.trades[0].cost == D("1998")
+
+
+def test_a_partly_covered_short_keeps_its_average_sale_price():
+    book = build_book([_fill("short", 10, "2000"), _fill("cover", 4, "1000")])
+    pos = book.positions["TSLA"]
+    assert pos.quantity == -6
+    assert pos.cost == D("-1200")  # 6 shares sold at 200
+    assert book.realized == D("-200")  # 4 x 200 = 800 brought in, 1000 to buy back: a loss

@@ -348,7 +348,7 @@ export const en: Messages = {
     colCap: 'Market cap',
   },
   trading: {
-    side: { buy: 'Buy', sell: 'Sell' },
+    side: { buy: 'Buy', sell: 'Sell', short: 'Short sale', cover: 'Buy to cover' },
     type: { market: 'Market', limit: 'Limit', stop: 'Stop-loss' },
     status: { pending: 'Pending', filled: 'Filled', cancelled: 'Cancelled', rejected: 'Rejected' },
     typeHelp: {
@@ -360,8 +360,8 @@ export const en: Messages = {
       'Simulation with paper money: not investment advice. Valued at prices delayed up to 15 min during sessions, orders filled on daily prices, dividends not counted.',
   },
   order: {
-    placed: (side: 'buy' | 'sell', qty: string, symbol: string) =>
-      `Order saved: ${side === 'buy' ? 'buy' : 'sell'} ${qty} ${symbol}. It will fill in an upcoming session: find it in your pending orders.`,
+    placed: (side: 'buy' | 'sell' | 'short' | 'cover', qty: string, symbol: string) =>
+      `Order saved: ${({ buy: 'buy', sell: 'sell', short: 'short', cover: 'buy to cover' })[side]} ${qty} ${symbol}. It will fill in an upcoming session: find it in your pending orders.`,
     sideLabel: 'Side',
     typeLabel: 'Order type',
     buy: 'Buy',
@@ -378,6 +378,13 @@ export const en: Messages = {
     sending: 'Sending…',
     submitBuy: 'Place buy order',
     submitSell: 'Place sell order',
+    short: 'Sell short',
+    cover: 'Buy to cover',
+    submitShort: 'Place short sale',
+    submitCover: 'Place buy-to-cover order',
+    toCover: (n: number) => `You must buy back ${n} share${n > 1 ? 's' : ''}`,
+    shortHelp: 'You sell borrowed shares and gain if the price falls. The loss has no limit if the price rises: 150% of the amount stays blocked as collateral.',
+    collateral: (v: string) => `of which ${v} blocked as collateral for short sales`,
     lastPrice: (local: string, euros: string) => `Last price: ${local} (${euros})`,
     estimate: (amount: string) => `Estimated amount: ${amount}`,
     held: (n: number) => `You hold ${n} share${s(n)}`,
@@ -802,6 +809,10 @@ export const en: Messages = {
     no_rate: () => 'No exchange rate for this currency.',
     insufficient_funds: (p: Params) =>
       `Insufficient funds: about ${eur(p.needed)} needed, ${eur(p.available)} available.`,
+    short_stocks_only: () => 'Only stocks can be sold short.',
+    short_while_long: (p: Params) => `Sell your ${String(p.symbol)} shares before shorting them.`,
+    buy_while_short: (p: Params) => `Buy back the shorted ${String(p.symbol)} shares first.`,
+    too_many_to_cover: (p: Params) => `You can buy back at most ${num(p.coverable)} share(s) of ${String(p.symbol)}.`,
     too_many_shares: (p: Params) =>
       `You can sell at most ${num(p.sellable)} share${s(Number(p.sellable))} of ${String(p.symbol)}` +
       (Number(p.engaged) > 0 ? ` (${num(p.engaged)} already in a pending order).` : '.'),

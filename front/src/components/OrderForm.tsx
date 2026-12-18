@@ -2,6 +2,7 @@ import { type FormEvent, useState } from 'react'
 import { api, type OrderSide, type OrderType, type Quote } from '../api'
 import { formatEur, formatLocal, formatQuantity } from '../format'
 import { useT } from '../i18n/context'
+import { useProMode } from '../hooks/useProMode'
 import { Term } from './Term'
 
 /** The server's simulated brokerage fee (services/trading.py fee_for), for the estimate. */
@@ -11,7 +12,7 @@ function estimatedFee(amount: number, fractional: boolean) {
 
 type Props = {
   quote: Quote
-  /** Shares currently held (sell side), when known. */
+  /** Shares currently held (negative: sold short), when known. */
   held?: number
   onPlaced?: () => void
 }
@@ -20,6 +21,7 @@ type Props = {
  * (the server checks the same rules); prices in the instrument's currency. */
 export function OrderForm({ quote, held, onPlaced }: Props) {
   const t = useT()
+  const pro = useProMode()
   const [side, setSide] = useState<OrderSide>('buy')
   const [type, setType] = useState<OrderType>('market')
   const fractional = quote.type === 'CRYPTOCURRENCY'
@@ -47,7 +49,7 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
 
   function pickSide(next: OrderSide) {
     setSide(next)
-    if (next === 'buy' && type === 'stop') setType('market')
+    if ((next === 'buy' || next === 'short') && type === 'stop') setType('market')
   }
 
   async function submit(event: FormEvent) {
@@ -75,18 +77,26 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
     }
   }
 
-  const types: OrderType[] = side === 'buy' ? ['market', 'limit'] : ['market', 'limit', 'stop']
+  // Stop orders limit a loss: selling what is held, or buying back what was sold short.
+  const types: OrderType[] = side === 'buy' || side === 'short' ? ['market', 'limit'] : ['market', 'limit', 'stop']
+  // Pro mode: short selling, stocks only.
+  const sides: OrderSide[] = pro && !fractional ? ['buy', 'sell', 'short', 'cover'] : ['buy', 'sell']
+  const submitLabel = {
+    buy: t.order.submitBuy,
+    sell: t.order.submitSell,
+    short: t.order.submitShort,
+    cover: t.order.submitCover,
+  }[side]
 
   return (
     <form className="order-form" onSubmit={submit}>
       <div className="order-form-row">
         <div className="segmented" role="group" aria-label={t.order.sideLabel}>
-          <button type="button" aria-pressed={side === 'buy'} onClick={() => pickSide('buy')}>
-            {t.order.buy}
-          </button>
-          <button type="button" aria-pressed={side === 'sell'} onClick={() => pickSide('sell')}>
-            {t.order.sell}
-          </button>
+          {sides.map((id) => (
+            <button key={id} type="button" aria-pressed={side === id} onClick={() => pickSide(id)}>
+              {t.order[id]}
+            </button>
+          ))}
         </div>
         <div className="segmented" role="group" aria-label={t.order.typeLabel}>
           {types.map((id) => (
@@ -96,6 +106,7 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
           ))}
         </div>
       </div>
+      {side === 'short' && <p className="muted order-help">{t.order.shortHelp}</p>}
       <p className="muted order-help beginner-only">
         {side === 'sell' && type === 'limit' ? (
           <>
@@ -143,7 +154,7 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
           />
         </label>
         <button type="submit" disabled={busy || !validQty || !validPrice}>
-          {busy ? t.order.sending : side === 'buy' ? t.order.submitBuy : t.order.submitSell}
+          {busy ? t.order.sending : submitLabel}
         </button>
       </div>
 
@@ -157,7 +168,13 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
             <Term id="fees">{t.order.fees(formatEur(estimatedFee(estimate, fractional)))}</Term>
           </>
         )}
-        {held != null && side === 'sell' && (
+        {held != null && held < 0 && side === 'cover' && (
+          <>
+            {' · '}
+            {t.order.toCover(-held)}
+          </>
+        )}
+        {held != null && held > 0 && side === 'sell' && (
           <>
             {' · '}
             {fractional

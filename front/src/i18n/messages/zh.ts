@@ -340,7 +340,7 @@ export const zh: Messages = {
     colCap: '市值',
   },
   trading: {
-    side: { buy: '买入', sell: '卖出' },
+    side: { buy: '买入', sell: '卖出', short: '卖空', cover: '回补' },
     type: { market: '市价', limit: '限价', stop: '止损' },
     status: { pending: '待成交', filled: '已成交', cancelled: '已撤销', rejected: '已拒绝' },
     typeHelp: {
@@ -351,8 +351,8 @@ export const zh: Messages = {
     disclaimer: '使用模拟资金的仿真交易，不构成投资建议。交易时段内按最多延迟 15 分钟的价格估值，订单按日线价格成交，不计股息。',
   },
   order: {
-    placed: (side: 'buy' | 'sell', qty: string, symbol: string) =>
-      `订单已记录：${side === 'buy' ? '买入' : '卖出'} ${qty} 股 ${symbol}。将在接下来的交易日成交，可在待成交订单中查看。`,
+    placed: (side: 'buy' | 'sell' | 'short' | 'cover', qty: string, symbol: string) =>
+      `订单已记录：${({ buy: '买入', sell: '卖出', short: '卖空', cover: '回补' })[side]} ${qty} 股 ${symbol}。将在接下来的交易日成交，可在待成交订单中查看。`,
     sideLabel: '方向',
     typeLabel: '订单类型',
     buy: '买入',
@@ -368,6 +368,13 @@ export const zh: Messages = {
     sending: '提交中…',
     submitBuy: '提交买入订单',
     submitSell: '提交卖出订单',
+    short: '卖空',
+    cover: '回补',
+    submitShort: '提交卖空订单',
+    submitCover: '提交回补订单',
+    toCover: (n: number) => `您需要回补 ${n} 股`,
+    shortHelp: '您卖出借来的股票，股价下跌时获利。股价上涨时亏损没有上限：金额的 150% 被冻结作为保证金。',
+    collateral: (v: string) => `其中 ${v} 作为卖空保证金被冻结`,
     lastPrice: (local: string, euros: string) => `最新价：${local}（${euros}）`,
     estimate: (amount: string) => `预估金额：${amount}`,
     held: (n: number) => `您持有 ${n} 股`,
@@ -777,6 +784,10 @@ export const zh: Messages = {
     no_price: () => '这只股票暂无价格。',
     no_rate: () => '该货币暂无汇率。',
     insufficient_funds: (p: Params) => `资金不足：约需 ${eur(p.needed)}，可用 ${eur(p.available)}。`,
+    short_stocks_only: () => '只有股票可以卖空。',
+    short_while_long: (p: Params) => `请先卖出您持有的 ${String(p.symbol)} 股票再卖空。`,
+    buy_while_short: (p: Params) => `请先回补卖空的 ${String(p.symbol)} 股票。`,
+    too_many_to_cover: (p: Params) => `您最多可回补 ${num(p.coverable)} 股 ${String(p.symbol)}。`,
     too_many_shares: (p: Params) =>
       `您最多可卖出 ${num(p.sellable)} 股 ${String(p.symbol)}` +
       (Number(p.engaged) > 0 ? `（其中 ${num(p.engaged)} 股已在待成交订单中）。` : '。'),

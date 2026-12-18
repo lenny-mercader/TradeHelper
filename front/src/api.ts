@@ -322,7 +322,7 @@ export type CatalogFilters = {
 
 // Paper trading: amounts in EUR, `price` / `fill_price` / `close_local` in the stock's currency.
 
-export type OrderSide = 'buy' | 'sell'
+export type OrderSide = 'buy' | 'sell' | 'short' | 'cover'
 export type OrderType = 'market' | 'limit' | 'stop'
 export type OrderStatus = 'pending' | 'filled' | 'cancelled' | 'rejected'
 
@@ -431,6 +431,7 @@ export type Portfolio = {
   initial_cash: number
   cash: number
   reserved: number
+  collateral?: number
   available: number
   positions_value: number
   total: number
