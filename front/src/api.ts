@@ -385,6 +385,15 @@ export type Journal = {
   average_loss: number | null
 }
 
+/** One price of the pro mode's market bar (Yahoo, delayed up to ~15 min). */
+export type MacroQuote = {
+  id: string
+  symbol: string
+  price: number
+  change_percent: number | null
+  as_of: string
+}
+
 /** The signed-in account's settings. */
 export type Account = { pro_unlocked: boolean }
 
@@ -472,6 +481,7 @@ export const api = {
   unfavorite: (symbol: string) =>
     request<Quote>(`/api/watchlist/${enc(symbol)}/favorite`, { method: 'DELETE' }),
   movers: () => request<Movers>('/api/market/movers'),
+  macro: () => request<MacroQuote[]>('/api/market/macro'),
   heatmap: (limit = 100, market?: { kind: 'country' | 'sector'; value: string }) =>
     request<Heatmap>(
       `/api/market/heatmap?limit=${limit}` +

@@ -513,6 +513,10 @@ export const en: Messages = {
       MAX: 'Since the IPO, weekly candles',
     },
   },
+  macro: {
+    label: 'Markets now (delayed up to 15 min)',
+    names: { us10y: 'US 10-year yield', gold: 'Gold', oil: 'Brent oil' },
+  },
   profilePage: {
     title: 'Profile',
     menu: 'Profile and pro mode',

@@ -1,11 +1,14 @@
+import datetime as dt
+from dataclasses import asdict
 from typing import Annotated
 
 from fastapi import APIRouter, Query
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from app.routers.deps import DAILY, SessionDep, cache_for
+from app.routers.deps import DAILY, LIVE, SessionDep, cache_for
 from app.schemas import Heatmap, Movers
-from app.services import crypto, market
+from app.services import crypto, live, market
 from app.services.memo import ttl_cache
 
 router = APIRouter(prefix="/market", tags=["market"])
@@ -55,3 +58,18 @@ def get_heatmap(
     `sector`: that sector's stocks in every country, grouped by country (wins over `country`).
     Names are the catalog's (English), see /catalog/facets."""
     return _heatmap(session, limit, country or None, sector or None)
+
+
+class MacroQuoteOut(BaseModel):
+    id: str
+    symbol: str
+    price: float
+    change_percent: float | None
+    as_of: dt.datetime
+
+
+@router.get("/macro", dependencies=[cache_for(LIVE)])
+def get_macro() -> list[MacroQuoteOut]:
+    """The pro mode's market bar: indices, VIX, US 10-year rate, EUR/USD, gold, oil, bitcoin
+    (Yahoo, delayed up to ~15 minutes)."""
+    return [MacroQuoteOut(**asdict(q)) for q in live.macro()]

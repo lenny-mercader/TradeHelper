@@ -136,3 +136,43 @@ def quotes(session: Session, instruments: list[Instrument]) -> dict[str, LiveQuo
 
 def quote(session: Session, instrument: Instrument) -> LiveQuote | None:
     return quotes(session, [instrument]).get(instrument.symbol)
+
+
+# The pro mode's market bar: main indices, volatility, rates, currencies, commodities, bitcoin.
+# (id shown by the site, Yahoo symbol)
+MACRO = [
+    ("sp500", "^GSPC"),
+    ("nasdaq", "^IXIC"),
+    ("cac40", "^FCHI"),
+    ("stoxx50", "^STOXX50E"),
+    ("nikkei", "^N225"),
+    ("vix", "^VIX"),
+    ("us10y", "^TNX"),
+    ("eurusd", "EURUSD=X"),
+    ("gold", "GC=F"),
+    ("oil", "BZ=F"),
+    ("bitcoin", "BTC-USD"),
+]
+
+
+@dataclass
+class MacroQuote:
+    id: str
+    symbol: str
+    price: float  # in the instrument's own unit (points, %, USD…)
+    change_percent: float | None  # vs the previous session's close
+    as_of: dt.datetime
+
+
+def macro() -> list[MacroQuote]:
+    """Delayed prices of the market bar (cached like the other live quotes); missing ones skipped."""
+    data = _intraday([symbol for _, symbol in MACRO])
+    out = []
+    for id_, symbol in MACRO:
+        q = data.get(symbol)
+        if q is None:
+            continue
+        prev = q.previous_close
+        change = float(q.price / prev - 1) * 100 if prev else None
+        out.append(MacroQuote(id_, symbol, float(q.price), change, q.as_of))
+    return out

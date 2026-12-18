@@ -514,6 +514,10 @@ export const es: Messages = {
       MAX: 'Desde la salida a bolsa, velas semanales',
     },
   },
+  macro: {
+    label: 'Mercados ahora (diferido hasta 15 min)',
+    names: { us10y: 'Bono EE. UU. 10 años', gold: 'Oro', oil: 'Petróleo Brent' },
+  },
   profilePage: {
     title: 'Perfil',
     menu: 'Perfil y modo pro',

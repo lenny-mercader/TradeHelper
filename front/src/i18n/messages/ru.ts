@@ -516,6 +516,10 @@ export const ru: Messages = {
       MAX: 'С момента IPO, недельные свечи',
     },
   },
+  macro: {
+    label: 'Рынки сейчас (задержка до 15 мин)',
+    names: { us10y: 'Доходность 10-летних США', gold: 'Золото', oil: 'Нефть Brent' },
+  },
   profilePage: {
     title: 'Профиль',
     menu: 'Профиль и режим профи',

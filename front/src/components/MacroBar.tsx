@@ -1,0 +1,56 @@
+import { useEffect } from 'react'
+import { api } from '../api'
+import { formatPercent, formatTime, trendClass } from '../format'
+import { useApi } from '../hooks/useApi'
+import { useProMode } from '../hooks/useProMode'
+import { useT } from '../i18n/context'
+import { intlTag } from '../i18n/locale'
+
+const NAMES: Record<string, string> = {
+  sp500: 'S&P 500',
+  nasdaq: 'Nasdaq',
+  cac40: 'CAC 40',
+  stoxx50: 'Euro Stoxx 50',
+  nikkei: 'Nikkei 225',
+  vix: 'VIX',
+  eurusd: 'EUR/USD',
+  bitcoin: 'Bitcoin',
+}
+
+function price(id: string, value: number) {
+  const digits = id === 'eurusd' ? 4 : id === 'us10y' || id === 'vix' ? 2 : value >= 1000 ? 0 : 2
+  const text = value.toLocaleString(intlTag(), { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  if (id === 'us10y') return `${text} %`
+  if (id === 'gold' || id === 'oil' || id === 'bitcoin') return `${text} $`
+  return text
+}
+
+/** Pro mode: indices, volatility, rates, currencies and commodities under the menu, refreshed
+ * every minute (Yahoo, delayed up to ~15 min). */
+export function MacroBar() {
+  const pro = useProMode()
+  return pro ? <Bar /> : null
+}
+
+function Bar() {
+  const t = useT()
+  const data = useApi('macro', () => api.macro(), { keepPrevious: true })
+  const { reload } = data
+  useEffect(() => {
+    const id = window.setInterval(reload, 60_000)
+    return () => window.clearInterval(id)
+  }, [reload])
+  if (!data.data?.length) return null
+  const names: Record<string, string> = { ...NAMES, ...t.macro.names }
+  return (
+    <div className="macro-bar" role="region" aria-label={t.macro.label}>
+      {data.data.map((q) => (
+        <span key={q.id} className="macro-item" title={`${q.symbol} · ${formatTime(q.as_of)}`}>
+          <span className="macro-name">{names[q.id] ?? q.symbol}</span>
+          <span className="macro-price">{price(q.id, q.price)}</span>
+          <span className={trendClass(q.change_percent)}>{formatPercent(q.change_percent)}</span>
+        </span>
+      ))}
+    </div>
+  )
+}

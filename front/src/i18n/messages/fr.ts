@@ -517,6 +517,10 @@ export const fr = {
       MAX: 'Depuis l’introduction, bougies hebdomadaires',
     },
   },
+  macro: {
+    label: 'Marchés en direct (différé jusqu’à 15 min)',
+    names: { us10y: 'Taux US 10 ans', gold: 'Or', oil: 'Pétrole Brent' },
+  },
   profilePage: {
     title: 'Profil',
     menu: 'Profil et mode pro',

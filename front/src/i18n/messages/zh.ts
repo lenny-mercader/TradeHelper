@@ -493,6 +493,10 @@ export const zh: Messages = {
       MAX: '自上市以来，周 K 线',
     },
   },
+  macro: {
+    label: '市场行情（延迟最多 15 分钟）',
+    names: { us10y: '美国 10 年期国债收益率', gold: '黄金', oil: '布伦特原油' },
+  },
   profilePage: {
     title: '个人资料',
     menu: '个人资料与专业模式',

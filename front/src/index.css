@@ -5043,3 +5043,29 @@ body:has(.compare-tray) main {
 .quiz button[type='submit'] {
   align-self: flex-start;
 }
+
+/* Pro mode: the market bar under the menu, scrolling sideways on narrow screens. */
+.macro-bar {
+  display: flex;
+  gap: 22px;
+  padding: 7px clamp(16px, 3vw, 64px);
+  overflow-x: auto;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  border-top: 1px solid var(--grid);
+  scrollbar-width: none;
+}
+
+.macro-item {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.macro-name {
+  color: var(--muted);
+}
+
+.macro-price {
+  font-weight: 600;
+}

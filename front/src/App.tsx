@@ -3,6 +3,7 @@ import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { CompareTray } from './components/CompareTray'
 import { LanguagePicker, LanguageSelect } from './components/LanguagePicker'
+import { MacroBar } from './components/MacroBar'
 import { ModeSwitch } from './components/ModeSwitch'
 import { SearchBox } from './components/SearchBox'
 import { ServerWakeNotice } from './components/ServerWakeNotice'
@@ -105,6 +106,7 @@ function App() {
             <NavLink to="/catalog/crypto">{t.catalog.tabCrypto}</NavLink>
           </nav>
         )}
+        <MacroBar />
       </header>
 
       <main id="contenu" ref={mainRef} tabIndex={-1}>
