@@ -511,6 +511,18 @@ export const es: Messages = {
     notEnough: 'No hay suficientes datos para este periodo.',
     previousClose: 'Cierre anterior',
     weekOf: (date: string) => `Semana del ${date}`,
+    lineView: 'Línea',
+    candleSwitch: 'Mostrar en velas',
+    candle: {
+      open: 'Apertura',
+      high: 'Máximo',
+      low: 'Mínimo',
+      close: 'Cierre',
+      volume: 'Volumen',
+      help: 'Una vela por sesión: el cuerpo va de la apertura al cierre (verde si el precio subió, rojo si bajó), las líneas finas muestran el máximo y el mínimo. Abajo, el número de acciones negociadas.',
+      helpIntraday: 'Una vela por intervalo: el cuerpo va del primer al último precio (verde si el precio subió, rojo si bajó), las líneas finas muestran el máximo y el mínimo. Precios con hasta 15 min de retraso, horas de su zona horaria.',
+      helpWeekly: 'Una vela por semana: el cuerpo va del primer al último precio de la semana (verde si el precio subió, rojo si bajó), las líneas finas muestran el máximo y el mínimo.',
+    },
     note: 'Cotización de Yahoo diferida hasta 15 min, horas de su zona horaria.',
   },
   perfChart: {

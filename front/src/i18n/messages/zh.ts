@@ -490,6 +490,18 @@ export const zh: Messages = {
     notEnough: '该时段数据不足。',
     previousClose: '前收盘',
     weekOf: (date: string) => `${date} 当周`,
+    lineView: '折线',
+    candleSwitch: '以K线显示',
+    candle: {
+      open: '开盘',
+      high: '最高',
+      low: '最低',
+      close: '收盘',
+      volume: '成交量',
+      help: '每根K线代表一个交易日：实体从开盘价到收盘价（上涨为绿色，下跌为红色），细线表示最高价和最低价。底部为成交股数。',
+      helpIntraday: '每根K线代表一个时间段：实体从第一个价格到最后一个价格（上涨为绿色，下跌为红色），细线表示最高价和最低价。价格最多延迟 15 分钟，时间为您所在时区。',
+      helpWeekly: '每根K线代表一周：实体从本周第一个价格到最后一个价格（上涨为绿色，下跌为红色），细线表示最高价和最低价。',
+    },
     note: 'Yahoo 行情最多延迟 15 分钟，时间为您所在时区。',
   },
   perfChart: {

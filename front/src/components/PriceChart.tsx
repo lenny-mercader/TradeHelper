@@ -17,6 +17,8 @@ import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useT } from '../i18n/context'
 import { intlTag } from '../i18n/locale'
 import { Status } from './Status'
+import { CandleChart } from './CandleChart'
+import { type Bar, dateTime, dedupe, localTime, weekTime } from '../trading/bars'
 
 type RangeId = '1D' | '5D' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '5Y' | 'MAX'
 
@@ -37,6 +39,18 @@ function dateFormats(tag: string) {
   hour: '2-digit',
   minute: '2-digit',
     }),
+  }
+}
+
+type View = 'line' | 'candles'
+const VIEW_KEY = 'priceChart.view'
+
+/** Stored choice of line or candlesticks (kept from one stock page to the next). */
+function storedView(): View {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'candles' ? 'candles' : 'line'
+  } catch {
+    return 'line'
   }
 }
 
@@ -92,6 +106,27 @@ function dailySeries(history: HistoryPoint[], live: LiveQuote | null, range: Ran
   return { points, base: before?.value ?? points[0]?.value ?? null, inEur: true }
 }
 
+/** Daily bars of the range in the stock's currency, today's price closing the last one. */
+function dailyBars(history: HistoryPoint[], live: LiveQuote | null, range: RangeId): Bar[] {
+  const last = history[history.length - 1]
+  if (!last) return []
+  const all: Bar[] = history.map((p) => ({
+    time: dateTime(p.date),
+    open: p.open_local,
+    high: p.high_local,
+    low: p.low_local,
+    close: p.close_local,
+    volume: p.volume,
+  }))
+  if (live && live.session_date === last.date) {
+    const bar = all[all.length - 1]
+    const price = live.price_local
+    all[all.length - 1] = { ...bar, close: price, high: Math.max(bar.high, price), low: Math.min(bar.low, price) }
+  }
+  const start = rangeStart(range, last.date)
+  return start ? all.filter((b) => b.time >= dateTime(start)) : all
+}
+
 type Props = {
   symbol: string
   currency: string | null
@@ -105,6 +140,16 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
   const { dayShort, monthYear, year, dayTime } = useMemo(() => dateFormats(tag), [tag])
   const narrow = useMediaQuery('(max-width: 767px)')
   const [range, setRange] = useState<RangeId>('1Y')
+  const [view, setView] = useState<View>(storedView)
+  function toggleView() {
+    const next = view === 'line' ? 'candles' : 'line'
+    setView(next)
+    try {
+      localStorage.setItem(VIEW_KEY, next)
+    } catch {
+      // Private browsing: the choice just isn't kept.
+    }
+  }
   const remote = REMOTE[range]
   // Today's chart follows the session: refetched every 2 minutes (the server caches as long).
   const tick = usePolling(120_000, range === '1D')
@@ -124,9 +169,39 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
     return { points, base, inEur: c.in_eur }
   }, [remote, history, live, range, chart.data, symbol])
 
+  const bars = useMemo<Bar[] | null>(() => {
+    if (view !== 'candles') return null
+    if (!remote) return dailyBars(history, live, range)
+    const c = chart.data
+    if (!c || c.range !== remote || c.symbol !== symbol) return null
+    const stamp = remote === 'MAX' ? weekTime : localTime
+    return dedupe(
+      c.points.map((p) => ({
+        time: stamp(p.time),
+        open: p.open_local,
+        high: p.high_local,
+        low: p.low_local,
+        close: p.close_local,
+        volume: p.volume,
+      })),
+    )
+  }, [view, remote, history, live, range, chart.data, symbol])
+
   const points = series?.points ?? []
   const last = points[points.length - 1]
-  const change = series?.base && last ? (last.value / series.base - 1) * 100 : null
+  // Candlesticks are in the stock's currency: their change too, from the same reference close.
+  const candleBase = useMemo(() => {
+    if (!bars?.length) return null
+    if (range === '1D') return chart.data?.previous_close_local ?? bars[0].open
+    if (remote) return bars[0].open
+    const i = history.findIndex((p) => dateTime(p.date) >= bars[0].time)
+    return i > 0 ? history[i - 1].close_local : bars[0].open
+  }, [bars, range, remote, chart.data, history])
+  const lastBar = bars?.[bars.length - 1]
+  const change =
+    view === 'candles'
+      ? candleBase && lastBar ? (lastBar.close / candleBase - 1) * 100 : null
+      : series?.base && last ? (last.value / series.base - 1) * 100 : null
   const color = change == null || change >= 0 ? 'var(--up)' : 'var(--down)'
   const money = (v: number) => (series?.inEur ? formatEur(v) : formatLocal(v, currency))
   const intraday = range === '1D' || range === '5D'
@@ -161,7 +236,7 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
       <div className="price-chart-head">
         <div>
           <h2>
-            {series && !series.inEur ? t.priceChart.inQuoteCurrency(currency ?? t.stock.localCurrency) : t.priceChart.inEur}
+            {view === 'candles' || (series && !series.inEur) ? t.priceChart.inQuoteCurrency(currency ?? t.stock.localCurrency) : t.priceChart.inEur}
           </h2>
           {change != null && (
             <span className={trendClass(change)}>
@@ -169,6 +244,17 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
             </span>
           )}
         </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={view === 'candles'}
+          aria-label={t.priceChart.candleSwitch}
+          className="view-switch"
+          onClick={toggleView}
+        >
+          <span className={view === 'line' ? 'on' : ''}>{t.priceChart.lineView}</span>
+          <span className={view === 'candles' ? 'on' : ''}>{t.chart.candles}</span>
+        </button>
         <div className="segmented range-picker" role="group" aria-label={t.priceChart.label}>
           {RANGES.map((id) => (
             <button
@@ -187,10 +273,13 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
       {remote && (
         <Status loading={!series && chart.loading} error={chart.error} loadingText={t.priceChart.loading} />
       )}
-      {series && points.length < 2 && (
+      {(view === 'candles' ? bars && bars.length < 2 : series && points.length < 2) && (
         <p className="muted">{t.priceChart.notEnough}</p>
       )}
-      {series && points.length >= 2 && (
+      {view === 'candles' && bars && bars.length >= 2 && (
+        <CandleChart bars={bars} currency={currency} intraday={intraday} weekly={range === 'MAX'} />
+      )}
+      {view === 'line' && series && points.length >= 2 && (
         <ResponsiveContainer width="100%" height={340}>
           <AreaChart data={points.map((p, i) => ({ ...p, i }))} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
             <defs>
@@ -261,7 +350,7 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
           </AreaChart>
         </ResponsiveContainer>
       )}
-      {intraday && series && (
+      {intraday && series && view === 'line' && (
         <p className="muted small">{t.priceChart.note}</p>
       )}
     </section>

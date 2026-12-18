@@ -510,6 +510,18 @@ export const en: Messages = {
     notEnough: 'Not enough data for this period.',
     previousClose: 'Previous close',
     weekOf: (date: string) => `Week of ${date}`,
+    lineView: 'Line',
+    candleSwitch: 'Show as candlesticks',
+    candle: {
+      open: 'Open',
+      high: 'High',
+      low: 'Low',
+      close: 'Close',
+      volume: 'Volume',
+      help: 'One candle per session: the body runs from the open to the close (green if the price rose, red if it fell), the thin lines show the high and the low. At the bottom, the number of shares traded.',
+      helpIntraday: 'One candle per time slot: the body runs from the first to the last price (green if the price rose, red if it fell), the thin lines show the high and the low. Prices delayed up to 15 min, times in your time zone.',
+      helpWeekly: 'One candle per week: the body runs from the week’s first to its last price (green if the price rose, red if it fell), the thin lines show the high and the low.',
+    },
     note: 'Yahoo price delayed up to 15 min, times in your time zone.',
   },
   perfChart: {

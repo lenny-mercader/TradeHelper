@@ -27,18 +27,18 @@ export type BarSet = { symbol: string; timeframe: Timeframe; currency: string | 
 const DAY = 86_400
 
 /** Midnight UTC of the bar's calendar date, in seconds. */
-function dateTime(isoDate: string) {
+export function dateTime(isoDate: string) {
   return Date.UTC(+isoDate.slice(0, 4), +isoDate.slice(5, 7) - 1, +isoDate.slice(8, 10)) / 1000
 }
 
 /** An absolute instant shown in the viewer's time zone (seconds). */
-function localTime(iso: string) {
+export function localTime(iso: string) {
   const ms = new Date(iso).getTime()
   return Math.round(ms / 1000) - new Date(ms).getTimezoneOffset() * 60
 }
 
 /** Weekly bars are stamped at midnight in the exchange's zone: take the date around noon UTC. */
-function weekTime(iso: string) {
+export function weekTime(iso: string) {
   const noon = new Date(new Date(iso).getTime() + 12 * 3600 * 1000)
   return Date.UTC(noon.getUTCFullYear(), noon.getUTCMonth(), noon.getUTCDate()) / 1000
 }
@@ -92,7 +92,7 @@ export async function loadBars(symbol: string, tf: Timeframe): Promise<BarSet> {
 }
 
 /** The chart library needs strictly increasing times (DST shifts can produce duplicates). */
-function dedupe(bars: Bar[]): Bar[] {
+export function dedupe(bars: Bar[]): Bar[] {
   const out: Bar[] = []
   for (const b of bars) {
     if (out.length && b.time <= out[out.length - 1].time) continue

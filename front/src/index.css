@@ -4806,3 +4806,59 @@ main > p,
 .profile-asof {
   margin: 0.75rem 0 0;
 }
+
+/* Stock page chart: one button switching between the curve and candlesticks. */
+.view-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  margin-left: auto;
+  background: var(--surface-2);
+  border: 1px solid var(--grid);
+  border-radius: 999px;
+}
+
+.view-switch span {
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  border-radius: 999px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.view-switch:hover span:not(.on) {
+  color: var(--text);
+}
+
+.view-switch span.on {
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%), 0 0 0 1px var(--grid);
+}
+
+.candle-chart {
+  height: 340px;
+}
+
+/* Values of the hovered candle (the last one otherwise). */
+.candle-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+}
+
+.candle-legend div {
+  display: flex;
+  gap: 6px;
+}
+
+.candle-legend dt {
+  color: var(--muted);
+}
+
+.candle-legend dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

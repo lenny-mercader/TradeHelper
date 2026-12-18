@@ -513,6 +513,18 @@ export const fr = {
     notEnough: 'Pas assez de données pour cette période.',
     previousClose: 'Clôture veille',
     weekOf: (date: string) => `Semaine du ${date}`,
+    lineView: 'Courbe',
+    candleSwitch: 'Afficher en chandeliers',
+    candle: {
+      open: 'Ouverture',
+      high: 'Plus haut',
+      low: 'Plus bas',
+      close: 'Clôture',
+      volume: 'Volume',
+      help: 'Une bougie par séance : le corps va de l’ouverture à la clôture (vert si le cours a monté, rouge s’il a baissé), les traits fins montrent le plus haut et le plus bas. En bas, le nombre d’actions échangées.',
+      helpIntraday: 'Une bougie par tranche de temps : le corps va du premier au dernier cours (vert si le cours a monté, rouge s’il a baissé), les traits fins montrent le plus haut et le plus bas. Cours différés jusqu’à 15 min, heures de votre fuseau horaire.',
+      helpWeekly: 'Une bougie par semaine : le corps va du premier au dernier cours de la semaine (vert si le cours a monté, rouge s’il a baissé), les traits fins montrent le plus haut et le plus bas.',
+    },
     note: 'Cours Yahoo différé jusqu’à 15 min, heures de votre fuseau horaire.',
   },
   perfChart: {
