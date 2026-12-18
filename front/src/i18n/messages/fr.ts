@@ -412,6 +412,8 @@ export const fr = {
     even: 'À égalité avec l’indice',
     better: (by: string) => `Vous faites mieux de ${by}`,
     worse: (by: string) => `Vous faites moins bien de ${by}`,
+    // A gap between two percentages is in points, not in %.
+    points: (n: string, many: boolean) => `${n} ${many ? 'points' : 'point'}`,
     cash: 'Liquidités disponibles',
     reserved: (amount: string) => `${amount} réservés par des ordres`,
     positionsValue: 'Valeur des positions',
@@ -565,7 +567,7 @@ export const fr = {
     table: 'Tableau',
     charts: 'Graphiques',
     loadingCharts: 'Chargement des graphiques…',
-    introBefore: 'Toutes les valeurs sont en euros, au taux BCE de chaque séance. La meilleure valeur de chaque ligne est ',
+    introBefore: 'Toutes les valeurs sont en euros, au taux BCE de chaque séance. La meilleure performance de chaque période est ',
     introHighlighted: 'surlignée',
     introAfter: '.',
     add: 'Ajouter une action à comparer…',
@@ -593,7 +595,7 @@ export const fr = {
     hints: {
       close: 'Cours de clôture de la dernière séance, converti en euros.',
       volatility:
-        'Ampleur habituelle des variations, ramenée à un an. Plus elle est faible, plus l’action est stable : c’est la plus faible qui est surlignée.',
+        'Ampleur habituelle des variations, ramenée à un an. Plus elle est faible, plus l’action est calme. Ce n’est ni bon ni mauvais : c’est le niveau de risque, donc aucune n’est surlignée.',
       high: 'Plus haut cours de clôture des 52 dernières semaines.',
       low: 'Plus bas cours de clôture des 52 dernières semaines.',
     } as Partial<Record<string, string>>,

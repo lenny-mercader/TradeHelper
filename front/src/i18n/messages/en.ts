@@ -410,6 +410,7 @@ export const en: Messages = {
     even: 'Level with the index',
     better: (by: string) => `You beat it by ${by}`,
     worse: (by: string) => `You trail it by ${by}`,
+    points: (n: string, many: boolean) => `${n} percentage ${many ? 'points' : 'point'}`,
     cash: 'Available cash',
     reserved: (amount: string) => `${amount} reserved by orders`,
     positionsValue: 'Positions value',
@@ -562,7 +563,7 @@ export const en: Messages = {
     table: 'Table',
     charts: 'Charts',
     loadingCharts: 'Loading the charts…',
-    introBefore: 'All values are in euros, at each session’s ECB rate. The best value of each row is ',
+    introBefore: 'All values are in euros, at each session’s ECB rate. The best performance of each period is ',
     introHighlighted: 'highlighted',
     introAfter: '.',
     add: 'Add a stock to compare…',
@@ -590,7 +591,7 @@ export const en: Messages = {
     hints: {
       close: 'Closing price of the last session, converted to euros.',
       volatility:
-        'Usual size of the moves, scaled to one year. The lower it is, the steadier the stock: the lowest is highlighted.',
+        'Usual size of the moves, scaled to one year. The lower it is, the calmer the stock. Neither good nor bad: it is the level of risk, so none is highlighted.',
       high: 'Highest closing price of the last 52 weeks.',
       low: 'Lowest closing price of the last 52 weeks.',
     },

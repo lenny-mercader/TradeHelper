@@ -23,6 +23,7 @@ import { usePolling } from '../hooks/usePolling'
 import { countryLabel } from '../countryGroups'
 import { orderReason } from '../i18n/errors'
 import { useT } from '../i18n/context'
+import { intlTag } from '../i18n/locale'
 import { sectorLabel } from '../sectors'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 
@@ -172,9 +173,14 @@ function Summary({ p }: { p: Portfolio }) {
         <strong className={trendClass(p.benchmark_percent)}>{formatPercent(p.benchmark_percent)}</strong>
         {beat != null && (
           <span className={`muted small ${trendClass(beat)}`}>
-            {Math.abs(beat) < 0.005
+            {Math.abs(beat) < 0.05
               ? t.portfolio.even
-              : (beat > 0 ? t.portfolio.better : t.portfolio.worse)(formatRatio(Math.abs(beat)))}
+              : (beat > 0 ? t.portfolio.better : t.portfolio.worse)(
+                  t.portfolio.points(
+                    Math.abs(beat).toLocaleString(intlTag(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+                    Math.abs(beat) >= 2,
+                  ),
+                )}
           </span>
         )}
       </div>

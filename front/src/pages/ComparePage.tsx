@@ -37,7 +37,8 @@ const METRICS: Metric[] = [
   { id: 'perf1m', value: (r) => r.perf_1m, format: formatPercent, colored: true, best: 'max' },
   { id: 'perf1y', value: (r) => r.perf_1y, format: formatPercent, colored: true, best: 'max' },
   { id: 'perf5y', value: (r) => r.perf_5y, format: formatPercent, colored: true, best: 'max' },
-  { id: 'volatility', value: (r) => r.volatility_1y, format: formatRatio, best: 'min' },
+  // No "best" volatility: a calmer stock is not a better one, just a different risk.
+  { id: 'volatility', value: (r) => r.volatility_1y, format: formatRatio },
   { id: 'high', value: (r) => r.high_52w, format: formatEur },
   { id: 'low', value: (r) => r.low_52w, format: formatEur },
 ]

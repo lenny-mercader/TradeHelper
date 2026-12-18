@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react'
 
 /** Most stocks the comparator takes at once (its table and the chart grid read the same list). */
-export const COMPARE_MAX = 10
+// Also the most charts the comparator can draw side by side (see ChartGrid).
+export const COMPARE_MAX = 6
 
 const KEY = 'tradehelper:compare'
 const listeners = new Set<() => void>()

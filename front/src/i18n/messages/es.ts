@@ -411,6 +411,7 @@ export const es: Messages = {
     even: 'Igual que el índice',
     better: (by: string) => `Lo supera en ${by}`,
     worse: (by: string) => `Queda por debajo en ${by}`,
+    points: (n: string, many: boolean) => `${n} ${many ? 'puntos porcentuales' : 'punto porcentual'}`,
     cash: 'Liquidez disponible',
     reserved: (amount: string) => `${amount} reservados por órdenes`,
     positionsValue: 'Valor de las posiciones',
@@ -563,7 +564,7 @@ export const es: Messages = {
     table: 'Tabla',
     charts: 'Gráficos',
     loadingCharts: 'Cargando los gráficos…',
-    introBefore: 'Todos los valores están en euros, al tipo del BCE de cada sesión. El mejor valor de cada fila está ',
+    introBefore: 'Todos los valores están en euros, al tipo del BCE de cada sesión. El mejor rendimiento de cada periodo está ',
     introHighlighted: 'resaltado',
     introAfter: '.',
     add: 'Añadir una acción para comparar…',
@@ -591,7 +592,7 @@ export const es: Messages = {
     hints: {
       close: 'Precio de cierre de la última sesión, convertido a euros.',
       volatility:
-        'Amplitud habitual de las variaciones, llevada a un año. Cuanto más baja, más estable es la acción: se resalta la más baja.',
+        'Amplitud habitual de las variaciones, llevada a un año. Cuanto más baja, más tranquila es la acción. No es ni buena ni mala: es el nivel de riesgo, por eso ninguna se resalta.',
       high: 'Precio de cierre más alto de las últimas 52 semanas.',
       low: 'Precio de cierre más bajo de las últimas 52 semanas.',
     },

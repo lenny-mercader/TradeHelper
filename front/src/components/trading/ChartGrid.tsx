@@ -10,8 +10,9 @@ import { SearchBox } from '../SearchBox'
 import { OVERLAY_DRAWINGS_KEY, OverlayChart } from './OverlayChart'
 import { DrawHub, SyncHub } from './sync'
 import { TradingChart } from './TradingChart'
+import { COMPARE_MAX } from '../../hooks/useCompareList'
 
-export const MAX_CHARTS = 6
+export const MAX_CHARTS = COMPARE_MAX
 
 /** Colors offered for drawings (null: the default colors, which follow the light/dark theme). */
 const DRAW_COLORS: { value: string | null; id: keyof Messages['grid']['colors'] }[] = [
