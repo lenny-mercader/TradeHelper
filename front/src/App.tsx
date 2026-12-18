@@ -3,6 +3,7 @@ import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { CompareTray } from './components/CompareTray'
 import { LanguagePicker, LanguageSelect } from './components/LanguagePicker'
+import { ModeSwitch } from './components/ModeSwitch'
 import { SearchBox } from './components/SearchBox'
 import { ServerWakeNotice } from './components/ServerWakeNotice'
 import { useCompareList } from './hooks/useCompareList'
@@ -43,6 +44,7 @@ function App() {
           <Link to="/" className="brand">
             Trade<em>Helper</em>
           </Link>
+          <ModeSwitch />
           <nav aria-label={t.site.sections}>
             <NavLink to="/" end>
               {t.site.nav.market}

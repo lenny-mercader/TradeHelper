@@ -217,7 +217,7 @@ function Journal({ p }: { p: Portfolio }) {
   const j = p.journal
   return (
     <div className="panel">
-      <p className="muted">{t.portfolio.journalIntro}</p>
+      <p className="muted beginner-only">{t.portfolio.journalIntro}</p>
       {j.trades === 0 ? (
         <p className="muted">{t.portfolio.journalEmpty}</p>
       ) : (

@@ -6,6 +6,9 @@ const s = (n: number) => (n === 1 ? '' : 's')
 export const en: Messages = {
   site: {
     skipToContent: 'Skip to content',
+    modePro: 'Pro mode',
+    modeProHint: 'Pro mode: beginner explanations hidden. Click to show them again.',
+    modeBeginnerHint: 'Pro mode: hides the beginner explanations (tooltips, help).',
     sections: 'Sections',
     nav: {
       market: 'Market',

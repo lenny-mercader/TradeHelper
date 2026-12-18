@@ -4933,3 +4933,68 @@ body:has(.compare-tray) main {
   color: var(--muted);
   line-height: 1.55;
 }
+
+/* Beginner / pro switch next to the site's name. Pro mode hides the beginner help. */
+.mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: -18px;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.mode-switch:hover,
+.mode-switch[aria-checked='true'] {
+  color: var(--text);
+}
+
+.mode-track {
+  position: relative;
+  width: 30px;
+  height: 18px;
+  background: var(--surface-2);
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.mode-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  background: var(--muted);
+  border-radius: 50%;
+  transition: transform 0.15s, background 0.15s;
+}
+
+.mode-switch[aria-checked='true'] .mode-track {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.mode-switch[aria-checked='true'] .mode-thumb {
+  background: var(--accent-text);
+  transform: translateX(12px);
+}
+
+[data-mode='pro'] .beginner-only {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .mode-switch {
+    margin-left: 0;
+  }
+}

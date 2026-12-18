@@ -9,6 +9,9 @@ const stocksAcc = (n: number) => `${num(n)} ${ruPlural(n, 'акцию', 'акц�
 export const ru: Messages = {
   site: {
     skipToContent: 'Перейти к содержимому',
+    modePro: 'Режим профи',
+    modeProHint: 'Режим профи: пояснения для новичков скрыты. Нажмите, чтобы вернуть их.',
+    modeBeginnerHint: 'Режим профи: скрывает пояснения для новичков (подсказки, справку).',
     sections: 'Разделы',
     nav: {
       market: 'Рынок',

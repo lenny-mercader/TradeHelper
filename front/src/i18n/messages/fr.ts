@@ -7,6 +7,9 @@ import { day, eur, num, qty, type Params } from '../params'
 export const fr = {
   site: {
     skipToContent: 'Aller au contenu',
+    modePro: 'Mode pro',
+    modeProHint: 'Mode pro : sans les explications pour débutants. Cliquez pour les réafficher.',
+    modeBeginnerHint: 'Mode pro : masque les explications pour débutants (info-bulles, aides).',
     sections: 'Rubriques',
     nav: {
       market: 'Marché',

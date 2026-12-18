@@ -133,7 +133,7 @@ export function CandleChart({ bars, currency, intraday, weekly }: Props) {
         </dl>
       )}
       <div ref={containerRef} className="candle-chart" />
-      <p className="muted small">{intraday ? c.helpIntraday : weekly ? c.helpWeekly : c.help}</p>
+      <p className="muted small beginner-only">{intraday ? c.helpIntraday : weekly ? c.helpWeekly : c.help}</p>
     </>
   )
 }

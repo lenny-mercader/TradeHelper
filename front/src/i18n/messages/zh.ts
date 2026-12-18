@@ -5,6 +5,9 @@ import type { Messages } from './fr'
 export const zh: Messages = {
   site: {
     skipToContent: '跳到正文',
+    modePro: '专业模式',
+    modeProHint: '专业模式：已隐藏新手说明。点击可重新显示。',
+    modeBeginnerHint: '专业模式：隐藏新手说明（提示、帮助）。',
     sections: '栏目',
     nav: {
       market: '市场',

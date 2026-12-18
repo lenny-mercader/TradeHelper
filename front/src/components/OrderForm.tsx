@@ -96,7 +96,7 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
           ))}
         </div>
       </div>
-      <p className="muted order-help">
+      <p className="muted order-help beginner-only">
         {side === 'sell' && type === 'limit' ? (
           <>
             <Term id="takeProfit" /> — {t.order.takeProfitHelp}

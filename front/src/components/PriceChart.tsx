@@ -1,3 +1,4 @@
+import { isProMode } from '../hooks/useProMode'
 import { useMemo, useState } from 'react'
 import {
   Area,
@@ -48,7 +49,10 @@ const VIEW_KEY = 'priceChart.view'
 /** Stored choice of line or candlesticks (kept from one stock page to the next). */
 function storedView(): View {
   try {
-    return localStorage.getItem(VIEW_KEY) === 'candles' ? 'candles' : 'line'
+    const stored = localStorage.getItem(VIEW_KEY)
+    // Pro mode starts on candlesticks until a view is picked.
+    if (stored == null) return isProMode() ? 'candles' : 'line'
+    return stored === 'candles' ? 'candles' : 'line'
   } catch {
     return 'line'
   }
