@@ -43,7 +43,18 @@ _EPS = Instrument.profile["trailingEps"].astext.cast(Float)
 def _pe(close):
     return case((_EPS > 0, close.cast(Float) / _EPS), else_=None).label("pe")
 
-_MARKET_CAP_LOCAL = Instrument.profile["marketCap"].astext.cast(Float)
+_MARKET_CAP_RAW = Instrument.profile["marketCap"].astext.cast(Float)
+_PROFILE_PRICE = Instrument.profile["currentPrice"].astext.cast(Float)
+
+
+def market_cap_local(close):
+    """Yahoo's market cap is as of the profile's loading (up to a month old): brought to `close`
+    (the shares don't change, the price does) when the profile kept its price then."""
+    return case(
+        (_PROFILE_PRICE > 0, _MARKET_CAP_RAW * close.cast(Float) / _PROFILE_PRICE),
+        else_=_MARKET_CAP_RAW,
+    )
+
 # A company's own currency, not the trading day: the latest known rate is accurate enough for a
 # figure that is itself just a snapshot, and it lets this stay a cheap correlated subquery
 # instead of joining a specific date. Mixing a Korean won market cap with a US-dollar one
@@ -56,11 +67,13 @@ _LATEST_FX_RATE = (
     .correlate(Instrument)
     .scalar_subquery()
 )
-MARKET_CAP_EUR = case(
-    (_MARKET_CAP_LOCAL.is_(None), None),
-    (Instrument.currency == "EUR", _MARKET_CAP_LOCAL),
-    else_=_MARKET_CAP_LOCAL / _LATEST_FX_RATE,
-)
+def market_cap_eur(close):
+    local = market_cap_local(close)
+    return case(
+        (_MARKET_CAP_RAW.is_(None), None),
+        (Instrument.currency == "EUR", local),
+        else_=local / _LATEST_FX_RATE,
+    )
 
 Sort = Literal["change", "market_cap", "name"]
 
@@ -102,7 +115,7 @@ def _us_rows():
             UsSnapshot.close.label("close_local"),
             UsSnapshot.date,
             change.label("change_percent"),
-            MARKET_CAP_EUR.label("market_cap"),
+            market_cap_eur(UsSnapshot.close).label("market_cap"),
             _pe(UsSnapshot.close),
         )
         .select_from(Instrument)
@@ -138,7 +151,7 @@ def _world_rows():
             WorldSnapshot.close.label("close_local"),
             WorldSnapshot.date,
             change.label("change_percent"),
-            func.coalesce(cap_eur, MARKET_CAP_EUR).label("market_cap"),
+            func.coalesce(cap_eur, market_cap_eur(WorldSnapshot.close)).label("market_cap"),
             _pe(WorldSnapshot.close),
         )
         .select_from(Instrument)
@@ -189,7 +202,7 @@ def _international_rows():
             latest.c.close.label("close_local"),
             latest.c.date,
             change.label("change_percent"),
-            MARKET_CAP_EUR.label("market_cap"),
+            market_cap_eur(latest.c.close).label("market_cap"),
             _pe(latest.c.close),
         )
         .select_from(Instrument)

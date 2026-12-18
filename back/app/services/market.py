@@ -13,7 +13,8 @@ from app.services import crypto, fx
 from app.services.catalog_browse import (
     _LATEST_FX_RATE,
     COUNTRY,
-    MARKET_CAP_EUR,
+    market_cap_eur,
+    market_cap_local,
     NOT_A_SECOND_LISTING,
     SECTOR,
 )
@@ -48,7 +49,7 @@ def _last_trading_day(massive: MassiveClient, before: dt.date) -> tuple[dt.date,
 def _store_snapshot(session: Session, bars: list[Bar]) -> None:
     """Upsert, keeping the previous close when the date moves forward."""
     for i in range(0, len(bars), 5000):
-        stmt = insert(UsSnapshot).values([{**b, "prev_close": None} for b in bars[i : i + 5000]])
+        stmt = insert(UsSnapshot).values([{**b, "prev_close": None, "live": False} for b in bars[i : i + 5000]])
         newer = UsSnapshot.date < stmt.excluded.date
         stmt = stmt.on_conflict_do_update(
             index_elements=["symbol"],
@@ -56,7 +57,7 @@ def _store_snapshot(session: Session, bars: list[Bar]) -> None:
                 "prev_close": case((newer, UsSnapshot.close), else_=UsSnapshot.prev_close),
                 **{
                     c: stmt.excluded[c]
-                    for c in ("date", "open", "high", "low", "close", "volume", "transactions")
+                    for c in ("date", "open", "high", "low", "close", "volume", "transactions", "live")
                 },
             },
         )
@@ -72,7 +73,8 @@ def refresh_snapshot(
         return "error: no US trading day found in the last days", None, set()
     day, bars = found
 
-    current = session.scalar(select(func.max(UsSnapshot.date)))
+    # Final sessions only: the intraday job's live rows already carry today's date.
+    current = session.scalar(select(func.max(UsSnapshot.date)).where(UsSnapshot.live.is_(False)))
     if current != day:
         # prev_close must be the session right before `day`. On the first run, or after missed
         # nights (failed or skipped runs), the stored snapshot is older than that: store the
@@ -178,7 +180,7 @@ def heatmap(session: Session, limit: int = 100) -> tuple[str, list[dict]]:
     """
     base = _tradable_snapshot()
     dollar_volume = (UsSnapshot.close * UsSnapshot.volume).label("dollar_volume")
-    market_cap = Instrument.profile["marketCap"].astext.cast(Float).label("market_cap")
+    market_cap = market_cap_local(UsSnapshot.close).label("market_cap")
     sector = Instrument.profile["sector"].astext.label("sector")
     query = base.add_columns(dollar_volume, market_cap, sector)
     usd = fx.Converter(session, "USD")
@@ -229,7 +231,7 @@ def _world_candidates():
             UsSnapshot.close.label("close_local"),
             us_change.label("change_percent"),
             UsSnapshot.volume,
-            MARKET_CAP_EUR.label("market_cap"),
+            market_cap_eur(UsSnapshot.close).label("market_cap"),
         )
         .join(UsSnapshot, UsSnapshot.symbol == Instrument.symbol)
         .where(
@@ -259,7 +261,7 @@ def _world_candidates():
             WorldSnapshot.close.label("close_local"),
             world_change.label("change_percent"),
             func.coalesce(WorldSnapshot.volume, 0).label("volume"),
-            func.coalesce(world_cap, MARKET_CAP_EUR).label("market_cap"),
+            func.coalesce(world_cap, market_cap_eur(WorldSnapshot.close)).label("market_cap"),
         )
         .join(WorldSnapshot, WorldSnapshot.symbol == Instrument.symbol)
         .where(~Instrument.is_us, WorldSnapshot.prev_close > 0)

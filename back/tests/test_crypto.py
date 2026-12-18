@@ -54,37 +54,35 @@ class FakeSession:
         self.committed = True
 
 
-def test_refresh_keeps_the_last_complete_day_and_its_previous_close(monkeypatch):
+def test_refresh_stores_the_live_price_and_the_change_since_midnight(monkeypatch):
     today = dt.date(2026, 12, 14)
-    day = lambda d: dt.date(2026, 12, d)  # noqa: E731
-    monkeypatch.setattr(crypto.yahoo, "screen_crypto", lambda count: [quote("BTC-USD"), quote("ETH-USD")])
+    noon = dt.datetime(2026, 12, 14, 12, tzinfo=dt.UTC).timestamp()
     monkeypatch.setattr(
         crypto.yahoo,
-        "daily_closes",
-        lambda symbols: {
-            # Today's bar is still moving: ignored.
-            "BTC-USD": [(day(12), Decimal("100"), 5), (day(13), Decimal("110"), 6), (day(14), Decimal("90"), 1)],
-            # A missing day: no previous close rather than a change over two days.
-            "ETH-USD": [(day(11), Decimal("10"), 5), (day(13), Decimal("12"), 6)],
-        },
+        "screen_crypto",
+        lambda count: [
+            quote("BTC-USD", 110, regularMarketPreviousClose=100, regularMarketTime=noon, regularMarketVolume=6),
+            quote("ETH-USD", 12, regularMarketTime=noon),
+        ],
     )
     saved = {}
     monkeypatch.setattr(crypto, "upsert", lambda session, model, rows, keys, update: saved.update({model.__name__: rows}))
     monkeypatch.setattr(crypto.fx, "ensure_currency", lambda session, currency: None)
 
     session = FakeSession()
-    assert crypto.refresh_crypto(session, today) == "ok: 2 cryptocurrencies on 2026-12-13"
+    assert crypto.refresh_crypto(session, today) == "ok: 2 cryptocurrencies on 2026-12-14"
 
     btc, eth = saved["CryptoSnapshot"]
-    assert (btc["date"], btc["close"], btc["prev_close"], btc["rank"]) == (day(13), Decimal("110"), Decimal("100"), 1)
+    assert (btc["date"], btc["close"], btc["prev_close"], btc["volume"], btc["rank"]) == (
+        today, Decimal("110"), Decimal("100"), 6, 1
+    )
     assert (eth["close"], eth["prev_close"], eth["rank"]) == (Decimal("12"), None, 2)
     assert saved["Instrument"][0]["name"] == "BTC-USD"
     assert session.committed
 
 
-def test_refresh_keeps_the_catalogue_when_yahoo_returns_no_data(monkeypatch):
-    monkeypatch.setattr(crypto.yahoo, "screen_crypto", lambda count: [quote("BTC-USD")])
-    monkeypatch.setattr(crypto.yahoo, "daily_closes", lambda symbols: {})
+def test_refresh_keeps_the_catalogue_when_yahoo_lists_nothing(monkeypatch):
+    monkeypatch.setattr(crypto.yahoo, "screen_crypto", lambda count: [])
     session = FakeSession()
     assert crypto.refresh_crypto(session, dt.date(2026, 12, 14)).startswith("error")
     assert session.executed == [] and not session.committed

@@ -88,6 +88,7 @@ def get_live(symbol: str, session: SessionDep) -> LiveQuote | None:
         change_percent=q.change_percent,
         as_of=q.as_of,
         session_date=q.session_date,
+        volume=q.volume,
         recent=q.is_recent,
     )
 

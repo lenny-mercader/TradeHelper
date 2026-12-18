@@ -182,6 +182,8 @@ class UsSnapshot(Base):
     split: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     # Trades that day (Massive's `n`), shown on the stock page; US only, null elsewhere.
     transactions: Mapped[int | None] = mapped_column(BigInteger)
+    # Written during the session from Yahoo (intraday job): replaced by Massive's final bar at night.
+    live: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
 
 
 class WorldSnapshot(Base):

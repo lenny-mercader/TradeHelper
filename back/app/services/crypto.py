@@ -1,8 +1,9 @@
-"""The largest cryptocurrencies, from Yahoo (screener for the list, then their daily closes).
+"""The largest cryptocurrencies, from Yahoo's screener (list and live prices).
 
 Each one is an instrument like a stock (Yahoo symbol BTC-USD, priced in US dollars): history,
 charts and live prices load on demand like any Yahoo symbol. The catalogue, the heatmap and
-search use `crypto_snapshot`, the last complete UTC day of each, refreshed by the daily job.
+search use `crypto_snapshot`, the live price and the change since midnight UTC, refreshed every
+20 minutes.
 
 Crypto trades around the clock: a "day" is a UTC calendar day, like Yahoo's daily bars.
 """
@@ -71,24 +72,23 @@ def _listed(q: dict[str, Any]) -> bool:
 
 
 def refresh_crypto(session: Session, today: dt.date | None = None) -> str:
-    """Store the largest cryptocurrencies and their last complete UTC day."""
+    """Store the largest cryptocurrencies at their live price (delayed a few minutes), with the
+    change since midnight UTC, like the market bar: run by the daily job and every 20 minutes by the
+    intraday one."""
     today = today or dt.datetime.now(dt.UTC).date()
     quotes = [q for q in yahoo.screen_crypto(COUNT) if _listed(q)]
     if not quotes:
         return "error: Yahoo listed no cryptocurrency"
-    closes = yahoo.daily_closes([q["symbol"] for q in quotes])
 
     instruments: list[dict[str, Any]] = []
     snapshots: list[dict[str, Any]] = []
     for rank, q in enumerate(quotes, start=1):
-        # Today's bar is still moving: the snapshot is the last complete day, like a session.
-        days = [d for d in closes.get(q["symbol"], []) if d[0] < today]
-        if not days:
-            continue
-        day, close, volume = days[-1]
-        if close < Decimal(str(MIN_PRICE_USD)):
-            continue
-        prev = days[-2][1] if len(days) > 1 and (day - days[-2][0]).days == 1 else None
+        close = Decimal(str(q["regularMarketPrice"]))
+        prev_raw = q.get("regularMarketPreviousClose")
+        prev = Decimal(str(prev_raw)) if prev_raw else None
+        volume = q.get("regularMarketVolume")
+        when = q.get("regularMarketTime")
+        day = dt.datetime.fromtimestamp(when, dt.UTC).date() if isinstance(when, (int, float)) else today
         instruments.append(
             {
                 "symbol": q["symbol"],

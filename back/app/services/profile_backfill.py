@@ -57,9 +57,18 @@ def backfill(session: Session, _settings: Settings) -> dict[str, str]:
         .outerjoin(WorldSnapshot, WorldSnapshot.symbol == Instrument.symbol)
         .where(
             IN_CATALOGUE,
-            Instrument.profile_loaded_at < dt.datetime.now(dt.UTC) - REFRESH_AFTER,
+            or_(
+                Instrument.profile_loaded_at < dt.datetime.now(dt.UTC) - REFRESH_AFTER,
+                # Loaded before profiles kept the price of their market cap: refreshed first,
+                # largest first, so market caps can follow the price (catalog_browse).
+                Instrument.profile["marketCap"].is_not(None) & Instrument.profile["currentPrice"].is_(None),
+            ),
         )
-        .order_by(func.random())
+        .order_by(
+            Instrument.profile["currentPrice"].is_(None).desc(),
+            Instrument.profile["marketCap"].astext.cast(Float).desc().nulls_last(),
+            func.random(),
+        )
         .limit(BATCH_SIZE - len(pending))
     ).all()
 

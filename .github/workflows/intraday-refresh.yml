@@ -1,0 +1,38 @@
+name: Intraday prices
+
+on:
+  schedule:
+    # Every 20 minutes on weekdays, 07:00 to 21:40 UTC: Europe opens at 08:00 (07:00 in summer),
+    # the US session ends at 21:00 (20:00 in summer). GitHub may start runs late or skip some;
+    # the next one catches up. The catalogue, the heatmap and the watchlist then follow the
+    # sessions in progress instead of the previous closes.
+    - cron: "*/20 7-21 * * 1-5"
+  workflow_dispatch:
+
+concurrency:
+  group: intraday-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    container: python:3.15-slim
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: back
+    env:
+      POETRY_VIRTUALENVS_CREATE: "false"
+      POETRY_NO_INTERACTION: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          pip install --no-cache-dir --root-user-action=ignore poetry
+          poetry install --no-root
+
+      - name: Live US, world and crypto prices
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m app.jobs intraday

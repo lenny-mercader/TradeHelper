@@ -35,6 +35,7 @@ class LiveQuote:
     change_percent: float | None
     as_of: dt.datetime
     session_date: dt.date
+    volume: int | None = None
 
     @property
     def is_recent(self) -> bool:
@@ -130,6 +131,7 @@ def quotes(session: Session, instruments: list[Instrument]) -> dict[str, LiveQuo
             change_percent=(price_eur / prev_eur - 1) * 100 if price_eur and prev_eur else None,
             as_of=intraday.as_of,
             session_date=intraday.session_date,
+            volume=intraday.volume,
         )
     return out
 

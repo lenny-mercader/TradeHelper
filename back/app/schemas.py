@@ -441,5 +441,6 @@ class LiveQuote(BaseModel):
     change_percent: float | None
     as_of: dt.datetime
     session_date: dt.date
+    volume: int | None = None  # shares traded in that session so far
     # Traded within ~20 minutes: the market is open (or just closed).
     recent: bool

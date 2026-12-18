@@ -457,6 +457,7 @@ export type LiveQuote = {
   change_percent: number | null
   as_of: string
   session_date: string
+  volume?: number | null
   /** Traded within ~20 minutes: the market is open (or just closed). */
   recent: boolean
 }

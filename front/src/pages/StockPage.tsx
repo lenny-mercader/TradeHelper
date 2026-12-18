@@ -237,5 +237,7 @@ function withLive(quote: Quote, live: LiveQuote): Quote {
     close_local: live.price_local,
     change_percent: live.change_percent,
     date: live.session_date,
+    // The stored volume belongs to the stored session: not shown under a later one.
+    volume: live.volume ?? (live.session_date === quote.date ? quote.volume : null),
   }
 }

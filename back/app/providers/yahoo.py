@@ -118,6 +118,8 @@ PROFILE_FIELDS = (
     "website",
     "fullTimeEmployees",
     "marketCap",
+    # The price the market cap above was computed at: brought to the latest price elsewhere.
+    "currentPrice",
     "trailingPE",
     "forwardPE",
     "enterpriseValue",
@@ -158,6 +160,7 @@ class Intraday:
     session_date: dt.date  # in the exchange's time zone
     previous_close: Decimal | None  # previous session's close, major currency unit
     currency: str | None
+    volume: int | None = None  # shares traded in that session so far
 
 
 def _as_datetime(value: Any, tz_name: str | None) -> dt.datetime | None:
@@ -173,8 +176,10 @@ def _as_datetime(value: Any, tz_name: str | None) -> dt.datetime | None:
 def fetch_intraday(symbol: str) -> Intraday:
     """Current price from the chart metadata (one light call; the official close once closed)."""
     ticker = yf.Ticker(symbol)
-    _call(ticker.history, period="1d", interval="1d", auto_adjust=False, raise_errors=True)
+    df = _call(ticker.history, period="1d", interval="1d", auto_adjust=False, raise_errors=True)
     meta = ticker.history_metadata or {}
+    volumes = df["Volume"].dropna() if "Volume" in df else []
+    volume = int(volumes.iloc[-1]) if len(volumes) else None
     price = meta.get("regularMarketPrice")
     when = _as_datetime(meta.get("regularMarketTime"), meta.get("exchangeTimezoneName"))
     if price is None or when is None:
@@ -187,6 +192,7 @@ def fetch_intraday(symbol: str) -> Intraday:
         session_date=when.date(),
         previous_close=to_decimal(previous) / divisor if previous else None,
         currency=currency,
+        volume=volume,
     )
 
 

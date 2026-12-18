@@ -11,7 +11,7 @@ from app.models import Instrument, WatchlistItem
 from app.routers.deps import SessionDep, SettingsDep, load_instrument
 from app.schemas import Quote
 from app.services.instruments import normalize_symbol
-from app.services.quotes import build_quote
+from app.services.quotes import build_quote, with_live
 
 router = APIRouter(prefix="/watchlist", tags=["watchlist"])
 
@@ -26,7 +26,8 @@ def list_watchlist(session: SessionDep, user_id: CurrentUser) -> list[Quote]:
         .where(WatchlistItem.user_id == user_id)
         .order_by(Instrument.symbol)
     ).all()
-    return [build_quote(session, i, followed=True, favorite=fav) for i, fav in rows]
+    quotes = [build_quote(session, i, followed=True, favorite=fav) for i, fav in rows]
+    return with_live(session, [i for i, _ in rows], quotes)
 
 
 @router.post("/{symbol}")
