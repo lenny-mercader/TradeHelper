@@ -8,6 +8,7 @@ export const zh: Messages = {
     modePro: '专业模式',
     modeProHint: '专业模式：已隐藏新手说明。点击可重新显示。',
     modeBeginnerHint: '专业模式：隐藏新手说明（提示、帮助）。',
+    modeLockedHint: '专业模式已锁定：在个人资料中回答 3 个问题即可解锁。',
     sections: '栏目',
     nav: {
       market: '市场',
@@ -490,6 +491,43 @@ export const zh: Messages = {
       '1Y': '1 年，日 K 线',
       '5Y': '5 年，日 K 线',
       MAX: '自上市以来，周 K 线',
+    },
+  },
+  profilePage: {
+    title: '个人资料',
+    menu: '个人资料与专业模式',
+    proTitle: '专业模式',
+    proLocked: '专业模式会隐藏新手帮助，并将开放高级工具。回答以下 3 个问题即可解锁：它们确认您了解基本风险。',
+    proUnlocked: '专业模式已解锁。用网站名称旁的开关启用它。',
+    submit: '提交答案',
+    sending: '正在检查…',
+    wrong: '至少有一个答案错误。请重读问题（术语表可以帮助您）后再试。',
+    signIn: '登录后查看您的个人资料。',
+    questions: {
+      stop_loss: {
+        q: '设在 90 欧元的止损单能保证以 90 欧元卖出吗？',
+        a: {
+          guaranteed: '能，总是正好以 90 欧元卖出。',
+          not_guaranteed: '不能：如果价格急跌，可能以更低价格卖出。',
+          cancelled: '不能：价格跌破 90 欧元时订单会被取消。',
+        },
+      },
+      past_performance: {
+        q: '某股票去年上涨了 50%。可以得出什么结论？',
+        a: {
+          will_rise: '它很可能会继续上涨。',
+          no_guarantee: '什么也不能：过去的表现不保证未来的收益。',
+          safe: '这是无风险投资。',
+        },
+      },
+      max_loss: {
+        q: '不使用杠杆，买入一只股票最多可能亏多少？',
+        a: {
+          nothing: '不会亏，大公司不会破产。',
+          half: '最多亏一半投入的钱。',
+          all_invested: '全部投入的钱。',
+        },
+      },
     },
   },
   glossaryPage: {

@@ -2,7 +2,7 @@ import datetime as dt
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import BigInteger, Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, func
+from sqlalchemy import BigInteger, Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, false, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -95,6 +95,8 @@ class Portfolio(Base):
     cash: Mapped[Decimal] = mapped_column(MONEY)
     # Creation or last reset: performance and the value chart start that day.
     started_on: Mapped[dt.date] = mapped_column(Date)
+    # Pro mode, unlocked once the user has passed the awareness quiz (services/profile.py).
+    pro_unlocked: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

@@ -1,11 +1,13 @@
 import { useSyncExternalStore } from 'react'
 
-/** Beginner (default) or pro mode, kept in the browser. Pro hides the beginner help: glossary
- * tooltips, explanations under the chart and the order types. */
+/** Beginner (default) or pro mode. Pro hides the beginner help: glossary tooltips, explanations
+ * under the chart and the order types. It must be unlocked on the account (the quiz on the
+ * profile page); the user's on/off choice is then kept in the browser. */
 const KEY = 'mode'
 const listeners = new Set<() => void>()
+let unlocked = false
 
-function read(): boolean {
+function wanted(): boolean {
   try {
     return localStorage.getItem(KEY) === 'pro'
   } catch {
@@ -13,11 +15,19 @@ function read(): boolean {
   }
 }
 
-function apply(pro: boolean) {
-  document.documentElement.dataset.mode = pro ? 'pro' : 'beginner'
+function apply() {
+  document.documentElement.dataset.mode = unlocked && wanted() ? 'pro' : 'beginner'
+  listeners.forEach((l) => l())
 }
 
-apply(read())
+apply()
+
+/** Whether the signed-in account has unlocked pro mode (false when signed out). */
+export function setProUnlocked(value: boolean) {
+  if (value === unlocked) return
+  unlocked = value
+  apply()
+}
 
 export function setProMode(pro: boolean) {
   try {
@@ -25,20 +35,24 @@ export function setProMode(pro: boolean) {
   } catch {
     // Private browsing: the mode lasts until the page is reloaded.
   }
-  apply(pro)
-  listeners.forEach((l) => l())
+  apply()
+}
+
+function subscribe(l: () => void) {
+  listeners.add(l)
+  return () => {
+    listeners.delete(l)
+  }
 }
 
 export function useProMode(): boolean {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l)
-      return () => listeners.delete(l)
-    },
-    () => document.documentElement.dataset.mode === 'pro',
-  )
+  return useSyncExternalStore(subscribe, () => document.documentElement.dataset.mode === 'pro')
+}
+
+export function useProUnlocked(): boolean {
+  return useSyncExternalStore(subscribe, () => unlocked)
 }
 
 export function isProMode(): boolean {
-  return read()
+  return document.documentElement.dataset.mode === 'pro'
 }

@@ -385,6 +385,9 @@ export type Journal = {
   average_loss: number | null
 }
 
+/** The signed-in account's settings. */
+export type Account = { pro_unlocked: boolean }
+
 export type Portfolio = {
   initial_cash: number
   cash: number
@@ -498,6 +501,9 @@ export const api = {
   placeOrder: (order: OrderInput) => request<Order>('/api/portfolio/orders', json(order)),
   cancelOrder: (id: number) => request<Order>(`/api/portfolio/orders/${id}`, { method: 'DELETE' }),
   resetPortfolio: () => request<Portfolio>('/api/portfolio/reset', { method: 'POST' }),
+  account: () => request<Account>('/api/profile'),
+  unlockPro: (answers: Record<string, string>) =>
+    request<Account>('/api/profile/pro', json({ answers })),
   catalogFacets: () => request<CatalogFacets>('/api/catalog/facets'),
   cryptoCatalog: (f: CryptoFilters) => {
     const params = new URLSearchParams()

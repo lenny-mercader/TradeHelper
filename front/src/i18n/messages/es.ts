@@ -10,6 +10,7 @@ export const es: Messages = {
     modePro: 'Modo pro',
     modeProHint: 'Modo pro: sin las explicaciones para principiantes. Haga clic para volver a mostrarlas.',
     modeBeginnerHint: 'Modo pro: oculta las explicaciones para principiantes (ayudas, textos).',
+    modeLockedHint: 'Modo pro bloqueado: responda a 3 preguntas en su perfil para desbloquearlo.',
     sections: 'Secciones',
     nav: {
       market: 'Mercado',
@@ -511,6 +512,44 @@ export const es: Messages = {
       '1Y': '1 año, velas diarias',
       '5Y': '5 años, velas diarias',
       MAX: 'Desde la salida a bolsa, velas semanales',
+    },
+  },
+  profilePage: {
+    title: 'Perfil',
+    menu: 'Perfil y modo pro',
+    proTitle: 'Modo pro',
+    proLocked:
+      'El modo pro quita las ayudas para principiantes y dará acceso a herramientas avanzadas. Para desbloquearlo, responda a estas 3 preguntas: comprueban que conoce los riesgos básicos.',
+    proUnlocked: 'Modo pro desbloqueado. Actívelo con el interruptor junto al nombre del sitio.',
+    submit: 'Validar mis respuestas',
+    sending: 'Comprobando…',
+    wrong: 'Al menos una respuesta es incorrecta. Relea las preguntas (el glosario puede ayudar) e inténtelo de nuevo.',
+    signIn: 'Inicie sesión para ver su perfil.',
+    questions: {
+      stop_loss: {
+        q: '¿Un stop-loss a 90 € garantiza vender a 90 €?',
+        a: {
+          guaranteed: 'Sí, la venta siempre se hace exactamente a 90 €.',
+          not_guaranteed: 'No: si el precio cae bruscamente, la venta puede hacerse más abajo.',
+          cancelled: 'No: la orden se anula si el precio baja de 90 €.',
+        },
+      },
+      past_performance: {
+        q: 'Una acción subió un 50 % el año pasado. ¿Qué se puede concluir?',
+        a: {
+          will_rise: 'Probablemente seguirá subiendo.',
+          no_guarantee: 'Nada: la rentabilidad pasada no garantiza ganancias futuras.',
+          safe: 'Es una inversión sin riesgo.',
+        },
+      },
+      max_loss: {
+        q: 'Sin apalancamiento, ¿cuánto puede perder al comprar una acción?',
+        a: {
+          nothing: 'Nada, una gran empresa no puede quebrar.',
+          half: 'Como mucho la mitad de lo invertido.',
+          all_invested: 'Todo lo invertido.',
+        },
+      },
     },
   },
   glossaryPage: {

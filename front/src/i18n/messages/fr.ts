@@ -10,6 +10,7 @@ export const fr = {
     modePro: 'Mode pro',
     modeProHint: 'Mode pro : sans les explications pour débutants. Cliquez pour les réafficher.',
     modeBeginnerHint: 'Mode pro : masque les explications pour débutants (info-bulles, aides).',
+    modeLockedHint: 'Mode pro verrouillé : répondez à 3 questions dans votre profil pour le débloquer.',
     sections: 'Rubriques',
     nav: {
       market: 'Marché',
@@ -514,6 +515,44 @@ export const fr = {
       '1Y': '1 an, bougies journalières',
       '5Y': '5 ans, bougies journalières',
       MAX: 'Depuis l’introduction, bougies hebdomadaires',
+    },
+  },
+  profilePage: {
+    title: 'Profil',
+    menu: 'Profil et mode pro',
+    proTitle: 'Mode pro',
+    proLocked:
+      'Le mode pro retire les aides pour débutants et donnera accès aux outils avancés. Pour le débloquer, répondez à ces 3 questions : elles vérifient que vous connaissez les risques de base.',
+    proUnlocked: 'Mode pro débloqué. Activez-le avec l’interrupteur à côté du nom du site.',
+    submit: 'Valider mes réponses',
+    sending: 'Vérification…',
+    wrong: 'Au moins une réponse est fausse. Relisez les questions (le glossaire peut aider) et réessayez.',
+    signIn: 'Connectez-vous pour accéder à votre profil.',
+    questions: {
+      stop_loss: {
+        q: 'Un stop-loss à 90 € garantit-il de vendre à 90 € ?',
+        a: {
+          guaranteed: 'Oui, la vente se fait toujours exactement à 90 €.',
+          not_guaranteed: 'Non : si le cours chute brutalement, la vente peut se faire plus bas.',
+          cancelled: 'Non : l’ordre est annulé si le cours passe sous 90 €.',
+        },
+      },
+      past_performance: {
+        q: 'Une action a pris 50 % l’an dernier. Qu’en conclure ?',
+        a: {
+          will_rise: 'Elle va probablement continuer à monter.',
+          no_guarantee: 'Rien : les performances passées ne garantissent pas les gains futurs.',
+          safe: 'C’est un placement sans risque.',
+        },
+      },
+      max_loss: {
+        q: 'Sans effet de levier, combien pouvez-vous perdre en achetant une action ?',
+        a: {
+          nothing: 'Rien, une grande entreprise ne peut pas faire faillite.',
+          half: 'Au plus la moitié de la somme investie.',
+          all_invested: 'Toute la somme investie.',
+        },
+      },
     },
   },
   glossaryPage: {

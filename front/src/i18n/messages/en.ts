@@ -9,6 +9,7 @@ export const en: Messages = {
     modePro: 'Pro mode',
     modeProHint: 'Pro mode: beginner explanations hidden. Click to show them again.',
     modeBeginnerHint: 'Pro mode: hides the beginner explanations (tooltips, help).',
+    modeLockedHint: 'Pro mode locked: answer 3 questions in your profile to unlock it.',
     sections: 'Sections',
     nav: {
       market: 'Market',
@@ -510,6 +511,44 @@ export const en: Messages = {
       '1Y': '1 year, daily candles',
       '5Y': '5 years, daily candles',
       MAX: 'Since the IPO, weekly candles',
+    },
+  },
+  profilePage: {
+    title: 'Profile',
+    menu: 'Profile and pro mode',
+    proTitle: 'Pro mode',
+    proLocked:
+      'Pro mode removes the beginner help and will give access to advanced tools. To unlock it, answer these 3 questions: they check that you know the basic risks.',
+    proUnlocked: 'Pro mode unlocked. Turn it on with the switch next to the site’s name.',
+    submit: 'Check my answers',
+    sending: 'Checking…',
+    wrong: 'At least one answer is wrong. Read the questions again (the glossary can help) and retry.',
+    signIn: 'Sign in to see your profile.',
+    questions: {
+      stop_loss: {
+        q: 'Does a stop-loss at €90 guarantee selling at €90?',
+        a: {
+          guaranteed: 'Yes, the sale always happens at exactly €90.',
+          not_guaranteed: 'No: if the price drops sharply, the sale can happen lower.',
+          cancelled: 'No: the order is cancelled if the price goes below €90.',
+        },
+      },
+      past_performance: {
+        q: 'A stock gained 50% last year. What can you conclude?',
+        a: {
+          will_rise: 'It will probably keep rising.',
+          no_guarantee: 'Nothing: past performance does not guarantee future gains.',
+          safe: 'It is a risk-free investment.',
+        },
+      },
+      max_loss: {
+        q: 'Without leverage, how much can you lose by buying a stock?',
+        a: {
+          nothing: 'Nothing, a large company cannot go bankrupt.',
+          half: 'At most half of the money invested.',
+          all_invested: 'All the money invested.',
+        },
+      },
     },
   },
   glossaryPage: {

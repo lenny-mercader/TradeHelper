@@ -18,6 +18,7 @@ import { ComparePage } from './pages/ComparePage'
 import { MarketPage } from './pages/MarketPage'
 import { NewsPage } from './pages/NewsPage'
 import { PortfolioPage } from './pages/PortfolioPage'
+import { ProfilePage } from './pages/ProfilePage'
 import { StockPage } from './pages/StockPage'
 import { WatchlistPage } from './pages/WatchlistPage'
 
@@ -84,7 +85,15 @@ function App() {
               </SignUpButton>
             </Show>
             <Show when="signed-in">
-              <UserButton />
+              <UserButton>
+                <UserButton.MenuItems>
+                  <UserButton.Link
+                    label={t.profilePage.menu}
+                    labelIcon={<span aria-hidden="true">★</span>}
+                    href="/profile"
+                  />
+                </UserButton.MenuItems>
+              </UserButton>
             </Show>
           </div>
         </div>
@@ -110,6 +119,7 @@ function App() {
             <Route path="/catalog/crypto" element={<CryptoCatalogPage />} />
             <Route path="/news" element={<NewsPage />} />
             <Route path="/glossary" element={<GlossaryPage />} />
+            <Route path="/profile" element={<ProfilePage />} />
             <Route
               path="*"
               element={<NotFound />}

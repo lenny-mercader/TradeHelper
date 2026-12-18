@@ -214,3 +214,11 @@ def test_journal_counts_wins_and_losses():
     assert j.average_gain == pytest.approx(20)
     assert j.average_loss == pytest.approx(-5)
     assert journal([]).win_rate is None
+
+
+def test_pro_quiz_needs_every_right_answer():
+    from app.services.profile import PRO_QUIZ, quiz_passed
+
+    assert quiz_passed(dict(PRO_QUIZ))
+    assert not quiz_passed({**PRO_QUIZ, "max_loss": "nothing"})
+    assert not quiz_passed({})
