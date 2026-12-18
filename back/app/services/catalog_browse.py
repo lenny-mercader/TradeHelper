@@ -35,6 +35,14 @@ COUNTRY = case(
 # A US depositary receipt shown through its home listing instead (see Instrument.home_symbol).
 NOT_A_SECOND_LISTING = Instrument.home_symbol.is_(None)
 
+# Earnings per share over the last 12 months (profile); the P/E uses it with the current close,
+# so it follows the price shown (like the stock page, see instruments.build_profile).
+_EPS = Instrument.profile["trailingEps"].astext.cast(Float)
+
+
+def _pe(close):
+    return case((_EPS > 0, close.cast(Float) / _EPS), else_=None).label("pe")
+
 _MARKET_CAP_LOCAL = Instrument.profile["marketCap"].astext.cast(Float)
 # A company's own currency, not the trading day: the latest known rate is accurate enough for a
 # figure that is itself just a snapshot, and it lets this stay a cheap correlated subquery
@@ -68,6 +76,7 @@ class CatalogRow:
     change_percent: float | None
     market_cap: float | None  # EUR
     date: dt.date | None  # the session the price and change describe
+    pe: float | None = None  # current close / trailing EPS
 
 
 @dataclass
@@ -94,6 +103,7 @@ def _us_rows():
             UsSnapshot.date,
             change.label("change_percent"),
             MARKET_CAP_EUR.label("market_cap"),
+            _pe(UsSnapshot.close),
         )
         .select_from(Instrument)
         .join(UsSnapshot, UsSnapshot.symbol == Instrument.symbol)
@@ -129,6 +139,7 @@ def _world_rows():
             WorldSnapshot.date,
             change.label("change_percent"),
             func.coalesce(cap_eur, MARKET_CAP_EUR).label("market_cap"),
+            _pe(WorldSnapshot.close),
         )
         .select_from(Instrument)
         .join(WorldSnapshot, WorldSnapshot.symbol == Instrument.symbol)
@@ -179,6 +190,7 @@ def _international_rows():
             latest.c.date,
             change.label("change_percent"),
             MARKET_CAP_EUR.label("market_cap"),
+            _pe(latest.c.close),
         )
         .select_from(Instrument)
         .join(latest, (latest.c.symbol == Instrument.symbol) & (latest.c.rank == 1))
@@ -194,6 +206,10 @@ def search(
     sector: str | None = None,
     min_change: float | None = None,
     max_change: float | None = None,
+    min_cap: float | None = None,
+    max_cap: float | None = None,
+    min_pe: float | None = None,
+    max_pe: float | None = None,
     sort: Sort = "market_cap",
     descending: bool = True,
     page: int = 1,
@@ -220,6 +236,15 @@ def search(
         stmt = stmt.where(union.c.change_percent >= min_change)
     if max_change is not None:
         stmt = stmt.where(union.c.change_percent <= max_change)
+    # Pro mode's screener: market cap in EUR, P/E (only stocks with positive earnings match).
+    if min_cap is not None:
+        stmt = stmt.where(union.c.market_cap >= min_cap)
+    if max_cap is not None:
+        stmt = stmt.where(union.c.market_cap <= max_cap)
+    if min_pe is not None:
+        stmt = stmt.where(union.c.pe >= min_pe)
+    if max_pe is not None:
+        stmt = stmt.where(union.c.pe <= max_pe)
 
     total = session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
 
@@ -249,6 +274,7 @@ def search(
             else None,
             change_percent=r.change_percent,
             market_cap=r.market_cap,
+            pe=r.pe,
             date=r.date,
         )
         for r in page_rows

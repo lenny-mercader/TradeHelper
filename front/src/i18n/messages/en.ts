@@ -201,6 +201,13 @@ export const en: Messages = {
     southAmerica: 'South America',
   },
   catalog: {
+    screener: 'Pro filters',
+    screenCap: 'Market cap (€bn)',
+    screenPe: 'P/E',
+    screenChange: 'Change (%)',
+    screenMin: 'min',
+    screenMax: 'max',
+    colPe: 'P/E',
     title: 'Stock catalog',
     eyebrow: 'More than 11,000 stocks',
     intro:

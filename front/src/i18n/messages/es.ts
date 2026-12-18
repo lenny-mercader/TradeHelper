@@ -202,6 +202,13 @@ export const es: Messages = {
     southAmerica: 'América del Sur',
   },
   catalog: {
+    screener: 'Filtros pro',
+    screenCap: 'Capitalización (mil M€)',
+    screenPe: 'PER',
+    screenChange: 'Variación (%)',
+    screenMin: 'mín',
+    screenMax: 'máx',
+    colPe: 'PER',
     title: 'Catálogo de acciones',
     eyebrow: 'Más de 11 000 valores',
     intro:

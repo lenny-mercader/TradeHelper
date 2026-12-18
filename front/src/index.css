@@ -5069,3 +5069,23 @@ body:has(.compare-tray) main {
 .macro-price {
   font-weight: 600;
 }
+
+/* Pro mode's screener in the catalogue filters: a label, then min and max. */
+.screener-row {
+  display: grid;
+  grid-template-columns: 1fr 72px 72px;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+}
+
+.screener-row input {
+  width: 100%;
+  padding: 5px 8px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+}

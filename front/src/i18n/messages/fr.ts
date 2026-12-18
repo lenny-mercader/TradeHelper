@@ -203,6 +203,13 @@ export const fr = {
     southAmerica: 'Amérique du Sud',
   },
   catalog: {
+    screener: 'Filtres pro',
+    screenCap: 'Capitalisation (Md€)',
+    screenPe: 'PER',
+    screenChange: 'Variation (%)',
+    screenMin: 'min',
+    screenMax: 'max',
+    colPe: 'PER',
     title: 'Catalogue des actions',
     eyebrow: 'Plus de 11 000 valeurs',
     intro:

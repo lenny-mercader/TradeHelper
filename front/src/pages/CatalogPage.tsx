@@ -1,3 +1,5 @@
+import { intlTag } from '../i18n/locale'
+import { useProMode } from '../hooks/useProMode'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
@@ -15,6 +17,11 @@ import { sessionInProgress } from '../marketHours'
 /** Default direction when a column is first chosen: names A to Z, figures largest first. */
 const FIRST_ORDER: Record<CatalogSort, 'asc' | 'desc'> = { name: 'asc', change: 'desc', market_cap: 'desc' }
 
+/** Pro mode's screener bounds, as typed (market cap in billions of EUR), kept in the URL. */
+const SCREEN_KEYS = ['min_cap', 'max_cap', 'min_pe', 'max_pe', 'min_change', 'max_change'] as const
+type ScreenKey = (typeof SCREEN_KEYS)[number]
+type Screen = Partial<Record<ScreenKey, string>>
+
 function useFilters() {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
@@ -23,6 +30,11 @@ function useFilters() {
   const sort = (params.get('sort') as CatalogSort) || 'market_cap'
   const order: 'asc' | 'desc' = params.get('order') === 'asc' ? 'asc' : 'desc'
   const page = Math.max(1, Number(params.get('page')) || 1)
+  const screen: Screen = {}
+  for (const k of SCREEN_KEYS) {
+    const v = params.get(k)
+    if (v) screen[k] = v
+  }
 
   function update(patch: {
     q?: string
@@ -31,6 +43,7 @@ function useFilters() {
     sort?: CatalogSort
     order?: 'asc' | 'desc'
     page?: number
+    screen?: Screen
   }) {
     const next = new URLSearchParams()
     const nq = patch.q ?? q
@@ -39,6 +52,7 @@ function useFilters() {
     if (nq) next.set('q', nq)
     for (const c of ncountries) next.append('country', c)
     if (nsector) next.set('sector', nsector)
+    for (const [k, v] of Object.entries(patch.screen ?? screen)) if (v) next.set(k, v)
     next.set('sort', patch.sort ?? sort)
     next.set('order', patch.order ?? order)
     // Any filter/sort change goes back to page 1, except an explicit page change.
@@ -47,7 +61,7 @@ function useFilters() {
     setParams(next)
   }
 
-  return { q, countries, sector, sort, order, page, update }
+  return { q, countries, sector, sort, order, page, screen, update }
 }
 
 const SEARCH_DEBOUNCE_MS = 300
@@ -55,7 +69,10 @@ const SEARCH_DEBOUNCE_MS = 300
 export function CatalogPage() {
   const t = useT()
   useDocumentTitle(t.catalog.title)
-  const { q, countries, sector, sort, order, page, update } = useFilters()
+  const { q, countries, sector, sort, order, page, screen, update } = useFilters()
+  const pro = useProMode()
+  // Outside pro mode the screener bounds are ignored (and hidden).
+  const activeScreen = pro ? screen : {}
   const navigate = useNavigate()
   // Debounced locally: the URL (and the refetch it triggers) only updates after a short pause,
   // not on every keystroke.
@@ -69,8 +86,10 @@ export function CatalogPage() {
   }, [searchInput])
 
   const facets = useApi('catalog-facets', api.catalogFacets)
-  const key = `catalog:${q}:${countries.join(',')}:${sector}:${sort}:${order}:${page}`
-  const result = useApi(key, () => api.catalog({ q, countries, sector, sort, order, page }))
+  const key = `catalog:${q}:${countries.join(',')}:${sector}:${sort}:${order}:${page}:${JSON.stringify(activeScreen)}`
+  const result = useApi(key, () =>
+    api.catalog({ q, countries, sector, sort, order, page, screen: activeScreen }),
+  )
 
   // Each continent only lists the countries actually present in the data; continents with none
   // of their countries present are skipped entirely.
@@ -142,7 +161,8 @@ export function CatalogPage() {
     )
   }
 
-  const hasFilters = q !== '' || countries.length > 0 || sector !== ''
+  const hasFilters =
+    q !== '' || countries.length > 0 || sector !== '' || Object.keys(activeScreen).length > 0
 
   const pageCount = result.data ? Math.ceil(result.data.total / result.data.page_size) : 0
   // The session most rows of the page describe; a row from another one (another market, or not
@@ -256,6 +276,38 @@ export function CatalogPage() {
                 </option>
               ))}
             </select>
+
+            {pro && (
+              <div className="screener">
+                <h3>{t.catalog.screener}</h3>
+                {(
+                  [
+                    ['cap', t.catalog.screenCap],
+                    ['pe', t.catalog.screenPe],
+                    ['change', t.catalog.screenChange],
+                  ] as const
+                ).map(([name, label]) => (
+                  <div key={name} className="screener-row">
+                    <span>{label}</span>
+                    {(['min', 'max'] as const).map((bound) => {
+                      const k = `${bound}_${name}` as ScreenKey
+                      return (
+                        <input
+                          key={k}
+                          type="number"
+                          inputMode="decimal"
+                          step="any"
+                          aria-label={`${label} ${bound === 'min' ? t.catalog.screenMin : t.catalog.screenMax}`}
+                          placeholder={bound === 'min' ? t.catalog.screenMin : t.catalog.screenMax}
+                          value={screen[k] ?? ''}
+                          onChange={(e) => update({ screen: { ...screen, [k]: e.target.value } })}
+                        />
+                      )
+                    })}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </aside>
 
@@ -273,7 +325,7 @@ export function CatalogPage() {
                 className="link reset-filters"
                 onClick={() => {
                   setSearchInput('')
-                  update({ q: '', countries: [], sector: '' })
+                  update({ q: '', countries: [], sector: '', screen: {} })
                 }}
               >
                 {t.catalog.clearFilters}
@@ -317,6 +369,7 @@ export function CatalogPage() {
                     <th className="hide-narrow">{t.catalog.colPrice}</th>
                     {sortHeader('change', t.catalog.colChange)}
                     {sortHeader('market_cap', t.catalog.colCap, 'hide-mobile')}
+                    {pro && <th className="hide-mobile">{t.catalog.colPe}</th>}
                     <th className="actions-col">
                       <span className="sr-only">{t.catalog.colActions}</span>
                     </th>
@@ -356,6 +409,11 @@ export function CatalogPage() {
                         {formatPercent(r.change_percent)}
                       </td>
                       <td className="muted hide-mobile">{formatCompactLocal(r.market_cap, 'EUR')}</td>
+                      {pro && (
+                        <td className="muted hide-mobile">
+                          {r.pe != null ? r.pe.toLocaleString(intlTag(), { maximumFractionDigits: 1 }) : '—'}
+                        </td>
+                      )}
                       <td className="actions-col">
                         <span className="row-actions">
                           <FollowToggle symbol={r.symbol} />

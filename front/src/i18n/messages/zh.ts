@@ -197,6 +197,13 @@ export const zh: Messages = {
     southAmerica: '南美洲',
   },
   catalog: {
+    screener: '专业筛选',
+    screenCap: '市值（十亿欧元）',
+    screenPe: '市盈率',
+    screenChange: '涨跌幅（%）',
+    screenMin: '最小',
+    screenMax: '最大',
+    colPe: '市盈率',
     title: '股票目录',
     eyebrow: '超过 11,000 只股票',
     intro: '全部美国股票，以及欧洲、亚洲、加拿大和澳大利亚市值超过 5 亿欧元的股票。行业信息正在逐步补全。',

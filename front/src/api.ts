@@ -250,6 +250,8 @@ export type CatalogRow = {
   close: number | null
   change_percent: number | null
   market_cap: number | null
+  /** Current close / trailing EPS; null without positive earnings or before the profile loads. */
+  pe?: number | null
   /** The session the price and change describe (each market has its own). */
   date: string | null
 }
@@ -313,6 +315,8 @@ export type CatalogFilters = {
   sort: CatalogSort
   order: 'asc' | 'desc'
   page: number
+  // Pro mode's screener, as typed: market cap in billions of EUR, P/E, change in %.
+  screen?: Partial<Record<string, string>>
 }
 
 // Paper trading: amounts in EUR, `price` / `fill_price` / `close_local` in the stock's currency.
@@ -529,6 +533,10 @@ export const api = {
     if (filters.q) params.set('q', filters.q)
     for (const c of filters.countries ?? []) params.append('country', c)
     if (filters.sector) params.set('sector', filters.sector)
+    for (const [k, v] of Object.entries(filters.screen ?? {})) {
+      const n = Number(v?.replace(',', '.'))
+      if (v && Number.isFinite(n)) params.set(k, String(k.endsWith('_cap') ? n * 1e9 : n))
+    }
     params.set('sort', filters.sort)
     params.set('order', filters.order)
     params.set('page', String(filters.page))

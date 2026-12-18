@@ -204,6 +204,13 @@ export const ru: Messages = {
     southAmerica: 'Южная Америка',
   },
   catalog: {
+    screener: 'Фильтры профи',
+    screenCap: 'Капитализация (млрд €)',
+    screenPe: 'P/E',
+    screenChange: 'Изменение (%)',
+    screenMin: 'мин',
+    screenMax: 'макс',
+    colPe: 'P/E',
     title: 'Каталог акций',
     eyebrow: 'Более 11 000 бумаг',
     intro:
