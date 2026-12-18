@@ -565,6 +565,8 @@ export const zh: Messages = {
     more: '查看术语表 →',
   },
   priceChart: {
+    stepLabel: '每根 K 线的时长',
+    step: (minutes: string) => `${minutes} 分钟`,
     inEur: '欧元价格',
     inQuoteCurrency: (c: string) => `${c}价格（报价货币）`,
     label: '图表时段',

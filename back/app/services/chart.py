@@ -31,6 +31,9 @@ class RangeSpec:
 
 RANGES = {
     "1D": RangeSpec("1d", "5m", dt.timedelta(minutes=2), in_eur=True),
+    # Pro mode: the same day at 1-minute or 15-minute bars.
+    "1D_1m": RangeSpec("1d", "1m", dt.timedelta(minutes=1), in_eur=True),
+    "1D_15m": RangeSpec("1d", "15m", dt.timedelta(minutes=2), in_eur=True),
     "5D": RangeSpec("5d", "15m", dt.timedelta(minutes=10), in_eur=True),
     "1M": RangeSpec("1mo", "60m", dt.timedelta(minutes=30), in_eur=True),
     "MAX": RangeSpec("max", "1wk", dt.timedelta(hours=12), in_eur=False),

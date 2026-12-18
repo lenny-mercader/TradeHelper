@@ -587,6 +587,8 @@ export const es: Messages = {
     more: 'Ver el glosario →',
   },
   priceChart: {
+    stepLabel: 'Duración de cada vela',
+    step: (minutes: string) => `${minutes} min`,
     inEur: 'Cotización en EUR',
     inQuoteCurrency: (c: string) => `Cotización en ${c} (moneda de cotización)`,
     label: 'Periodo del gráfico',

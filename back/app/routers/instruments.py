@@ -96,9 +96,9 @@ def get_live(symbol: str, session: SessionDep) -> LiveQuote | None:
 def get_chart(
     symbol: str,
     session: SessionDep,
-    range_: Annotated[Literal["1D", "5D", "1M", "MAX"], Query(alias="range")] = "1D",
+    range_: Annotated[Literal["1D", "1D_1m", "1D_15m", "5D", "1M", "MAX"], Query(alias="range")] = "1D",
 ) -> Chart:
-    """Bars beyond the stored daily history: intraday (1D: 5 min, 5D: 15 min, 1M: 1 hour) and
+    """Bars beyond the stored daily history: intraday (1D: 5 min, or 1 or 15 min in pro mode; 5D: 15 min, 1M: 1 hour) and
     weekly since the listing (MAX), with OHLC in the stock's currency. Cached minutes (1D) to
     hours (MAX). Daily bars: use /history."""
     with provider_errors():

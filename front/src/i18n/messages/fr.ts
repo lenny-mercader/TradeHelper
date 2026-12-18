@@ -590,6 +590,8 @@ export const fr = {
     more: 'Voir le glossaire →',
   },
   priceChart: {
+    stepLabel: 'Durée de chaque bougie',
+    step: (minutes: string) => `${minutes} min`,
     inEur: 'Cours en EUR',
     inQuoteCurrency: (c: string) => `Cours en ${c} (devise de cotation)`,
     label: 'Période du graphique',

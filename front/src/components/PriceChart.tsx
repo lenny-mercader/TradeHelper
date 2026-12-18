@@ -1,4 +1,4 @@
-import { isProMode } from '../hooks/useProMode'
+import { isProMode, useProMode } from '../hooks/useProMode'
 import { useMemo, useState } from 'react'
 import {
   Area,
@@ -26,6 +26,9 @@ type RangeId = '1D' | '5D' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '5Y' | 'MAX'
 const RANGES: RangeId[] = ['1D', '5D', '1M', '3M', '6M', 'YTD', '1Y', '5Y', 'MAX']
 
 const REMOTE: Partial<Record<RangeId, ChartRange>> = { '1D': '1D', '5D': '5D', MAX: 'MAX' }
+/** Pro mode's bar length on the 1D range. */
+type Step = '1m' | '5m' | '15m'
+const DAY_STEPS: Record<Step, ChartRange> = { '1m': '1D_1m', '5m': '1D', '15m': '1D_15m' }
 
 /** Axis and tooltip dates in the site's language (built per render: the language can change). */
 function dateFormats(tag: string) {
@@ -154,9 +157,13 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
       // Private browsing: the choice just isn't kept.
     }
   }
-  const remote = REMOTE[range]
-  // Today's chart follows the session: refetched every 2 minutes (the server caches as long).
-  const tick = usePolling(120_000, range === '1D')
+  // Pro mode: today's chart at 1, 5 or 15-minute bars (5 otherwise).
+  const pro = useProMode()
+  const [step, setStep] = useState<Step>('5m')
+  const dayStep = pro ? step : '5m'
+  const remote = range === '1D' && dayStep !== '5m' ? DAY_STEPS[dayStep] : REMOTE[range]
+  // Today's chart follows the session: refetched every 2 minutes (every minute at 1-minute bars).
+  const tick = usePolling(remote === '1D_1m' ? 60_000 : 120_000, range === '1D')
   const chart = useApi(remote ? `${symbol}:${remote}:${range === '1D' ? tick : 0}` : null, () =>
     api.chart(symbol, remote!),
   { keepPrevious: true })
@@ -272,6 +279,15 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
             </button>
           ))}
         </div>
+        {pro && range === '1D' && (
+          <div className="segmented" role="group" aria-label={t.priceChart.stepLabel}>
+            {(Object.keys(DAY_STEPS) as Step[]).map((s) => (
+              <button key={s} type="button" aria-pressed={s === dayStep} onClick={() => setStep(s)}>
+                {t.priceChart.step(s.replace('m', ''))}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {remote && (

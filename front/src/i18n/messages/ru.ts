@@ -589,6 +589,8 @@ export const ru: Messages = {
     more: 'Открыть словарь →',
   },
   priceChart: {
+    stepLabel: 'Длительность каждой свечи',
+    step: (minutes: string) => `${minutes} мин`,
     inEur: 'Цена в EUR',
     inQuoteCurrency: (c: string) => `Цена в ${c} (валюта котировки)`,
     label: 'Период графика',

@@ -586,6 +586,8 @@ export const en: Messages = {
     more: 'See the glossary →',
   },
   priceChart: {
+    stepLabel: 'Length of each bar',
+    step: (minutes: string) => `${minutes} min`,
     inEur: 'Price in EUR',
     inQuoteCurrency: (c: string) => `Price in ${c} (trading currency)`,
     label: 'Chart period',
