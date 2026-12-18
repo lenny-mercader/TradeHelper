@@ -5,7 +5,7 @@
   --surface: #fcfaf6;
   --surface-2: #f0ebe2;
   --text: #1d1b18;
-  --muted: #6b6358;
+  --muted: #5e564c;
   --grid: #e3ddd2;
   --line-strong: #cfc6b7;
   /* Edges of fields and icon buttons: at least 3:1 against every surface (WCAG 1.4.11). */
@@ -15,8 +15,8 @@
   --accent-text: #fcfaf6;
   --ink: #1d1b18;
   --ink-text: #f5f2ec;
-  --up: #356a4d;
-  --down: #a44a3c;
+  --up: #17683d;
+  --down: #a8322a;
   --hover: #f1ece3;
   --best: #e9efe6;
   --shadow: 0 1px 2px rgb(40 30 15 / 4%), 0 8px 24px rgb(40 30 15 / 6%);
@@ -50,7 +50,7 @@
     --surface: #161412;
     --surface-2: #1d1a17;
     --text: #ebe5da;
-    --muted: #9a9285;
+    --muted: #aaa194;
     --grid: #2a2622;
     --line-strong: #3a352f;
     --control-border: #736b5f;
@@ -59,8 +59,8 @@
     --accent-text: #15120d;
     --ink: #ebe5da;
     --ink-text: #121009;
-    --up: #8dbb98;
-    --down: #d98a78;
+    --up: #6fcf8e;
+    --down: #ff8a73;
     --hover: #1f1c18;
     --best: #1e2a21;
     --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 32px rgb(0 0 0 / 35%);
@@ -155,7 +155,7 @@ main {
 .eyebrow {
   font-size: 0.8rem;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -208,7 +208,7 @@ main {
   padding: 6px 0;
   font-size: 0.8rem;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -260,7 +260,7 @@ main {
   min-height: 42px;
   font-size: 0.78rem;
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--muted);
 }
@@ -398,7 +398,7 @@ button,
   font: inherit;
   font-size: 0.8rem;
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   line-height: 1.2;
   color: var(--ink-text);
@@ -552,7 +552,7 @@ button.link:hover:not(:disabled) {
 .data thead th {
   font-size: 0.8rem;
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--muted);
   border-bottom: 1px solid var(--grid);
@@ -650,17 +650,19 @@ button.link:hover:not(:disabled) {
 .stats > div > span:first-child {
   font-size: 0.8rem;
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
 .stats strong {
-  font-family: var(--font-serif);
-  font-size: 1.7rem;
+  /* Figures in Inter, not the serif: easier to read and compare at a glance. */
+  font-family: var(--font-sans);
+  font-size: 1.45rem;
   font-weight: 600;
-  line-height: 1.1;
-  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
 }
 
 @media (max-width: 480px) {
@@ -1249,7 +1251,7 @@ button.market-picker-button:hover:not(:disabled) {
 }
 
 .market-picker-caret {
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   color: var(--muted);
 }
 
@@ -1313,7 +1315,7 @@ button.market-picker-button:hover:not(:disabled) {
 .market-picker-group {
   display: block;
   padding: 8px 8px 2px;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1389,7 +1391,7 @@ button.market-picker-button:hover:not(:disabled) {
   overflow: hidden;
   font-size: 0.8rem;
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   white-space: nowrap;
   color: #e8e1d4;
@@ -1787,7 +1789,7 @@ button.market-picker-button:hover:not(:disabled) {
 /* The session of a figure that differs from the rest of its list. */
 .row-date {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -2306,7 +2308,7 @@ button.market-picker-button:hover:not(:disabled) {
 .news-row-head {
   font-size: 0.8rem;
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 
@@ -2419,7 +2421,7 @@ button.market-picker-button:hover:not(:disabled) {
   font-family: var(--font-sans);
   font-size: 0.8rem;
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   vertical-align: middle;
 }
@@ -2467,7 +2469,7 @@ button.link.read-more {
   margin-top: 8px;
   padding: 0;
   font-size: 0.8rem;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--accent);
 }
@@ -2883,7 +2885,7 @@ button[class*='cl-'] {
 .panel-link {
   font-size: 0.8rem;
   font-weight: 500;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   white-space: nowrap;
 }
@@ -3106,7 +3108,7 @@ button[class*='cl-'] {
 .pegged-tag {
   margin-left: 6px;
   padding: 1px 6px;
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
   white-space: nowrap;
