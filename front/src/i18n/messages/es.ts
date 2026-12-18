@@ -555,6 +555,8 @@ export const es: Messages = {
     mine: 'Sus acciones',
   },
   macro: {
+    asOf: (time: string) => `a las ${time}`,
+    bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} pb`),
     currency: "Moneda de visualización",
     currencyHint: "Importes convertidos desde el euro al último tipo del BCE. Los importes que introduce siguen en euros.",
     label: 'Mercados ahora (diferido hasta 15 min)',

@@ -34,6 +34,13 @@ function price(id: string, value: number) {
   return text
 }
 
+/** A rate's move in basis points (0.01 point), from its level and its change in percent. */
+function basisPoints(rate: number, changePercent: number | null): number | null {
+  if (changePercent == null) return null
+  const previous = rate / (1 + changePercent / 100)
+  return Math.round((rate - previous) * 1000) / 10
+}
+
 /** Pro mode: indices, volatility, rates, currencies and commodities under the menu, refreshed
  * every minute (Yahoo, delayed up to ~15 min). */
 export function MacroBar() {
@@ -65,6 +72,7 @@ function Bar() {
   }, [reload])
   if (!data.data?.length) return null
   const names: Record<string, string> = { ...NAMES, ...t.macro.names }
+  const latest = data.data.reduce((a, q) => (q.as_of > a ? q.as_of : a), data.data[0].as_of)
   return (
     <div className="macro-bar" role="region" aria-label={t.macro.label}>
       <select
@@ -81,8 +89,9 @@ function Bar() {
           </option>
         ))}
       </select>
+      <span className="macro-time muted">{t.macro.asOf(formatTime(latest))}</span>
       {triggered > 0 && (
-        <Link to="/profile" className="macro-alerts">
+        <Link to="/profile?tab=alerts" className="macro-alerts">
           {t.alerts.triggeredCount(triggered)}
         </Link>
       )}
@@ -90,7 +99,9 @@ function Bar() {
         <span key={q.id} className="macro-item" title={`${q.symbol} · ${formatTime(q.as_of)}`}>
           <span className="macro-name">{names[q.id] ?? q.symbol}</span>
           <span className="macro-price">{price(q.id, q.price)}</span>
-          <span className={trendClass(q.change_percent)}>{formatPercent(q.change_percent)}</span>
+          <span className={trendClass(q.change_percent)}>
+            {q.id === 'us10y' ? t.macro.bp(basisPoints(q.price, q.change_percent)) : formatPercent(q.change_percent)}
+          </span>
         </span>
       ))}
     </div>

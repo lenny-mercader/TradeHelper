@@ -30,7 +30,6 @@ function App() {
   const { pathname } = useLocation()
   // The catalogue's own bar (stocks / crypto) stays open on every catalogue page.
   const inCatalog = pathname === '/catalog' || pathname.startsWith('/catalog/')
-  const onStock = pathname.startsWith('/stock/')
   const t = useT()
   const pro = useProMode()
   // Checked once per page load: the free-tier API may be asleep (see useServerWake).
@@ -54,11 +53,8 @@ function App() {
             <NavLink to="/" end>
               {t.site.nav.market}
             </NavLink>
-            {/* A stock page belongs to the catalogue: keep its tab lit there. */}
-            <NavLink
-              to="/catalog"
-              className={({ isActive }) => (isActive || onStock ? 'active' : undefined)}
-            >
+            {/* No tab on a stock page: it is reached from every section (watchlist, map, search). */}
+            <NavLink to="/catalog">
               {t.site.nav.catalog}
             </NavLink>
             <NavLink to="/compare">

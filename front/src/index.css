@@ -4212,10 +4212,11 @@ main > p,
 /* ==== Mobile pass (criteria M1–M14 of docs/criteres-ergonomie.md) ==== */
 @media (max-width: 767px) {
   /* M3: every section visible at once, no sideways-scrolling menu hiding "Portefeuille".
-     Three columns by two rows, each a 44 px touch target (M2). */
+     Four columns by two rows (up to 8 sections with the pro calendar), each a 44 px touch target
+     (M2): three rows took a quarter of a phone screen. */
   .topbar nav {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0;
     padding-right: 0;
     overflow: visible;
@@ -4234,20 +4235,21 @@ main > p,
     justify-content: center;
     gap: 6px;
     min-height: 44px;
-    padding: 0 4px;
-    font-size: 0.87rem;
+    padding: 0 2px;
+    font-size: 0.8rem;
     letter-spacing: 0;
     text-transform: none;
+    text-align: center;
     border-color: var(--grid);
     border-style: solid;
     border-width: 0 1px 1px 0;
   }
 
-  .topbar nav a:nth-of-type(3n) {
+  .topbar nav a:nth-of-type(4n) {
     border-right-width: 0;
   }
 
-  .topbar nav a:nth-of-type(n + 4) {
+  .topbar nav a:nth-of-type(n + 5) {
     border-bottom-width: 0;
   }
 
@@ -5091,6 +5093,14 @@ body:has(.compare-tray) main {
   white-space: nowrap;
   border-top: 1px solid var(--grid);
   scrollbar-width: none;
+  /* Wider than the screen: the last items fade out at the right edge, a cue to scroll (the
+     padding lets the very last one scroll clear of the fade). */
+  padding-right: 64px;
+  mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+}
+
+.macro-time {
+  flex: none;
 }
 
 .macro-currency {

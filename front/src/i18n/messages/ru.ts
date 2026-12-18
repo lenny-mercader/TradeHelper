@@ -557,6 +557,8 @@ export const ru: Messages = {
     mine: 'Ваши акции',
   },
   macro: {
+    asOf: (time: string) => `в ${time}`,
+    bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} б.п.`),
     currency: "Валюта отображения",
     currencyHint: "Суммы пересчитаны из евро по последнему курсу ЕЦБ. Вводимые суммы остаются в евро.",
     label: 'Рынки сейчас (задержка до 15 мин)',

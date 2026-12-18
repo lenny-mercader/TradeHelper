@@ -105,6 +105,27 @@ const COUNTRY_CODE: Record<string, string> = {
   Guernsey: 'GG',
   'South Africa': 'ZA',
   'United Arab Emirates': 'AE',
+  // Smaller markets and offshore registrations seen in the catalogue (Yahoo's English names).
+  Bahamas: 'BS',
+  'British Virgin Islands': 'VG',
+  Cambodia: 'KH',
+  'Costa Rica': 'CR',
+  Cyprus: 'CY',
+  Gibraltar: 'GI',
+  Indonesia: 'ID',
+  'Isle of Man': 'IM',
+  Jordan: 'JO',
+  Kazakhstan: 'KZ',
+  Macau: 'MO',
+  Malaysia: 'MY',
+  Monaco: 'MC',
+  Panama: 'PA',
+  Peru: 'PE',
+  Philippines: 'PH',
+  Thailand: 'TH',
+  Turkey: 'TR',
+  Uruguay: 'UY',
+  Vietnam: 'VN',
 }
 
 /** Where Intl's official name is not the everyday one ("R.A.S. chinoise de Hong Kong"). */

@@ -30,6 +30,7 @@ class Event:
     name: str | None
     mine: bool  # held, ordered or in the user's watchlist
     eps_estimate: float | None = None
+    currency: str | None = None  # the stock's (the EPS estimate is in it)
 
 
 def _largest(session: Session) -> list[str]:
@@ -83,12 +84,12 @@ def events(session: Session, user_id: str) -> list[Event]:
     symbols = mine | set(_largest(session))
     today = dt.date.today()
     out: list[Event] = []
-    for symbol, name, cal in session.execute(
-        select(Instrument.symbol, Instrument.name, Instrument.calendar).where(
+    for symbol, name, cal, currency in session.execute(
+        select(Instrument.symbol, Instrument.name, Instrument.calendar, Instrument.currency).where(
             Instrument.symbol.in_(symbols), Instrument.calendar.is_not(None)
         )
     ):
-        common = {"symbol": symbol, "name": name, "mine": symbol in mine}
+        common = {"symbol": symbol, "name": name, "mine": symbol in mine, "currency": currency}
         if cal.get("earnings"):
             out.append(
                 Event(dt.date.fromisoformat(cal["earnings"][0]), "earnings", eps_estimate=cal.get("eps_estimate"), **common)

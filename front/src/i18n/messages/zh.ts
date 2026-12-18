@@ -534,6 +534,8 @@ export const zh: Messages = {
     mine: '您的股票',
   },
   macro: {
+    asOf: (time: string) => `${time} 更新`,
+    bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} 基点`),
     currency: "显示货币",
     currencyHint: "金额按欧洲央行最新汇率从欧元换算。您输入的金额仍以欧元计。",
     label: '市场行情（延迟最多 15 分钟）',

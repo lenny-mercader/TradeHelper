@@ -399,6 +399,7 @@ export type CalendarEvent = {
   /** Held, ordered or in the user's watchlist. */
   mine: boolean
   eps_estimate: number | null
+  currency?: string | null
 }
 
 export type AlertDirection = 'above' | 'below'

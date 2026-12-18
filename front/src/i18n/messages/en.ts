@@ -554,6 +554,8 @@ export const en: Messages = {
     mine: 'Your stocks',
   },
   macro: {
+    asOf: (time: string) => `at ${time}`,
+    bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} bp`),
     currency: "Display currency",
     currencyHint: "Amounts converted from euros at the latest ECB rate. Amounts you enter stay in euros.",
     label: 'Markets now (delayed up to 15 min)',

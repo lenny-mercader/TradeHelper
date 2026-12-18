@@ -20,6 +20,7 @@ class EventOut(BaseModel):
     name: str | None
     mine: bool
     eps_estimate: float | None
+    currency: str | None = None  # of the EPS estimate: the stock's
 
 
 @router.get("")

@@ -558,6 +558,8 @@ export const fr = {
     mine: 'Vos actions',
   },
   macro: {
+    asOf: (time: string) => `à ${time}`,
+    bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} pb`),
     currency: "Devise d'affichage",
     currencyHint: "Montants convertis depuis l'euro au dernier taux BCE. Les montants saisis restent en euros.",
     label: 'Marchés en direct (différé jusqu’à 15 min)',

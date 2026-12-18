@@ -2,11 +2,10 @@ import { useAuth } from '@clerk/react'
 import { Link } from 'react-router'
 import { api, type CalendarEvent } from '../api'
 import { Status } from '../components/Status'
-import { formatDate } from '../format'
+import { formatDate, formatLocal } from '../format'
 import { useApi } from '../hooks/useApi'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useT } from '../i18n/context'
-import { intlTag } from '../i18n/locale'
 
 /** Pro mode: the next 90 days of earnings and dividends, the user's stocks first on each day. */
 export function CalendarPage() {
@@ -37,7 +36,7 @@ export function CalendarPage() {
                 <span className="muted">{e.name ?? ''}</span>
                 {e.eps_estimate != null && (
                   <span className="muted small">
-                    {c.eps(e.eps_estimate.toLocaleString(intlTag(), { maximumFractionDigits: 2 }))}
+                    {c.eps(formatLocal(e.eps_estimate, e.currency))}
                   </span>
                 )}
                 {e.mine && <span className="calendar-mine small">{c.mine}</span>}
