@@ -2,6 +2,7 @@
 
 import datetime as dt
 import re
+from dataclasses import dataclass
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
@@ -180,11 +181,83 @@ def last_two(session: Session, symbol: str) -> list[DailyPrice]:
     )
 
 
+@dataclass
+class ProfilePrices:
+    """What the stock page's valuation needs from our own daily bars (local currency)."""
+
+    date: dt.date  # latest stored session
+    close: float  # its close
+    profile_close: float | None  # close of the day Yahoo's profile was fetched (or the one before)
+    high_52w: float | None  # over the year to `date`
+    low_52w: float | None
+
+
+def profile_prices(session: Session, instrument: Instrument) -> ProfilePrices | None:
+    latest = session.scalar(
+        select(func.max(DailyPrice.date)).where(DailyPrice.symbol == instrument.symbol)
+    )
+    if latest is None:
+        return None
+    year = session.execute(
+        select(DailyPrice.date, DailyPrice.close, DailyPrice.high, DailyPrice.low)
+        .where(
+            DailyPrice.symbol == instrument.symbol,
+            DailyPrice.date > latest - dt.timedelta(days=365),
+        )
+        .order_by(DailyPrice.date)
+    ).all()
+    profile_close = None
+    if instrument.profile_loaded_at is not None:
+        profile_close = session.scalar(
+            select(DailyPrice.close)
+            .where(
+                DailyPrice.symbol == instrument.symbol,
+                DailyPrice.date <= instrument.profile_loaded_at.date(),
+            )
+            .order_by(DailyPrice.date.desc())
+            .limit(1)
+        )
+    return ProfilePrices(
+        date=latest,
+        close=float(year[-1].close),
+        profile_close=float(profile_close) if profile_close else None,
+        high_52w=max(float(r.high or r.close) for r in year),
+        low_52w=min(float(r.low or r.close) for r in year),
+    )
+
+
 def build_profile(
-    instrument: Instrument, transactions: int | None, vix: dict[str, float | str] | None
+    instrument: Instrument,
+    transactions: int | None,
+    vix: dict[str, float | str] | None,
+    prices: ProfilePrices | None = None,
 ) -> InstrumentProfile:
-    """Maps the curated Yahoo dict (camelCase field names) + market data to the API shape."""
+    """Maps the curated Yahoo dict (camelCase field names) + market data to the API shape.
+
+    Yahoo's figures were taken on the day its profile was fetched. Those that move with the
+    price (market cap, PER, price to book, yield, enterprise value) are brought to the latest
+    stored close, and the 52-week range comes from our own bars: the page then agrees with the
+    price above it. The rest (EPS, margins, analysts) is as of `fundamentals_date`."""
     p = instrument.profile or {}
+    # Today's price over the price the day Yahoo's figures were taken.
+    factor = (
+        prices.close / prices.profile_close if prices and prices.profile_close else None
+    )
+
+    def scaled(key: str) -> float | None:
+        value = p.get(key)
+        return value * factor if value is not None and factor is not None else value
+
+    cap = p.get("marketCap")
+    market_cap = cap * factor if cap is not None and factor is not None else cap
+    enterprise_value = p.get("enterpriseValue")
+    if enterprise_value is not None and cap is not None and market_cap is not None:
+        # The debt and the cash in it don't move with the share price.
+        enterprise_value += market_cap - cap
+    dividend_yield = p.get("dividendYield")
+    if dividend_yield is not None and factor:
+        dividend_yield /= factor
+    loaded_at = instrument.profile_loaded_at
     return InstrumentProfile(
         is_us=instrument.is_us,
         sector=p.get("sector"),
@@ -193,11 +266,11 @@ def build_profile(
         country=p.get("country"),
         website=p.get("website"),
         employees=p.get("fullTimeEmployees"),
-        market_cap=p.get("marketCap"),
-        trailing_pe=p.get("trailingPE"),
-        forward_pe=p.get("forwardPE"),
-        enterprise_value=p.get("enterpriseValue"),
-        price_to_book=p.get("priceToBook"),
+        market_cap=market_cap,
+        trailing_pe=scaled("trailingPE"),
+        forward_pe=scaled("forwardPE"),
+        enterprise_value=enterprise_value,
+        price_to_book=scaled("priceToBook"),
         profit_margin=p.get("profitMargins"),
         return_on_equity=p.get("returnOnEquity"),
         debt_to_equity=p.get("debtToEquity"),
@@ -205,13 +278,23 @@ def build_profile(
         recommendation=p.get("recommendationKey"),
         target_mean_price=p.get("targetMeanPrice"),
         analyst_count=p.get("numberOfAnalystOpinions"),
-        dividend_yield=p.get("dividendYield"),
-        week52_high=p.get("fiftyTwoWeekHigh"),
-        week52_low=p.get("fiftyTwoWeekLow"),
+        dividend_yield=dividend_yield,
+        week52_high=prices.high_52w if prices else p.get("fiftyTwoWeekHigh"),
+        week52_low=prices.low_52w if prices else p.get("fiftyTwoWeekLow"),
         average_volume=p.get("averageVolume"),
+        price_date=prices.date if prices and factor is not None else None,
+        fundamentals_date=loaded_at.date() if loaded_at and p else None,
         transactions_today=transactions,
         vix=Vix(**vix) if vix else None,
     )
 
 
-__all__ = ["InvalidSymbolError", "NotFoundError", "ProviderError", "build_profile", "ensure_loaded"]
+__all__ = [
+    "InvalidSymbolError",
+    "NotFoundError",
+    "ProfilePrices",
+    "ProviderError",
+    "build_profile",
+    "ensure_loaded",
+    "profile_prices",
+]

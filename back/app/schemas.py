@@ -286,6 +286,10 @@ class InstrumentProfile(BaseModel):
     week52_high: float | None = None
     week52_low: float | None = None
     average_volume: int | None = None
+    # The session the price-dependent figures above are brought to (latest stored close), and the
+    # day Yahoo's figures were taken (EPS, margins, analysts are as of then). Null: unknown.
+    price_date: dt.date | None = None  # may be a session still in progress
+    fundamentals_date: dt.date | None = None
 
     # Marché
     transactions_today: int | None = None  # US only (Massive); null otherwise

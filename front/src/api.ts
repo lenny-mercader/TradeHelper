@@ -232,6 +232,9 @@ export type InstrumentProfile = {
   week52_high: number | null
   week52_low: number | null
   average_volume: number | null
+  // The close the price-dependent figures are computed at, and the day the other figures date from.
+  price_date: string | null
+  fundamentals_date: string | null
   transactions_today: number | null
   vix: Vix | null
 }

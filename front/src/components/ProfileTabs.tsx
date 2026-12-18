@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { InstrumentProfile } from '../api'
 import {
   formatCompactLocal,
+  formatDate,
   formatFractionPercent,
   formatLocal,
   formatRatio,
@@ -80,18 +81,27 @@ function ProfileTab({ p }: { p: InstrumentProfile }) {
 function ValuationTab({ p, currency }: { p: InstrumentProfile; currency: string | null }) {
   const t = useT()
   return (
-    <div className="profile-grid">
-      <Field label={t.profile.marketCap} value={formatCompactLocal(p.market_cap, currency)} hint={t.profile.marketCapHint} />
-      <Field label={t.profile.enterpriseValue} value={formatCompactLocal(p.enterprise_value, currency)} hint={t.profile.enterpriseValueHint} />
-      <Field label={t.profile.pe} value={decimal(p.trailing_pe, 1)} hint={t.profile.peHint} />
-      <Field label={t.profile.forwardPe} value={decimal(p.forward_pe, 1)} hint={t.profile.forwardPeHint} />
-      <Field label={t.profile.priceToBook} value={decimal(p.price_to_book, 2)} hint={t.profile.priceToBookHint} />
-      <Field label={t.profile.eps} value={formatLocal(p.eps, currency)} hint={t.profile.epsHint} />
-      <Field label={t.profile.margin} value={formatFractionPercent(p.profit_margin)} hint={t.profile.marginHint} />
-      <Field label={t.profile.roe} value={formatFractionPercent(p.return_on_equity)} hint={t.profile.roeHint} />
-      <Field label={t.profile.debt} value={formatRatio(p.debt_to_equity)} hint={t.profile.debtHint} />
-    </div>
+    <>
+      <div className="profile-grid">
+        <Field label={t.profile.marketCap} value={formatCompactLocal(p.market_cap, currency)} hint={t.profile.marketCapHint} />
+        <Field label={t.profile.enterpriseValue} value={formatCompactLocal(p.enterprise_value, currency)} hint={t.profile.enterpriseValueHint} />
+        <Field label={t.profile.pe} value={decimal(p.trailing_pe, 1)} hint={t.profile.peHint} />
+        <Field label={t.profile.forwardPe} value={decimal(p.forward_pe, 1)} hint={t.profile.forwardPeHint} />
+        <Field label={t.profile.priceToBook} value={decimal(p.price_to_book, 2)} hint={t.profile.priceToBookHint} />
+        <Field label={t.profile.eps} value={formatLocal(p.eps, currency)} hint={t.profile.epsHint} />
+        <Field label={t.profile.margin} value={formatFractionPercent(p.profit_margin)} hint={t.profile.marginHint} />
+        <Field label={t.profile.roe} value={formatFractionPercent(p.return_on_equity)} hint={t.profile.roeHint} />
+        <Field label={t.profile.debt} value={formatRatio(p.debt_to_equity)} hint={t.profile.debtHint} />
+      </div>
+      <AsOf lines={[p.price_date && t.profile.pricedAt(formatDate(p.price_date)), p.fundamentals_date && t.profile.fundamentalsOf(formatDate(p.fundamentals_date))]} />
+    </>
   )
+}
+
+/** Which session and which day the figures above date from. */
+function AsOf({ lines }: { lines: (string | null | false)[] }) {
+  const shown = lines.filter(Boolean)
+  return shown.length ? <p className="muted small profile-asof">{shown.join(' ')}</p> : null
 }
 
 function AnalystsTab({ p, currency }: { p: InstrumentProfile; currency: string | null }) {
@@ -100,26 +110,32 @@ function AnalystsTab({ p, currency }: { p: InstrumentProfile; currency: string |
     return <p className="muted">{t.profile.noAnalyst}</p>
   }
   return (
-    <div className="profile-grid">
-      <Field
-        label={t.profile.recommendationLabel}
-        value={p.recommendation ? (t.profile.recommendation[p.recommendation] ?? p.recommendation) : DASH}
-      />
-      <Field label={t.profile.target} value={formatLocal(p.target_mean_price, currency)} />
-      <Field label={t.profile.analystCount} value={String(p.analyst_count)} />
-    </div>
+    <>
+      <div className="profile-grid">
+        <Field
+          label={t.profile.recommendationLabel}
+          value={p.recommendation ? (t.profile.recommendation[p.recommendation] ?? p.recommendation) : DASH}
+        />
+        <Field label={t.profile.target} value={formatLocal(p.target_mean_price, currency)} />
+        <Field label={t.profile.analystCount} value={String(p.analyst_count)} />
+      </div>
+      <AsOf lines={[p.fundamentals_date && t.profile.fundamentalsOf(formatDate(p.fundamentals_date))]} />
+    </>
   )
 }
 
 function DividendTab({ p, currency }: { p: InstrumentProfile; currency: string | null }) {
   const t = useT()
   return (
-    <div className="profile-grid">
-      <Field label={t.profile.dividendYield} value={formatRatio(p.dividend_yield)} hint={t.profile.dividendYieldHint} />
-      <Field label={t.profile.high52} value={formatLocal(p.week52_high, currency)} />
-      <Field label={t.profile.low52} value={formatLocal(p.week52_low, currency)} />
-      <Field label={t.profile.avgVolume} value={formatVolume(p.average_volume)} />
-    </div>
+    <>
+      <div className="profile-grid">
+        <Field label={t.profile.dividendYield} value={formatRatio(p.dividend_yield)} hint={t.profile.dividendYieldHint} />
+        <Field label={t.profile.high52} value={formatLocal(p.week52_high, currency)} />
+        <Field label={t.profile.low52} value={formatLocal(p.week52_low, currency)} />
+        <Field label={t.profile.avgVolume} value={formatVolume(p.average_volume)} />
+      </div>
+      <AsOf lines={[p.price_date && t.profile.rangeTo(formatDate(p.price_date))]} />
+    </>
   )
 }
 

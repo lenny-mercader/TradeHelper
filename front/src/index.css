@@ -4801,3 +4801,8 @@ main > p,
     white-space: normal;
   }
 }
+
+/* Which session and which day the profile figures date from. */
+.profile-asof {
+  margin: 0.75rem 0 0;
+}

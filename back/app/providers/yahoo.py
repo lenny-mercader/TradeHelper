@@ -137,7 +137,8 @@ PROFILE_FIELDS = (
 
 
 def fetch_profile(symbol: str) -> dict[str, Any]:
-    """Company profile/fundamentals, a heavier call than history: fetched once per instrument."""
+    """Company profile/fundamentals, a heavier call than history: fetched on an instrument's first
+    view, then refreshed monthly by the profile job."""
     info = _call(yf.Ticker(symbol).get_info)
     curated = {k: info[k] for k in PROFILE_FIELDS if info.get(k) is not None}
     if not curated:

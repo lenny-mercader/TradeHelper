@@ -56,11 +56,13 @@ def get_history(symbol: str, session: SessionDep, settings: SettingsDep) -> list
 
 @router.get("/{symbol}/profile", dependencies=[cache_for(DAILY)])
 def get_profile(symbol: str, session: SessionDep, settings: SettingsDep) -> InstrumentProfile:
-    """Sector, description, valuation, analyst views... (Yahoo, loaded once) plus today's US
+    """Sector, description, valuation, analyst views... (Yahoo, refreshed monthly, price-dependent
+    figures brought to the latest close) plus today's US
     transaction count (Massive) and the VIX. Public: none of this is personal."""
     instrument = load_instrument(session, settings, symbol)
     transactions = market.transactions_today(session, instrument.symbol) if instrument.is_us else None
-    return instruments.build_profile(instrument, transactions, vix_service.get_vix())
+    prices = instruments.profile_prices(session, instrument)
+    return instruments.build_profile(instrument, transactions, vix_service.get_vix(), prices)
 
 
 @router.get("/{symbol}/live", dependencies=[cache_for(LIVE)])
