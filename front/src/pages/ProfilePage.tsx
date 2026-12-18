@@ -4,6 +4,9 @@ import { api } from '../api'
 import { setProMode, setProUnlocked, useProUnlocked } from '../hooks/useProMode'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useT } from '../i18n/context'
+import { AlertList } from '../components/AlertList'
+import { Status } from '../components/Status'
+import { useApi } from '../hooks/useApi'
 
 /** Question ids and answer ids, as the server checks them (services/profile.py). */
 const QUIZ = {
@@ -93,6 +96,21 @@ export function ProfilePage() {
           )}
         </section>
       )}
+      {isSignedIn && unlocked && <MyAlerts />}
     </div>
+  )
+}
+
+function MyAlerts() {
+  const t = useT()
+  const { userId } = useAuth()
+  const all = useApi(`alerts-${userId}`, () => api.alerts())
+  return (
+    <section className="panel">
+      <h2>{t.alerts.mine}</h2>
+      <Status loading={all.loading} error={all.error} />
+      {all.data && <AlertList alerts={all.data} onChange={all.reload} />}
+      <p className="muted small">{t.alerts.how}</p>
+    </section>
   )
 }

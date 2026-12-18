@@ -6,6 +6,7 @@ from alembic.config import Config
 from fastapi import FastAPI
 
 from app.routers import (
+    alerts,
     catalog,
     compare,
     instruments,
@@ -54,6 +55,7 @@ for module in (
     portfolio,
     profile,
     news,
+    alerts,
     catalog,
     webhooks,
 ):

@@ -5089,3 +5089,45 @@ body:has(.compare-tray) main {
   border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
 }
+
+/* Pro mode: price alerts (stock page panel, profile list, market bar badge). */
+.alert-panel h2 {
+  margin-top: 0;
+}
+
+.alert-price input {
+  width: 140px;
+}
+
+.alert-list {
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alert-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--grid);
+}
+
+.alert-list li > span:first-child {
+  flex: 1 1 auto;
+}
+
+.alert-list li.triggered {
+  background: var(--accent-soft);
+  border-radius: var(--radius-sm);
+}
+
+.alert-list li.triggered > span:nth-child(2) {
+  color: var(--accent);
+}
+
+.macro-alerts {
+  font-weight: 600;
+  color: var(--accent);
+}

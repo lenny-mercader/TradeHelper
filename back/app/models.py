@@ -226,3 +226,26 @@ class FxRate(Base):
     currency: Mapped[str] = mapped_column(String(8), primary_key=True)
     date: Mapped[dt.date] = mapped_column(Date, primary_key=True)
     rate: Mapped[Decimal] = mapped_column(Numeric(20, 8))
+
+
+class PriceAlert(Base):
+    """Pro mode: tell the user when a stock's price goes above or below a level (in its currency).
+
+    Checked against the daily highs and lows since it was set, and today's delayed price
+    (services/alerts.py). `triggered_on` is the day it was reached; it then stays triggered.
+    """
+
+    __tablename__ = "price_alerts"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(String(64), index=True)
+    symbol: Mapped[str] = mapped_column(
+        String(32), ForeignKey("instruments.symbol", ondelete="CASCADE")
+    )
+    direction: Mapped[str] = mapped_column(String(5))  # above | below
+    price: Mapped[Decimal] = mapped_column(PRICE)
+    created_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    created_on: Mapped[dt.date] = mapped_column(Date)
+    triggered_on: Mapped[dt.date | None] = mapped_column(Date)

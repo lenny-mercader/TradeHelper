@@ -389,6 +389,20 @@ export type Journal = {
   average_loss: number | null
 }
 
+export type AlertDirection = 'above' | 'below'
+
+/** Pro mode: a price level on a stock (its currency); `triggered_on` once reached. */
+export type PriceAlert = {
+  id: number
+  symbol: string
+  name: string | null
+  currency: string | null
+  direction: AlertDirection
+  price: number
+  created_on: string
+  triggered_on: string | null
+}
+
 /** One price of the pro mode's market bar (Yahoo, delayed up to ~15 min). */
 export type MacroQuote = {
   id: string
@@ -486,6 +500,10 @@ export const api = {
     request<Quote>(`/api/watchlist/${enc(symbol)}/favorite`, { method: 'DELETE' }),
   movers: () => request<Movers>('/api/market/movers'),
   macro: () => request<MacroQuote[]>('/api/market/macro'),
+  alerts: () => request<PriceAlert[]>('/api/alerts'),
+  createAlert: (alert: { symbol: string; direction: AlertDirection; price: number }) =>
+    request<PriceAlert>('/api/alerts', json(alert)),
+  deleteAlert: (id: number) => request<void>(`/api/alerts/${id}`, { method: 'DELETE' }),
   heatmap: (limit = 100, market?: { kind: 'country' | 'sector'; value: string }) =>
     request<Heatmap>(
       `/api/market/heatmap?limit=${limit}` +

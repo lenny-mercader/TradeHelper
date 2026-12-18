@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import { useAuth } from '@clerk/react'
+import { Link } from 'react-router'
 import { api } from '../api'
 import { formatPercent, formatTime, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
@@ -34,6 +36,15 @@ export function MacroBar() {
 
 function Bar() {
   const t = useT()
+  const { isSignedIn, userId } = useAuth()
+  // Triggered price alerts, checked every 5 minutes (the server checks them when listed).
+  const alerts = useApi(isSignedIn ? `alerts-bar-${userId}` : null, () => api.alerts(), { keepPrevious: true })
+  const reloadAlerts = alerts.reload
+  useEffect(() => {
+    const id = window.setInterval(reloadAlerts, 300_000)
+    return () => window.clearInterval(id)
+  }, [reloadAlerts])
+  const triggered = alerts.data?.filter((a) => a.triggered_on).length ?? 0
   const data = useApi('macro', () => api.macro(), { keepPrevious: true })
   const { reload } = data
   useEffect(() => {
@@ -44,6 +55,11 @@ function Bar() {
   const names: Record<string, string> = { ...NAMES, ...t.macro.names }
   return (
     <div className="macro-bar" role="region" aria-label={t.macro.label}>
+      {triggered > 0 && (
+        <Link to="/profile" className="macro-alerts">
+          {t.alerts.triggeredCount(triggered)}
+        </Link>
+      )}
       {data.data.map((q) => (
         <span key={q.id} className="macro-item" title={`${q.symbol} · ${formatTime(q.as_of)}`}>
           <span className="macro-name">{names[q.id] ?? q.symbol}</span>

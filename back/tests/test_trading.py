@@ -222,3 +222,12 @@ def test_pro_quiz_needs_every_right_answer():
     assert quiz_passed(dict(PRO_QUIZ))
     assert not quiz_passed({**PRO_QUIZ, "max_loss": "nothing"})
     assert not quiz_passed({})
+
+
+def test_price_alert_levels():
+    from app.services.alerts import reached
+
+    assert reached("above", D("100"), high=100.5, low=95)
+    assert not reached("above", D("100"), high=99.9, low=95)
+    assert reached("below", D("90"), high=95, low=89)
+    assert not reached("below", D("90"), high=95, low=None)

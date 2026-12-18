@@ -524,6 +524,22 @@ export const fr = {
       MAX: 'Depuis l’introduction, bougies hebdomadaires',
     },
   },
+  alerts: {
+    title: 'Alerte de prix',
+    mine: 'Mes alertes de prix',
+    directionLabel: 'Déclencher quand le cours passe',
+    above: 'Au-dessus de',
+    below: 'En dessous de',
+    price: (currency: string) => `Niveau (${currency})`,
+    create: 'Créer l’alerte',
+    none: 'Aucune alerte pour l’instant.',
+    waiting: 'En attente',
+    triggeredOn: (date: string) => `Atteint le ${date}`,
+    delete: 'Supprimer',
+    deleteLabel: (symbol: string) => `Supprimer l’alerte sur ${symbol}`,
+    how: 'Vérifiées sur les plus hauts et plus bas de chaque séance et le cours différé du jour. Les alertes atteintes s’affichent dans le bandeau des marchés.',
+    triggeredCount: (n: number) => (n > 1 ? `${n} alertes atteintes` : '1 alerte atteinte'),
+  },
   macro: {
     label: 'Marchés en direct (différé jusqu’à 15 min)',
     names: { us10y: 'Taux US 10 ans', gold: 'Or', oil: 'Pétrole Brent' },
@@ -748,6 +764,8 @@ export const fr = {
   },
   /** Coded API errors (see back/app/services/trading.py and the watchlist and compare routes). */
   errors: {
+    pro_required: () => 'Débloquez le mode pro dans votre profil pour créer des alertes.',
+    too_many_alerts: (p: Params) => `Maximum ${num(p.max)} alertes : supprimez-en une d’abord.`,
     unknown_type: () => 'Type d’ordre inconnu.',
     stop_sell_only: () => 'Les ordres stop servent uniquement à vendre (stop-loss).',
     bad_quantity: (p: Params) => `La quantité doit être un nombre entier entre 1 et ${num(p.max)}.`,

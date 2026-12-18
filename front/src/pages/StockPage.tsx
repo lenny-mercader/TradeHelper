@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, type LiveQuote, type Quote } from '../api'
 import { CRYPTO_MARKET, countryLabel } from '../countryGroups'
+import { AlertPanel } from '../components/AlertPanel'
 import { OrderForm } from '../components/OrderForm'
 import { PriceChart } from '../components/PriceChart'
 import { ProfileTabs } from '../components/ProfileTabs'
@@ -163,6 +164,7 @@ export function StockPage() {
           )}
 
           <TradePanel quote={q} />
+          <AlertPanel quote={q} />
 
           <ProfileTabs profile={profile} currency={q.currency} />
 
