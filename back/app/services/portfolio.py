@@ -270,7 +270,7 @@ def summary(session: Session, portfolio: Portfolio) -> Summary:
         journal=journal(book.trades),
         started_on=portfolio.started_on,
         benchmark_percent=benchmark_percent(
-            session, portfolio.started_on, live_quotes.get(BENCHMARK)
+            session, portfolio.started_on, _live(session, []).get(BENCHMARK)
         ),
         positions=views,
         allocation={
