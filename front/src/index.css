@@ -5534,3 +5534,17 @@ body.no-scroll {
 .account-tabs button[aria-selected='true'] {
   background: var(--tab-selected);
 }
+
+/* The account tabs, with "Delete the account …" beside them when one is chosen. */
+.account-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+button.link.account-delete {
+  color: var(--down);
+  font-size: 0.85rem;
+  margin-top: 12px;
+}

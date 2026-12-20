@@ -78,6 +78,7 @@ export function RealPortfolioPage() {
       <Status loading={accounts.loading && !accounts.data} error={accounts.error} />
       {accounts.data && list.length === 0 && <p className="panel">{t.real.noAccount}</p>}
       {list.length > 0 && (
+        <div className="account-bar">
         <div className="segmented account-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={selected == null} onClick={() => setSelected(null)}>
             {t.real.all}
@@ -93,6 +94,13 @@ export function RealPortfolioPage() {
               {a.name} <span className="muted small">{t.real.kinds[a.kind]}</span>
             </button>
           ))}
+        </div>
+        {/* The account being viewed can be deleted right here (its trades go with it). */}
+        {current && (
+          <button type="button" className="link account-delete" onClick={remove}>
+            {t.real.deleteAccount(current.name)}
+          </button>
+        )}
         </div>
       )}
 
@@ -142,13 +150,6 @@ export function RealPortfolioPage() {
 
       <h2 className="section-title">{t.real.newAccount}</h2>
       <NewAccount onCreated={(id) => (setSelected(id), reload())} />
-      {current && (
-        <p>
-          <button type="button" className="secondary" onClick={remove}>
-            {t.real.deleteAccount(current.name)}
-          </button>
-        </p>
-      )}
     </>
   )
 }
