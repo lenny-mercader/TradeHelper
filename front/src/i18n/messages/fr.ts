@@ -365,6 +365,8 @@ export const fr = {
     cryptoDay: (date: string) => `Journée du ${date} (UTC)`,
   },
   stock: {
+    advancedChart: 'Graphique avancé',
+    advancedChartHint: 'Moyenne exponentielle, MACD, ATR, VWAP, outils de dessin et superposition avec d’autres actions',
     openTradingView: 'TradingView ↗',
     newsTitle: 'Actualités',
     newsSource: 'Titres de Yahoo Finance, en anglais. Ouvrent le site de l’éditeur.',
@@ -932,6 +934,7 @@ export const fr = {
     addChart: 'Ajouter une action à afficher',
   },
   chart: {
+    vwapHint: 'Prix moyen pondéré par les volumes : du jour en intraday, de toute la période en journalier',
     periodChange: (change: string) => `${change} sur la période`,
     shrink: 'Réduire',
     expand: 'Agrandir',

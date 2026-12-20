@@ -363,6 +363,8 @@ export const en: Messages = {
     cryptoDay: (date: string) => `Day of ${date} (UTC)`,
   },
   stock: {
+    advancedChart: 'Advanced chart',
+    advancedChartHint: 'Exponential average, MACD, ATR, VWAP, drawing tools and overlay with other stocks',
     openTradingView: 'TradingView ↗',
     newsTitle: 'News',
     newsSource: 'Headlines from Yahoo Finance. They open the publisher’s site.',
@@ -928,6 +930,7 @@ export const en: Messages = {
     addChart: 'Add a stock to chart',
   },
   chart: {
+    vwapHint: 'Volume-weighted average price: of the day intraday, of the whole period on daily bars',
     periodChange: (change: string) => `${change} over the period`,
     shrink: 'Shrink',
     expand: 'Enlarge',

@@ -10,6 +10,8 @@ export type Indicators = {
   bollinger: { on: boolean; period: number; mult: number }
   rsi: { on: boolean; period: number }
   macd: { on: boolean; fast: number; slow: number; signal: number }
+  atr: { on: boolean; period: number }
+  vwap: boolean
 }
 
 export type ChartSettings = { type: ChartType; timeframe: Timeframe; indicators: Indicators }
@@ -24,6 +26,8 @@ export const DEFAULT_SETTINGS: ChartSettings = {
     bollinger: { on: false, period: 20, mult: 2 },
     rsi: { on: false, period: 14 },
     macd: { on: false, fast: 12, slow: 26, signal: 9 },
+    atr: { on: false, period: 14 },
+    vwap: false,
   },
 }
 

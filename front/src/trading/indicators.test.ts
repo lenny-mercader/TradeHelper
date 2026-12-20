@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bollinger, ema, macd, rsi, sma } from './indicators'
+import { atr, bollinger, ema, macd, rsi, sma, vwap } from './indicators'
 
 const close = (series: (number | null)[], digits = 4) =>
   series.map((v) => (v === null ? null : Number(v.toFixed(digits))))
@@ -66,5 +66,29 @@ describe('macd', () => {
     expect(m.signal.findIndex((v) => v !== null)).toBe(5) // + 3 MACD values for the signal
     // A steady uptrend: the fast EMA sits above the slow one.
     expect((m.macd[11] as number) > 0).toBe(true)
+  })
+})
+
+describe('atr', () => {
+  it('averages the true range, gaps included', () => {
+    const bars = [
+      { high: 10, low: 9, close: 10 },
+      { high: 11, low: 10, close: 11 }, // range 1
+      { high: 14, low: 13, close: 13 }, // gap: |14 - 11| = 3
+      { high: 13, low: 12, close: 12 }, // range 1
+    ]
+    expect(atr(bars, 2)).toEqual([null, null, 2, 1.5])
+  })
+})
+
+describe('vwap', () => {
+  const bar = (time: number, price: number, volume: number) => ({ time, high: price, low: price, close: price, volume })
+  it('weights prices by volume', () => {
+    expect(vwap([bar(0, 10, 1), bar(60, 20, 3)], true)).toEqual([10, 17.5])
+  })
+  it('starts again each day on intraday bars only', () => {
+    const bars = [bar(0, 10, 1), bar(86400, 20, 1)]
+    expect(vwap(bars, true)).toEqual([10, 20])
+    expect(vwap(bars, false)).toEqual([10, 15])
   })
 })

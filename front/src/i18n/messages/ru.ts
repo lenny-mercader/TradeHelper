@@ -366,6 +366,8 @@ export const ru: Messages = {
     cryptoDay: (date: string) => `Сутки ${date} (UTC)`,
   },
   stock: {
+    advancedChart: 'Расширенный график',
+    advancedChartHint: 'Экспоненциальная средняя, MACD, ATR, VWAP, инструменты рисования и наложение других акций',
     openTradingView: 'TradingView ↗',
     newsTitle: 'Новости',
     newsSource: 'Заголовки Yahoo Finance на английском. Открывают сайт издателя.',
@@ -928,6 +930,7 @@ export const ru: Messages = {
     addChart: 'Добавить акцию на график',
   },
   chart: {
+    vwapHint: 'Средневзвешенная по объёму цена: за день внутри дня, за весь период на дневных свечах',
     periodChange: (change: string) => `${change} за период`,
     shrink: 'Уменьшить',
     expand: 'Увеличить',

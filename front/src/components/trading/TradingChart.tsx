@@ -21,7 +21,7 @@ import { useApi } from '../../hooks/useApi'
 import { usePolling } from '../../hooks/usePolling'
 import { type BarSet, isIntraday, loadBars, TIMEFRAMES } from '../../trading/bars'
 import { DrawingLayer, TimeAxis } from '../../trading/drawings'
-import { bollinger, ema, macd, rsi, type Series, sma } from '../../trading/indicators'
+import { atr, bollinger, ema, macd, rsi, type Series, sma, vwap } from '../../trading/indicators'
 import { type ChartSettings, type ChartType, type Indicators } from '../../trading/settings'
 import { Status } from '../Status'
 import type { DrawHub, SyncHub } from './sync'
@@ -235,6 +235,8 @@ export function TradingChart({
       overlay(b.middle, colors.series[4], `BB${ind.bollinger.period}`)
       overlay(b.lower, colors.series[4], 'BB−')
     }
+    // Only with volumes (none on some indices): VWAP of each day intraday, of the whole chart daily.
+    if (ind.vwap && bars.some((b) => b.volume > 0)) overlay(vwap(bars, isIntraday(tf)), colors.series[2], 'VWAP')
 
     let pane = 1
     if (ind.rsi.on) {
@@ -256,8 +258,14 @@ export function TradingChart({
       )
       add(chart.addSeries(LineSeries, { color: colors.series[0], lineWidth: 1, title: 'MACD' }, pane)).setData(line(bars, m.macd))
       add(chart.addSeries(LineSeries, { color: colors.series[1], lineWidth: 1, title: 'Signal' }, pane)).setData(line(bars, m.signal))
+      pane++
     }
-    // Price pane 3x the height of each indicator pane (RSI, MACD).
+    if (ind.atr.on) {
+      add(chart.addSeries(LineSeries, { color: colors.series[2], lineWidth: 1, title: `ATR ${ind.atr.period}` }, pane)).setData(
+        line(bars, atr(bars, ind.atr.period)),
+      )
+    }
+    // Price pane 3x the height of each indicator pane (RSI, MACD, ATR).
     chart.panes().forEach((p, i) => p.setStretchFactor(i === 0 ? 3 : 1))
     extraRef.current = extra
 
@@ -443,7 +451,7 @@ function NumberField({
 
 function IndicatorMenu({ value, onChange }: { value: Indicators; onChange: (v: Indicators) => void }) {
   const t = useT()
-  const count = [value.sma.on, value.ema.on, value.bollinger.on, value.rsi.on, value.macd.on].filter(Boolean).length
+  const count = [value.sma.on, value.ema.on, value.bollinger.on, value.vwap, value.rsi.on, value.macd.on, value.atr.on].filter(Boolean).length
   const set = <K extends keyof Indicators>(key: K, patch: Partial<Indicators[K]> | boolean) =>
     onChange({
       ...value,
@@ -480,6 +488,10 @@ function IndicatorMenu({ value, onChange }: { value: Indicators; onChange: (v: I
           <NumberField label={t.chart.period} value={value.bollinger.period} onChange={(period) => set('bollinger', { period })} />
           <NumberField label={t.chart.deviations} value={value.bollinger.mult} min={0.5} max={5} step={0.5} onChange={(mult) => set('bollinger', { mult })} />
         </div>
+        <label className="indicator-row" title={t.chart.vwapHint}>
+          <input type="checkbox" checked={value.vwap} onChange={(e) => set('vwap', e.target.checked)} />
+          VWAP
+        </label>
         <div className="indicator-row">
           <label>
             <input type="checkbox" checked={value.rsi.on} onChange={(e) => set('rsi', { on: e.target.checked })} />
@@ -495,6 +507,13 @@ function IndicatorMenu({ value, onChange }: { value: Indicators; onChange: (v: I
           <NumberField label={t.chart.fast} value={value.macd.fast} onChange={(fast) => set('macd', { fast })} />
           <NumberField label={t.chart.slow} value={value.macd.slow} onChange={(slow) => set('macd', { slow })} />
           <NumberField label={t.chart.signal} value={value.macd.signal} onChange={(signal) => set('macd', { signal })} />
+        </div>
+        <div className="indicator-row">
+          <label>
+            <input type="checkbox" checked={value.atr.on} onChange={(e) => set('atr', { on: e.target.checked })} />
+            ATR
+          </label>
+          <NumberField label={t.chart.period} value={value.atr.period} onChange={(period) => set('atr', { period })} />
         </div>
       </div>
     </details>

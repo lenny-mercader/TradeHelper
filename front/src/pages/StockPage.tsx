@@ -28,6 +28,7 @@ import {
 import { useApi } from '../hooks/useApi'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { usePolling } from '../hooks/usePolling'
+import { COMPARE_MAX, compareUrl, useCompareList } from '../hooks/useCompareList'
 import { markFollowed } from '../hooks/useFollowed'
 import { catalogUrl } from '../links'
 import { sectorLabel } from '../sectors'
@@ -37,6 +38,7 @@ import { marketOfCurrency, marketStatus } from '../marketHours'
 export function StockPage() {
   const t = useT()
   const symbol = (useParams().symbol ?? '').toUpperCase()
+  const compare = useCompareList()
   const { isLoaded, userId } = useAuth()
   // Keyed by user too: `followed` depends on who is signed in. Wait for Clerk to avoid a double load.
   const quote = useApi(isLoaded ? `${symbol}:${userId ?? 'anonymous'}` : null, () =>
@@ -136,6 +138,19 @@ export function StockPage() {
             <div className="actions">
               <FollowToggle symbol={q.symbol} variant="full" />
               <CompareToggle symbol={q.symbol} variant="full" />
+              <Link
+                className="button secondary"
+                // The current selection, with this stock first: charts side by side or overlaid.
+                to={compareUrl(
+                  compare.symbols.includes(q.symbol)
+                    ? compare.symbols
+                    : [q.symbol, ...compare.symbols].slice(0, COMPARE_MAX),
+                  'charts',
+                )}
+                title={t.stock.advancedChartHint}
+              >
+                {t.stock.advancedChart}
+              </Link>
               <a className="button secondary" href={tradingViewUrl(q.symbol)} target="_blank" rel="noopener noreferrer">
                 {t.stock.openTradingView}
               </a>

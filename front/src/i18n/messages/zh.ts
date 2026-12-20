@@ -356,6 +356,8 @@ export const zh: Messages = {
     cryptoDay: (date: string) => `${date}（UTC）`,
   },
   stock: {
+    advancedChart: '高级图表',
+    advancedChartHint: '指数均线、MACD、ATR、VWAP、绘图工具，以及与其他股票叠加',
     openTradingView: 'TradingView ↗',
     newsTitle: '新闻',
     newsSource: '来自 Yahoo Finance 的英文标题，点击打开发布方网站。',
@@ -901,6 +903,7 @@ export const zh: Messages = {
     addChart: '添加要显示的股票',
   },
   chart: {
+    vwapHint: '成交量加权平均价：日内图按当天计算，日线图按整个区间计算',
     periodChange: (change: string) => `时段内 ${change}`,
     shrink: '缩小',
     expand: '放大',

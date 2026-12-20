@@ -110,6 +110,48 @@ export function macd(values: number[], fast = 12, slow = 26, signalPeriod = 9): 
   return { macd: line, signal, histogram }
 }
 
+/** Average true range (Wilder): the typical daily move, in price, gaps included. */
+export function atr(bars: { high: number; low: number; close: number }[], period = 14): Series {
+  const out: Series = bars.map(() => null)
+  let avg = 0
+  for (let i = 1; i < bars.length; i++) {
+    const { high, low } = bars[i]
+    const prev = bars[i - 1].close
+    const range = Math.max(high - low, Math.abs(high - prev), Math.abs(low - prev))
+    if (i < period) avg += range / period
+    else if (i === period) {
+      avg += range / period
+      out[i] = avg
+    } else {
+      avg = (avg * (period - 1) + range) / period
+      out[i] = avg
+    }
+  }
+  return out
+}
+
+/** Volume-weighted average price, on the typical price (high + low + close) / 3. `resetDaily`:
+ * starts again each day (intraday bars, `time` in seconds); otherwise runs from the first bar. */
+export function vwap(
+  bars: { time: number; high: number; low: number; close: number; volume: number }[],
+  resetDaily: boolean,
+): Series {
+  let day = -1
+  let pv = 0
+  let vol = 0
+  return bars.map((b) => {
+    const d = Math.floor(b.time / 86400)
+    if (resetDaily && d !== day) {
+      day = d
+      pv = 0
+      vol = 0
+    }
+    pv += ((b.high + b.low + b.close) / 3) * b.volume
+    vol += b.volume
+    return vol > 0 ? pv / vol : null
+  })
+}
+
 /** The stock page's indicators (pro mode, candlesticks). */
 export type IndicatorId = 'sma20' | 'sma50' | 'bollinger' | 'rsi'
 export const INDICATORS: IndicatorId[] = ['sma20', 'sma50', 'bollinger', 'rsi']
