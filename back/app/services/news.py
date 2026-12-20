@@ -11,6 +11,7 @@ one slow or broken source never holds up the others.
 import asyncio
 import datetime as dt
 import hashlib
+import re
 from dataclasses import dataclass
 from urllib.parse import quote, urlparse
 
@@ -368,8 +369,36 @@ async def inspect_feed(url: str) -> Feed:
     return feed
 
 
-async def get_stock_news(symbol: str, limit: int) -> list[NewsArticle]:
-    """Latest headlines about one stock (Yahoo Finance's feed for it); empty when unavailable."""
+_NAME_SUFFIXES = {"inc", "corp", "corporation", "co", "company", "ltd", "plc", "sa", "ag", "nv", "se", "group", "holdings", "class", "the"}
+# First words too common to name a company on their own ("Bank of America", "General Motors").
+_GENERIC = {"bank", "general", "american", "united", "first", "national", "international", "global", "new", "royal"}
+
+
+def name_keys(symbol: str, name: str | None) -> list[str]:
+    """Words a headline about this stock is expected to contain: its symbol and company name."""
+    keys = [symbol.split(".")[0].split("-")[0]]
+    if name:
+        words = [w for w in re.split(r"[^\w&'-]+", name) if w and w.lower().strip(".") not in _NAME_SUFFIXES]
+        if words:
+            if words[0].lower() not in _GENERIC:
+                keys.append(words[0])  # "Apple", "Nvidia", "Microsoft"
+            if len(words) > 1:
+                n = 3 if words[1].lower() in ("of", "and", "&") and len(words) > 2 else 2
+                keys.append(" ".join(words[:n]))  # "Eli Lilly", "Bank of America"
+    return [k for k in keys if len(k) >= 2]
+
+
+def about(title: str, keys: list[str]) -> bool:
+    """Whether a headline names the stock (whole words, any case)."""
+    return any(re.search(rf"(?<!\w){re.escape(k)}(?!\w)", title, re.IGNORECASE) for k in keys)
+
+
+async def get_stock_news(symbol: str, name: str | None, limit: int) -> list[NewsArticle]:
+    """Latest headlines that name the stock, from Yahoo Finance's feed for it (which mixes in
+    general market news); empty when unavailable."""
     url = stock_feed_url(symbol)
     feed = (await _feeds({url}))[url]
-    return _articles([feed], limit) if isinstance(feed, Feed) else []
+    if not isinstance(feed, Feed):
+        return []
+    keys = name_keys(symbol, name)
+    return [a for a in _articles([feed], MAX_CACHED_ARTICLES) if about(a.title, keys)][:limit]

@@ -133,7 +133,7 @@ export function CandleChart({ bars, currency, intraday, weekly, indicators = [] 
       r.createPriceLine({ price: 70, color: colors.down, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: '' })
       r.createPriceLine({ price: 30, color: colors.up, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: '' })
       r.applyOptions({ priceFormat: { type: 'price', precision: 0, minMove: 1 } })
-      chart.panes()[1]?.setHeight(90)
+      chart.panes()[1]?.setHeight(140)
     }
     chart.timeScale().fitContent()
 

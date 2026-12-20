@@ -47,13 +47,16 @@ async def news(limit: Annotated[int, Query(ge=1, le=15)] = 5) -> list[NewsFeed]:
 
 
 @router.get("/stock/{symbol}", dependencies=[cache_for(NEWS)])
-async def stock_news(symbol: str, limit: Annotated[int, Query(ge=1, le=15)] = 6) -> list[NewsArticle]:
-    """Latest headlines about one stock (in English). Public, no login needed."""
+async def stock_news(
+    symbol: str, session: SessionDep, limit: Annotated[int, Query(ge=1, le=15)] = 6
+) -> list[NewsArticle]:
+    """Latest headlines that name one stock (in English). Public, no login needed."""
     try:
         symbol = normalize_symbol(symbol)
     except InvalidSymbolError:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid symbol") from None
-    return await news_service.get_stock_news(symbol, limit)
+    name = session.scalar(select(Instrument.name).where(Instrument.symbol == symbol))
+    return await news_service.get_stock_news(symbol, name, limit)
 
 
 @router.get("/catalog", dependencies=[cache_for(DAILY)])

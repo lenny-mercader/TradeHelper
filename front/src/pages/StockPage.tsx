@@ -136,6 +136,13 @@ export function StockPage() {
             </div>
           </div>
 
+
+          <Status loading={history.loading} error={history.error} />
+          {history.data && (
+            <PriceChart symbol={q.symbol} currency={q.currency} history={history.data} live={lq} />
+          )}
+
+          {/* Chart first (above the fold), then the session figures. */}
           <div className="stats">
             {/* Repeats the price above for a stock quoted in euros (D6). */}
             {q.currency !== 'EUR' && (
@@ -157,11 +164,6 @@ export function StockPage() {
             <p className="muted small live-note">
               {t.stock.liveNote}
             </p>
-          )}
-
-          <Status loading={history.loading} error={history.error} />
-          {history.data && (
-            <PriceChart symbol={q.symbol} currency={q.currency} history={history.data} live={lq} />
           )}
 
           <TradePanel quote={q} />

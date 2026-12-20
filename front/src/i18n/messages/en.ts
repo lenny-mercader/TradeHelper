@@ -5,11 +5,13 @@ const s = (n: number) => (n === 1 ? '' : 's')
 
 export const en: Messages = {
   site: {
+    navMore: 'More ▾',
+    navLess: 'Less ▴',
     skipToContent: 'Skip to content',
-    modePro: 'Pro mode',
-    modeProHint: 'Pro mode: beginner explanations hidden. Click to show them again.',
-    modeBeginnerHint: 'Pro mode: hides the beginner explanations (tooltips, help).',
-    modeLockedHint: 'Pro mode locked: answer 3 questions in your profile to unlock it.',
+    modePro: 'Advanced mode',
+    modeProHint: 'Advanced mode: beginner explanations hidden. Click to show them again.',
+    modeBeginnerHint: 'Advanced mode: hides the beginner explanations (tooltips, help).',
+    modeLockedHint: 'Advanced mode locked: answer 3 questions in your profile to unlock it.',
     sections: 'Sections',
     nav: {
       market: 'Market',
@@ -71,6 +73,8 @@ export const en: Messages = {
     legendCompare: 'adds to the comparison',
   },
   tray: {
+    fold: 'Fold the compare bar',
+    unfold: 'Show the stocks to compare',
     label: 'Stocks to compare',
     eyebrow: 'To compare',
     remove: (x: string) => `Remove ${x}`,
@@ -331,7 +335,7 @@ export const en: Messages = {
     session: 'Session',
     liveNote:
       'Yahoo price delayed up to 15 min, refreshed every 3 minutes. Portfolio orders always fill on daily sessions.',
-    trade: (symbol: string) => `Trade ${symbol}`,
+    trade: (symbol: string) => `Simulate an order on ${symbol}`,
     paperMoney: 'paper money',
     close: 'Close',
     buySell: 'Buy / sell',
@@ -576,11 +580,11 @@ export const en: Messages = {
     alertEmails: 'E-mail me when an alert triggers',
     alertEmailsHint: 'Sent to your account’s address, at most every 20 minutes during sessions.',
     alertEmailsTo: (email: string) => `Sent to ${email}, at most every 20 minutes during sessions.`,
-    tabs: { pro: 'Pro mode and currency', display: 'Display', charts: 'Charts', alerts: 'My alerts' },
-    proSwitch: 'Pro mode on',
+    tabs: { pro: 'Advanced mode and currency', display: 'Display', charts: 'Charts', alerts: 'My alerts' },
+    proSwitch: 'Advanced mode on',
     proSwitchHint: 'Same as the switch next to the site’s name.',
     currency: 'Display currency',
-    currencyNeedsPro: 'Available when pro mode is on.',
+    currencyNeedsPro: 'Available when advanced mode is on.',
     theme: 'Theme',
     themeHint: 'Automatic: your device’s.',
     themes: { auto: 'Automatic', light: 'Light', dark: 'Dark' },
@@ -591,10 +595,10 @@ export const en: Messages = {
     chartViewHint: 'Line or candlesticks, when you open a stock.',
     title: 'Profile and settings',
     menu: 'Profile and settings',
-    proTitle: 'Pro mode',
+    proTitle: 'Advanced mode',
     proLocked:
-      'Pro mode removes the beginner help and will give access to advanced tools. To unlock it, answer these 3 questions: they check that you know the basic risks.',
-    proUnlocked: 'Pro mode unlocked. Turn it on with the switch next to the site’s name.',
+      'Advanced mode removes the beginner help and opens the analysis tools: 1- to 60-minute candles, indicators, calendar, alerts, simulated short selling. Prices stay delayed by up to 15 minutes: this is not a real-time trading tool. To unlock it, answer these 3 questions: they check that you know the basic risks.',
+    proUnlocked: 'Advanced mode unlocked. Turn it on with the switch next to the site’s name.',
     submit: 'Check my answers',
     sending: 'Checking…',
     wrong: 'At least one answer is wrong. Read the questions again (the glossary can help) and retry.',
@@ -820,7 +824,7 @@ export const en: Messages = {
   },
   errors: {
     no_email: () => 'Your account has no primary e-mail address.',
-    pro_required: () => 'Unlock pro mode in your profile to create alerts.',
+    pro_required: () => 'Unlock advanced mode in your profile to create alerts.',
     too_many_alerts: (p: Params) => `At most ${num(p.max)} alerts: delete one first.`,
     unknown_type: () => 'Unknown order type.',
     stop_sell_only: () => 'Stop orders can only sell (stop-loss).',

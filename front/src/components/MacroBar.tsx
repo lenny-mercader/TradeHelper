@@ -28,7 +28,10 @@ const NAMES: Record<string, string> = {
 
 function price(id: string, value: number) {
   const digits = id === 'eurusd' ? 4 : id === 'us10y' || id === 'vix' ? 2 : value >= 1000 ? 0 : 2
-  const text = value.toLocaleString(intlTag(), { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  const text = value.toLocaleString(intlTag(), {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })
   if (id === 'us10y') return `${text} %`
   if (id === 'gold' || id === 'oil' || id === 'bitcoin') return `${text} $`
   return text
@@ -41,18 +44,19 @@ function basisPoints(rate: number, changePercent: number | null): number | null 
   return Math.round((rate - previous) * 1000) / 10
 }
 
-/** Pro mode: indices, volatility, rates, currencies and commodities under the menu, refreshed
- * every minute (Yahoo, delayed up to ~15 min). */
+/** Indices, volatility (VIX), rates, currencies and commodities under the menu, for everyone,
+ * refreshed every minute (Yahoo, delayed up to ~15 min). Advanced mode adds the display currency
+ * and the triggered alerts. */
 export function MacroBar() {
   const pro = useProMode()
-  return pro ? <Bar /> : null
+  return <Bar pro={pro} />
 }
 
-function Bar() {
+function Bar({ pro }: { pro: boolean }) {
   const t = useT()
   const { isSignedIn, userId } = useAuth()
   // Triggered price alerts, checked every 5 minutes (the server checks them when listed).
-  const alerts = useApi(isSignedIn ? `alerts-bar-${userId}` : null, () => api.alerts(), { keepPrevious: true })
+  const alerts = useApi(pro && isSignedIn ? `alerts-bar-${userId}` : null, () => api.alerts(), { keepPrevious: true })
   const reloadAlerts = alerts.reload
   useEffect(() => {
     const id = window.setInterval(reloadAlerts, 300_000)
@@ -75,20 +79,22 @@ function Bar() {
   const latest = data.data.reduce((a, q) => (q.as_of > a ? q.as_of : a), data.data[0].as_of)
   return (
     <div className="macro-bar" role="region" aria-label={t.macro.label}>
-      <select
-        className="macro-currency"
-        aria-label={t.macro.currency}
-        title={t.macro.currencyHint}
-        value={chosenCurrency()}
-        disabled={!fx.data}
-        onChange={(e) => setChosenCurrency(e.target.value as DisplayCurrency)}
-      >
-        {DISPLAY_CURRENCIES.filter((c) => c === 'EUR' || fx.data?.[c]).map((c) => (
-          <option key={c} value={c}>
-            {c}
-          </option>
-        ))}
-      </select>
+      {pro && (
+        <select
+          className="macro-currency"
+          aria-label={t.macro.currency}
+          title={t.macro.currencyHint}
+          value={chosenCurrency()}
+          disabled={!fx.data}
+          onChange={(e) => setChosenCurrency(e.target.value as DisplayCurrency)}
+        >
+          {DISPLAY_CURRENCIES.filter((c) => c === 'EUR' || fx.data?.[c]).map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      )}
       <span className="macro-time muted">{t.macro.asOf(formatWhen(latest))}</span>
       {triggered > 0 && (
         <Link to="/profile?tab=alerts" className="macro-alerts">

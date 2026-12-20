@@ -10,6 +10,7 @@ import { SelectionList } from '../components/SelectionList'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
 import { useApi } from '../hooks/useApi'
+import { usePolling } from '../hooks/usePolling'
 import { compareUrl } from '../hooks/useCompareList'
 import { markFollowed } from '../hooks/useFollowed'
 import { useStoredState } from '../hooks/useStoredState'
@@ -132,7 +133,9 @@ export function WatchlistPage() {
   const t = useT()
   useDocumentTitle(t.watchlist.title)
   const { isLoaded, isSignedIn, userId } = useAuth()
-  const watchlist = useApi(isSignedIn ? `watchlist:${userId}` : null, api.watchlist)
+  // Live prices: refetched every 3 minutes, like the stock page.
+  const tick = usePolling(180_000, !!isSignedIn)
+  const watchlist = useApi(isSignedIn ? `watchlist:${userId}:${tick}` : null, api.watchlist, { keepPrevious: true })
   const [viewState, updateView] = useStoredState<ViewState>(
     `tradehelper:watchlist-view:${userId ?? 'anonymous'}`,
     DEFAULT_VIEW,

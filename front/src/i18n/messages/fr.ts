@@ -6,11 +6,13 @@ import { day, eur, num, qty, type Params } from '../params'
  */
 export const fr = {
   site: {
+    navMore: 'Plus ▾',
+    navLess: 'Moins ▴',
     skipToContent: 'Aller au contenu',
-    modePro: 'Mode pro',
-    modeProHint: 'Mode pro : sans les explications pour débutants. Cliquez pour les réafficher.',
-    modeBeginnerHint: 'Mode pro : masque les explications pour débutants (info-bulles, aides).',
-    modeLockedHint: 'Mode pro verrouillé : répondez à 3 questions dans votre profil pour le débloquer.',
+    modePro: 'Mode avancé',
+    modeProHint: 'Mode avancé : sans les explications pour débutants. Cliquez pour les réafficher.',
+    modeBeginnerHint: 'Mode avancé : masque les explications pour débutants (info-bulles, aides).',
+    modeLockedHint: 'Mode avancé verrouillé : répondez à 3 questions dans votre profil pour le débloquer.',
     sections: 'Rubriques',
     nav: {
       market: 'Marché',
@@ -73,6 +75,8 @@ export const fr = {
     legendCompare: 'ajoute au comparateur',
   },
   tray: {
+    fold: 'Replier la barre de comparaison',
+    unfold: 'Afficher les actions à comparer',
     label: 'Actions à comparer',
     eyebrow: 'À comparer',
     remove: (s: string) => `Retirer ${s}`,
@@ -203,7 +207,7 @@ export const fr = {
     southAmerica: 'Amérique du Sud',
   },
   catalog: {
-    screener: 'Filtres pro',
+    screener: 'Filtres avancés',
     screenCap: 'Capitalisation (Md€)',
     screenPe: 'PER',
     screenChange: 'Variation (%)',
@@ -333,7 +337,7 @@ export const fr = {
     session: 'Séance',
     liveNote:
       'Cours Yahoo différé jusqu’à 15 min, actualisé toutes les 3 minutes. Les ordres du portefeuille s’exécutent toujours sur les séances journalières.',
-    trade: (symbol: string) => `Trader ${symbol}`,
+    trade: (symbol: string) => `Simuler un ordre sur ${symbol}`,
     paperMoney: 'argent fictif',
     close: 'Fermer',
     buySell: 'Acheter / vendre',
@@ -580,11 +584,11 @@ export const fr = {
     alertEmails: 'Recevoir un e-mail quand une alerte se déclenche',
     alertEmailsHint: 'Envoyé à l’adresse de votre compte, au plus toutes les 20 minutes pendant les séances.',
     alertEmailsTo: (email: string) => `Envoyé à ${email}, au plus toutes les 20 minutes pendant les séances.`,
-    tabs: { pro: 'Mode pro et devise', display: 'Affichage', charts: 'Graphiques', alerts: 'Mes alertes' },
-    proSwitch: 'Mode pro activé',
+    tabs: { pro: 'Mode avancé et devise', display: 'Affichage', charts: 'Graphiques', alerts: 'Mes alertes' },
+    proSwitch: 'Mode avancé activé',
     proSwitchHint: 'Comme l’interrupteur à côté du nom du site.',
     currency: 'Devise d’affichage',
-    currencyNeedsPro: 'Disponible quand le mode pro est activé.',
+    currencyNeedsPro: 'Disponible quand le mode avancé est activé.',
     theme: 'Thème',
     themeHint: 'Automatique : celui de votre appareil.',
     themes: { auto: 'Automatique', light: 'Clair', dark: 'Sombre' },
@@ -595,10 +599,10 @@ export const fr = {
     chartViewHint: 'Courbe ou chandeliers, à l’ouverture d’une action.',
     title: 'Profil et réglages',
     menu: 'Profil et réglages',
-    proTitle: 'Mode pro',
+    proTitle: 'Mode avancé',
     proLocked:
-      'Le mode pro retire les aides pour débutants et donnera accès aux outils avancés. Pour le débloquer, répondez à ces 3 questions : elles vérifient que vous connaissez les risques de base.',
-    proUnlocked: 'Mode pro débloqué. Activez-le avec l’interrupteur à côté du nom du site.',
+      'Le mode avancé retire les aides pour débutants et ouvre les outils d’analyse : bougies de 1 à 60 minutes, indicateurs, calendrier, alertes, vente à découvert simulée. Les cours restent différés jusqu’à 15 minutes : ce n’est pas un outil de trading en temps réel. Pour le débloquer, répondez à ces 3 questions : elles vérifient que vous connaissez les risques de base.',
+    proUnlocked: 'Mode avancé débloqué. Activez-le avec l’interrupteur à côté du nom du site.',
     submit: 'Valider mes réponses',
     sending: 'Vérification…',
     wrong: 'Au moins une réponse est fausse. Relisez les questions (le glossaire peut aider) et réessayez.',
@@ -825,7 +829,7 @@ export const fr = {
   /** Coded API errors (see back/app/services/trading.py and the watchlist and compare routes). */
   errors: {
     no_email: () => 'Votre compte n’a pas d’adresse e-mail principale.',
-    pro_required: () => 'Débloquez le mode pro dans votre profil pour créer des alertes.',
+    pro_required: () => 'Débloquez le mode avancé dans votre profil pour créer des alertes.',
     too_many_alerts: (p: Params) => `Maximum ${num(p.max)} alertes : supprimez-en une d’abord.`,
     unknown_type: () => 'Type d’ordre inconnu.',
     stop_sell_only: () => 'Les ordres stop servent uniquement à vendre (stop-loss).',

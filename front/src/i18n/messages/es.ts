@@ -6,11 +6,13 @@ const s = (n: number) => (n === 1 ? '' : 's')
 /** Spanish, addressing the reader as "usted" like the French "vous". */
 export const es: Messages = {
   site: {
+    navMore: 'Más ▾',
+    navLess: 'Menos ▴',
     skipToContent: 'Ir al contenido',
-    modePro: 'Modo pro',
-    modeProHint: 'Modo pro: sin las explicaciones para principiantes. Haga clic para volver a mostrarlas.',
-    modeBeginnerHint: 'Modo pro: oculta las explicaciones para principiantes (ayudas, textos).',
-    modeLockedHint: 'Modo pro bloqueado: responda a 3 preguntas en su perfil para desbloquearlo.',
+    modePro: 'Modo avanzado',
+    modeProHint: 'Modo avanzado: sin las explicaciones para principiantes. Haga clic para volver a mostrarlas.',
+    modeBeginnerHint: 'Modo avanzado: oculta las explicaciones para principiantes (ayudas, textos).',
+    modeLockedHint: 'Modo avanzado bloqueado: responda a 3 preguntas en su perfil para desbloquearlo.',
     sections: 'Secciones',
     nav: {
       market: 'Mercado',
@@ -72,6 +74,8 @@ export const es: Messages = {
     legendCompare: 'añade al comparador',
   },
   tray: {
+    fold: 'Plegar la barra de comparación',
+    unfold: 'Mostrar las acciones a comparar',
     label: 'Acciones para comparar',
     eyebrow: 'Para comparar',
     remove: (x: string) => `Quitar ${x}`,
@@ -202,7 +206,7 @@ export const es: Messages = {
     southAmerica: 'América del Sur',
   },
   catalog: {
-    screener: 'Filtros pro',
+    screener: 'Filtros avanzados',
     screenCap: 'Capitalización (mil M€)',
     screenPe: 'PER',
     screenChange: 'Variación (%)',
@@ -332,7 +336,7 @@ export const es: Messages = {
     session: 'Sesión',
     liveNote:
       'Cotización de Yahoo diferida hasta 15 min, actualizada cada 3 minutos. Las órdenes de la cartera se ejecutan siempre con las sesiones diarias.',
-    trade: (symbol: string) => `Operar ${symbol}`,
+    trade: (symbol: string) => `Simular una orden sobre ${symbol}`,
     paperMoney: 'dinero ficticio',
     close: 'Cerrar',
     buySell: 'Comprar / vender',
@@ -577,11 +581,11 @@ export const es: Messages = {
     alertEmails: 'Recibir un correo cuando se active una alerta',
     alertEmailsHint: 'Enviado a la dirección de su cuenta, como mucho cada 20 minutos durante las sesiones.',
     alertEmailsTo: (email: string) => `Enviado a ${email}, como mucho cada 20 minutos durante las sesiones.`,
-    tabs: { pro: 'Modo pro y moneda', display: 'Visualización', charts: 'Gráficos', alerts: 'Mis alertas' },
-    proSwitch: 'Modo pro activado',
+    tabs: { pro: 'Modo avanzado y moneda', display: 'Visualización', charts: 'Gráficos', alerts: 'Mis alertas' },
+    proSwitch: 'Modo avanzado activado',
     proSwitchHint: 'Igual que el interruptor junto al nombre del sitio.',
     currency: 'Moneda de visualización',
-    currencyNeedsPro: 'Disponible con el modo pro activado.',
+    currencyNeedsPro: 'Disponible con el modo avanzado activado.',
     theme: 'Tema',
     themeHint: 'Automático: el de su dispositivo.',
     themes: { auto: 'Automático', light: 'Claro', dark: 'Oscuro' },
@@ -592,10 +596,10 @@ export const es: Messages = {
     chartViewHint: 'Línea o velas, al abrir una acción.',
     title: 'Perfil y ajustes',
     menu: 'Perfil y ajustes',
-    proTitle: 'Modo pro',
+    proTitle: 'Modo avanzado',
     proLocked:
-      'El modo pro quita las ayudas para principiantes y dará acceso a herramientas avanzadas. Para desbloquearlo, responda a estas 3 preguntas: comprueban que conoce los riesgos básicos.',
-    proUnlocked: 'Modo pro desbloqueado. Actívelo con el interruptor junto al nombre del sitio.',
+      'El modo avanzado quita las ayudas para principiantes y abre las herramientas de análisis: velas de 1 a 60 minutos, indicadores, calendario, alertas, venta en corto simulada. Las cotizaciones siguen con hasta 15 minutos de retraso: no es una herramienta de trading en tiempo real. Para desbloquearlo, responda a estas 3 preguntas: comprueban que conoce los riesgos básicos.',
+    proUnlocked: 'Modo avanzado desbloqueado. Actívelo con el interruptor junto al nombre del sitio.',
     submit: 'Validar mis respuestas',
     sending: 'Comprobando…',
     wrong: 'Al menos una respuesta es incorrecta. Relea las preguntas (el glosario puede ayudar) e inténtelo de nuevo.',
@@ -821,7 +825,7 @@ export const es: Messages = {
   },
   errors: {
     no_email: () => 'Su cuenta no tiene una dirección de correo principal.',
-    pro_required: () => 'Desbloquee el modo pro en su perfil para crear alertas.',
+    pro_required: () => 'Desbloquee el modo avanzado en su perfil para crear alertas.',
     too_many_alerts: (p: Params) => `Máximo ${num(p.max)} alertas: elimine una primero.`,
     unknown_type: () => 'Tipo de orden desconocido.',
     stop_sell_only: () => 'Las órdenes stop solo sirven para vender (stop-loss).',

@@ -1,5 +1,5 @@
 import { useProMode } from './hooks/useProMode'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { CompareTray } from './components/CompareTray'
@@ -37,6 +37,13 @@ function App() {
   const compare = useCompareList()
   const mainRef = useRef<HTMLElement>(null)
   useRouteFocus(mainRef)
+  // Phones: the secondary sections behind "Plus", folded again on every page change.
+  const [navOpen, setNavOpen] = useState(false)
+  const [navPath, setNavPath] = useState(pathname)
+  if (navPath !== pathname) {
+    setNavPath(pathname)
+    setNavOpen(false)
+  }
 
   return (
     <>
@@ -49,7 +56,7 @@ function App() {
             Trade<em>Helper</em>
           </Link>
           <ModeSwitch />
-          <nav aria-label={t.site.sections}>
+          <nav aria-label={t.site.sections} className={navOpen ? 'open' : undefined}>
             <NavLink to="/" end>
               {t.site.nav.market}
             </NavLink>
@@ -57,7 +64,7 @@ function App() {
             <NavLink to="/catalog">
               {t.site.nav.catalog}
             </NavLink>
-            <NavLink to="/compare">
+            <NavLink to="/compare" className="nav-more">
               {t.site.nav.compare}
               {compare.symbols.length > 0 && (
                 <span className="nav-count">
@@ -66,12 +73,20 @@ function App() {
                 </span>
               )}
             </NavLink>
-            <NavLink to="/news">{t.site.nav.news}</NavLink>
-            <NavLink to="/glossary">{t.site.nav.glossary}</NavLink>
-            {pro && <NavLink to="/calendar">{t.calendar.nav}</NavLink>}
+            <NavLink to="/news" className="nav-more">{t.site.nav.news}</NavLink>
+            <NavLink to="/glossary" className="nav-more">{t.site.nav.glossary}</NavLink>
+            {pro && <NavLink to="/calendar" className="nav-more">{t.calendar.nav}</NavLink>}
             <span className="nav-divider" aria-hidden="true" />
             <NavLink to="/watchlist">{t.site.nav.watchlist}</NavLink>
             <NavLink to="/portfolio">{t.site.nav.portfolio}</NavLink>
+            <button
+              type="button"
+              className="nav-more-toggle"
+              aria-expanded={navOpen}
+              onClick={() => setNavOpen((o) => !o)}
+            >
+              {navOpen ? t.site.navLess : t.site.navMore}
+            </button>
           </nav>
           <SearchBox shortcut onSelect={(r) => navigate(`/stock/${encodeURIComponent(r.symbol)}`)} />
           <div className="account">
