@@ -5441,3 +5441,35 @@ body.no-scroll {
   flex-wrap: wrap;
   gap: 8px;
 }
+
+.trade-plan {
+  border: 1px dashed var(--grid);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px 12px;
+}
+
+.trade-plan legend {
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding: 0 4px;
+}
+
+.trade-note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0 12px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.trade-note textarea {
+  max-width: 40rem;
+}
+
+.plan-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-top: 2px;
+}

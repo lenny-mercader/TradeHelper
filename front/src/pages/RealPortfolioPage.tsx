@@ -1,7 +1,7 @@
 import { useAuth } from '@clerk/react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { realApi, type AccountKind, type ImportResult, type RealSummary, type RealTrade } from '../api'
+import { realApi, type AccountKind, type ImportResult, type RealSummary, type RealTrade, type TradePlan } from '../api'
 import { RealTradeForm } from '../components/RealTradeForm'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
@@ -166,6 +166,7 @@ function Positions({ s }: { s: RealSummary }) {
               <td className="left">
                 <Link to={`/stock/${encodeURIComponent(p.symbol)}`}>{p.symbol}</Link>{' '}
                 <span className="muted">{p.name ?? ''}</span>
+                {s.plans[p.symbol] && <PlanLine plan={s.plans[p.symbol]} price={p.close_local ?? p.close} />}
               </td>
               <td>{formatQuantity(p.quantity)}</td>
               <td className="hide-mobile">{formatEur(p.average_cost)}</td>
@@ -333,5 +334,22 @@ function Import({ account, onDone }: { account: { id: number; name: string }; on
         )}
       </div>
     </>
+  )
+}
+
+/** A position's plan: its stop and target, and whether the latest price went past one. */
+function PlanLine({ plan, price }: { plan: TradePlan; price: number | null }) {
+  const t = useT()
+  const cur = plan.currency ?? 'EUR'
+  const stopHit = plan.stop != null && price != null && price <= plan.stop
+  const targetHit = plan.target != null && price != null && price >= plan.target
+  return (
+    <div className="small plan-line" title={plan.note ?? undefined}>
+      {plan.stop != null && <span className="muted">{t.real.planStopShort(formatLocal(plan.stop, cur))}</span>}
+      {plan.target != null && <span className="muted">{t.real.planTargetShort(formatLocal(plan.target, cur))}</span>}
+      {stopHit && <strong className="down">{t.real.stopHit}</strong>}
+      {targetHit && <strong className="up">{t.real.targetHit}</strong>}
+      {plan.note && <em className="muted plan-note">{plan.note}</em>}
+    </div>
   )
 }

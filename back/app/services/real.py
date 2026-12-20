@@ -92,11 +92,27 @@ class Summary:
     dividends: float
     fees: float
     taxes: float
+    plans: dict[str, dict]  # held symbol: the plan of its latest buy that has one
+
+
+def plans(trades: list[RealTrade], held: set[str]) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    for t in sorted(trades, key=lambda t: (t.traded_at, t.id or 0)):
+        if t.kind == "buy" and t.symbol in held and (t.stop is not None or t.target is not None or t.note):
+            out[t.symbol] = {
+                "stop": float(t.stop) if t.stop is not None else None,
+                "target": float(t.target) if t.target is not None else None,
+                "currency": t.price_currency,
+                "note": t.note,
+                "date": t.traded_at.date().isoformat(),
+            }
+    return out
 
 
 def summary(session: Session, user_id: str, account_id: int | None = None) -> Summary:
     """One account, or all of them (the paper portfolio is never part of it)."""
-    book = build(trades(session, user_id, account_id))
+    rows = trades(session, user_id, account_id)
+    book = build(rows)
     views = value_positions(session, {s: (p[0], p[1]) for s, p in book.holdings.items()})
     value = sum(v.value or 0 for v in views)
     for v in views:
@@ -112,6 +128,7 @@ def summary(session: Session, user_id: str, account_id: int | None = None) -> Su
         dividends=book.dividends,
         fees=book.fees,
         taxes=book.taxes,
+        plans=plans(rows, set(book.holdings)),
     )
 
 
@@ -128,6 +145,8 @@ def add_trade(
     fee: Decimal,
     tax: Decimal,
     note: str | None,
+    stop: Decimal | None = None,
+    target: Decimal | None = None,
 ) -> RealTrade:
     """A trade typed in by the user: buys and sells from the price (instrument's currency),
     dividends and bonuses from their amount in EUR."""
@@ -145,6 +164,10 @@ def add_trade(
         if eur is None:
             raise TradeError("no_rate", "No exchange rate for that day")
         amount = Decimal(str(round(eur, 2)))
+        if kind == "buy" and stop is not None and stop >= price:
+            raise TradeError("stop_above_price", "The stop-loss must be below the price", price=float(price))
+        if kind == "buy" and target is not None and target <= price:
+            raise TradeError("target_below_price", "The target must be above the price", price=float(price))
         if kind == "sell":
             held = build(trades(session, user_id, account.id)).holdings.get(instrument.symbol, [0.0])[0]
             if float(quantity) > held + DUST:
@@ -168,6 +191,8 @@ def add_trade(
         fee=fee,
         tax=tax,
         note=(note or "").strip()[:280] or None,
+        stop=stop if kind == "buy" else None,
+        target=target if kind == "buy" else None,
         source="manual",
     )
     session.add(trade)

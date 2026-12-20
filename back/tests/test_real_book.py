@@ -44,3 +44,18 @@ def test_bonus_refund_and_full_sale_in_fractions():
     )
     assert "AMZN" not in book.holdings
     assert round(book.realized, 2) == 7.5
+
+
+def test_plan_is_the_latest_buy_with_one_and_only_for_held_stocks():
+    first = _t("buy", 1, 1, 100)
+    first.stop, first.target, first.note = Decimal("90"), Decimal("130"), "Breakout"
+    second = _t("buy", 2, 1, 100)
+    second.stop, second.target, second.note = Decimal("95"), None, None
+    sold = _t("buy", 3, 1, 50, symbol="AMZN")
+    sold.stop = Decimal("40")
+    trades = [first, second, sold, _t("sell", 4, 1, 60, symbol="AMZN")]
+    for t in trades:
+        t.price_currency = "EUR"
+    p = real.plans(trades, set(real.build(trades).holdings))
+    assert list(p) == ["TTE.PA"]
+    assert p["TTE.PA"]["stop"] == 95 and p["TTE.PA"]["target"] is None

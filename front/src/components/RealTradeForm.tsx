@@ -37,6 +37,9 @@ export function RealTradeForm({
   const [amount, setAmount] = useState('')
   const [fee, setFee] = useState('')
   const [tax, setTax] = useState('')
+  const [stop, setStop] = useState('')
+  const [target, setTarget] = useState('')
+  const [note, setNote] = useState('')
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const traded = kind === 'buy' || kind === 'sell'
@@ -56,6 +59,9 @@ export function RealTradeForm({
         amount: traded ? undefined : num(amount),
         fee: num(fee),
         tax: num(tax),
+        stop: kind === 'buy' ? num(stop) : undefined,
+        target: kind === 'buy' ? num(target) : undefined,
+        note: note.trim() || undefined,
       })
       setMessage({ ok: true, text: t.real.saved })
       setQuantity('')
@@ -63,6 +69,9 @@ export function RealTradeForm({
       setAmount('')
       setFee('')
       setTax('')
+      setStop('')
+      setTarget('')
+      setNote('')
       onSaved()
     } catch (err) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : t.real.failed })
@@ -140,6 +149,23 @@ export function RealTradeForm({
               </label>
             )}
           </div>
+          {kind === 'buy' && (
+            <fieldset className="form-grid trade-plan">
+              <legend>{t.real.planTitle}</legend>
+              <label>
+                {t.real.planStop(q.currency ?? 'EUR')}
+                <input inputMode="decimal" value={stop} onChange={(e) => setStop(e.target.value)} />
+              </label>
+              <label>
+                {t.real.planTarget(q.currency ?? 'EUR')}
+                <input inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} />
+              </label>
+            </fieldset>
+          )}
+          <label className="trade-note">
+            {kind === 'buy' ? t.real.planReason : t.real.noteLabel}
+            <textarea rows={2} maxLength={280} value={note} onChange={(e) => setNote(e.target.value)} />
+          </label>
           <button type="submit" disabled={busy}>
             {t.real.save}
           </button>

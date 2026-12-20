@@ -609,6 +609,8 @@ export type RealTrade = {
   tax: number
   note: string | null
   source: string
+  stop: number | null
+  target: number | null
 }
 export type RealTradeIn = {
   symbol: string
@@ -620,6 +622,8 @@ export type RealTradeIn = {
   fee?: number
   tax?: number
   note?: string
+  stop?: number
+  target?: number
 }
 export type RealSummary = {
   positions: Position[]
@@ -630,6 +634,15 @@ export type RealSummary = {
   dividends: number
   fees: number
   taxes: number
+  plans: Record<string, TradePlan>
+}
+// The plan of the latest buy of a held stock, prices in its currency.
+export type TradePlan = {
+  stop: number | null
+  target: number | null
+  currency: string | null
+  note: string | null
+  date: string
 }
 
 const send = (method: string, body?: unknown): RequestInit => ({

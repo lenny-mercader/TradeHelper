@@ -42,6 +42,8 @@ class TradeIn(BaseModel):
     fee: Decimal = Field(default=Decimal(0), ge=0)
     tax: Decimal = Field(default=Decimal(0), ge=0)
     note: str | None = Field(default=None, max_length=280)
+    stop: Decimal | None = Field(default=None, gt=0)  # the plan of a buy, in the stock's currency
+    target: Decimal | None = Field(default=None, gt=0)
 
 
 class TradeOut(BaseModel):
@@ -59,6 +61,16 @@ class TradeOut(BaseModel):
     tax: float
     note: str | None
     source: str
+    stop: float | None = None
+    target: float | None = None
+
+
+class PlanOut(BaseModel):
+    stop: float | None
+    target: float | None
+    currency: str | None
+    note: str | None
+    date: dt.date
 
 
 class SummaryOut(BaseModel):
@@ -70,6 +82,7 @@ class SummaryOut(BaseModel):
     dividends: float
     fees: float
     taxes: float
+    plans: dict[str, PlanOut]
 
 
 def _error(e: real.TradeError) -> HTTPException:
@@ -142,6 +155,7 @@ def summary(session: SessionDep, user_id: CurrentUser, account: int | None = Non
         dividends=s.dividends,
         fees=s.fees,
         taxes=s.taxes,
+        plans={k: PlanOut(**v) for k, v in s.plans.items()},
     )
 
 
@@ -167,6 +181,8 @@ def _trades_out(session, rows: list[RealTrade]) -> list[TradeOut]:
             tax=float(t.tax),
             note=t.note,
             source=t.source,
+            stop=float(t.stop) if t.stop is not None else None,
+            target=float(t.target) if t.target is not None else None,
         )
         for t in rows
     ]
@@ -199,6 +215,8 @@ def add_trade(
             body.fee,
             body.tax,
             body.note,
+            body.stop,
+            body.target,
         )
     except real.TradeError as e:
         raise _error(e) from e

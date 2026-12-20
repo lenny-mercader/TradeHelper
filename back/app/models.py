@@ -311,6 +311,9 @@ class RealTrade(Base):
     amount: Mapped[Decimal] = mapped_column(MONEY)  # EUR, without fees and taxes, always >= 0
     fee: Mapped[Decimal] = mapped_column(MONEY, default=0)
     tax: Mapped[Decimal] = mapped_column(MONEY, default=0)
+    # The plan of a buy, in the stock's currency: where it is cut, where profits are taken.
+    stop: Mapped[Decimal | None] = mapped_column(PRICE)
+    target: Mapped[Decimal | None] = mapped_column(PRICE)
     note: Mapped[str | None] = mapped_column(String(280))
     source: Mapped[str] = mapped_column(String(16), default="manual")  # manual | traderepublic
     # The broker's id of the operation: importing the same file twice adds nothing.
