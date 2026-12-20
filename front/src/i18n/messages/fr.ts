@@ -450,6 +450,8 @@ export const fr = {
     fractionRule: 'Indiquez une quantité supérieure à 0, avec 8 décimales au plus (0,0005 par exemple).',
   },
   real: {
+    exportCsv: 'Exporter en CSV',
+    currency: 'Devise',
     taxTitle: 'Récapitulatif fiscal',
     taxEmpty: 'Aucune vente ni dividende enregistré pour l’instant.',
     taxYear: 'Année',

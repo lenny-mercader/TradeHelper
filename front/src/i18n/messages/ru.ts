@@ -451,6 +451,8 @@ export const ru: Messages = {
     fractionRule: 'Укажите количество больше 0, не более 8 знаков после запятой (например, 0,0005).',
   },
   real: {
+    exportCsv: 'Экспорт в CSV',
+    currency: 'Валюта',
     taxTitle: 'Налоговая сводка',
     taxEmpty: 'Пока нет ни продаж, ни дивидендов.',
     taxYear: 'Год',

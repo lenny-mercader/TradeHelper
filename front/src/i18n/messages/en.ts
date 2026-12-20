@@ -448,6 +448,8 @@ export const en: Messages = {
     fractionRule: 'Enter a quantity above 0, with at most 8 decimals (0.0005 for example).',
   },
   real: {
+    exportCsv: 'Export as CSV',
+    currency: 'Currency',
     taxTitle: 'Tax summary',
     taxEmpty: 'No sales or dividends recorded yet.',
     taxYear: 'Year',

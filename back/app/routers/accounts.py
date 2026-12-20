@@ -181,7 +181,7 @@ def summary(session: SessionDep, user_id: CurrentUser, account: int | None = Non
         journal=JournalOut(**s.journal),
         closed=[
             ClosedOut(symbol=c.symbol, day=c.day, gain=c.gain, percent=c.percent, stop_kept=c.stop_kept)
-            for c in s.closed[:20]
+            for c in s.closed
         ],
     )
 

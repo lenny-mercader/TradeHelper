@@ -1,11 +1,12 @@
 import { useAuth } from '@clerk/react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { realApi, type AccountKind, type ImportResult, type RealSummary, type RealTrade, type TaxYear, type TradePlan } from '../api'
+import { realApi, type AccountKind, type RealAccount, type ImportResult, type RealSummary, type RealTrade, type TaxYear, type TradePlan } from '../api'
 import { RealTradeForm } from '../components/RealTradeForm'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
 import { Term } from '../components/Term'
+import { downloadCsv } from '../csv'
 import { formatDate, formatEur, formatLocal, formatNumber, formatPercent, formatQuantity, formatRatio, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -107,7 +108,7 @@ export function RealPortfolioPage() {
 
           <h2 className="section-title">{t.real.history}</h2>
           <Status loading={trades.loading && !trades.data} error={trades.error} />
-          {trades.data && <Trades trades={trades.data} onChange={reload} />}
+          {trades.data && <Trades trades={trades.data} accounts={list} onChange={reload} />}
         </>
       )}
 
@@ -196,16 +197,36 @@ function Positions({ s }: { s: RealSummary }) {
   )
 }
 
-function Trades({ trades, onChange }: { trades: RealTrade[]; onChange: () => void }) {
+function Trades({ trades, accounts, onChange }: { trades: RealTrade[]; accounts: RealAccount[]; onChange: () => void }) {
   const t = useT()
   if (trades.length === 0) return <p className="muted">{t.real.noTrade}</p>
+  function exportCsv() {
+    const names = new Map(accounts.map((a) => [a.id, a.name]))
+    downloadCsv('tradehelper-operations.csv', [
+      [t.real.date, t.real.account, t.real.operation, t.portfolio.colStock, t.real.quantity, t.real.priceShort, t.real.currency, t.real.amount, t.real.fee, t.real.tax, t.real.noteLabel],
+      ...trades.map((tr) => [
+        tr.traded_at.slice(0, 10),
+        names.get(tr.account_id) ?? '',
+        t.real.tradeKinds[tr.kind],
+        tr.symbol,
+        tr.kind === 'dividend' ? null : tr.quantity,
+        tr.price,
+        tr.price_currency,
+        tr.amount,
+        tr.fee,
+        tr.tax,
+        tr.note,
+      ]),
+    ])
+  }
   async function remove(id: number) {
     if (!window.confirm(t.real.deleteTradeConfirm)) return
     await realApi.deleteTrade(id)
     onChange()
   }
   return (
-    <div className="table-wrap">
+    <>
+      <div className="table-wrap">
       <table className="data">
         <thead>
           <tr>
@@ -239,7 +260,13 @@ function Trades({ trades, onChange }: { trades: RealTrade[]; onChange: () => voi
           ))}
         </tbody>
       </table>
-    </div>
+      </div>
+      <p>
+        <button type="button" className="secondary" onClick={exportCsv}>
+          {t.real.exportCsv}
+        </button>
+      </p>
+    </>
   )
 }
 
@@ -367,6 +394,18 @@ function Journal({ s }: { s: RealSummary }) {
   const t = useT()
   const j = s.journal
   if (j.trades === 0) return <p className="muted">{t.real.journalEmpty}</p>
+  function exportCsv() {
+    downloadCsv('tradehelper-journal.csv', [
+      [t.real.date, t.portfolio.colStock, t.portfolio.colPnl, '%', t.real.stopColumn],
+      ...s.closed.map((c) => [
+        c.day,
+        c.symbol,
+        Math.round(c.gain * 100) / 100,
+        c.percent == null ? null : Math.round(c.percent * 100) / 100,
+        c.stop_kept == null ? null : c.stop_kept ? t.real.stopKeptYes : t.real.stopKeptNo,
+      ]),
+    ])
+  }
   return (
     <>
       <div className="stats">
@@ -416,7 +455,7 @@ function Journal({ s }: { s: RealSummary }) {
             </tr>
           </thead>
           <tbody>
-            {s.closed.map((c, i) => (
+            {s.closed.slice(0, 20).map((c, i) => (
               <tr key={`${c.symbol}-${c.day}-${i}`}>
                 <td className="left">{formatDate(c.day)}</td>
                 <td className="left">
@@ -434,6 +473,11 @@ function Journal({ s }: { s: RealSummary }) {
           </tbody>
         </table>
       </div>
+      <p>
+        <button type="button" className="secondary" onClick={exportCsv}>
+          {t.real.exportCsv}
+        </button>
+      </p>
     </>
   )
 }

@@ -449,6 +449,8 @@ export const es: Messages = {
     fractionRule: 'Indique una cantidad mayor que 0, con 8 decimales como máximo (0,0005 por ejemplo).',
   },
   real: {
+    exportCsv: 'Exportar a CSV',
+    currency: 'Divisa',
     taxTitle: 'Resumen fiscal',
     taxEmpty: 'Aún no hay ventas ni dividendos registrados.',
     taxYear: 'Año',

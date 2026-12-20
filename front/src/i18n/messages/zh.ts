@@ -437,6 +437,8 @@ export const zh: Messages = {
     fractionRule: '请输入大于 0 的数量，最多 8 位小数（例如 0.0005）。',
   },
   real: {
+    exportCsv: '导出 CSV',
+    currency: '货币',
     taxTitle: '税务汇总',
     taxEmpty: '尚无卖出或股息记录。',
     taxYear: '年份',
