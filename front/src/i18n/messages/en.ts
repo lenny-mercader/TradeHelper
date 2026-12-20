@@ -429,6 +429,11 @@ export const en: Messages = {
     fractionRule: 'Enter a quantity above 0, with at most 8 decimals (0.0005 for example).',
   },
   real: {
+    placedTitle: 'I placed this order',
+    placedOpen: 'Record ›',
+    placedHint: 'A buy, sell or dividend at your broker: record it in one of your real accounts.',
+    placedNoAccount: 'Create a real account first in',
+    seeAccounts: 'See my accounts →',
     title: 'Portfolio',
     eyebrow: 'Your real accounts',
     intro: 'Record here what you traded at your broker: TradeHelper places no order.',

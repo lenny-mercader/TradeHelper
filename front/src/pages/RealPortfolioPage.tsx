@@ -1,8 +1,8 @@
 import { useAuth } from '@clerk/react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { api, realApi, type AccountKind, type ImportResult, type RealSummary, type RealTrade, type RealTradeKind } from '../api'
-import { SearchBox } from '../components/SearchBox'
+import { realApi, type AccountKind, type ImportResult, type RealSummary, type RealTrade } from '../api'
+import { RealTradeForm } from '../components/RealTradeForm'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
 import { Term } from '../components/Term'
@@ -13,7 +13,7 @@ import { usePolling } from '../hooks/usePolling'
 import { useT } from '../i18n/context'
 
 const KINDS: AccountKind[] = ['pea', 'cto', 'crypto']
-const TRADE_KINDS: RealTradeKind[] = ['buy', 'sell', 'dividend', 'bonus']
+
 
 /** The user's real accounts: what they traded at their broker, recorded here. */
 export function RealPortfolioPage() {
@@ -93,7 +93,7 @@ export function RealPortfolioPage() {
           {summary.data && <Positions s={summary.data} />}
 
           <h2 className="section-title">{t.real.addTrade}</h2>
-          <TradeForm accounts={list} defaultAccount={selected ?? list[0].id} onSaved={reload} />
+          <RealTradeForm accounts={list} defaultAccount={selected ?? list[0].id} onSaved={reload} />
 
           {current && <Import account={current} onDone={reload} />}
 
@@ -183,140 +183,6 @@ function Positions({ s }: { s: RealSummary }) {
           ))}
         </tbody>
       </table>
-    </div>
-  )
-}
-
-const today = () => new Date().toISOString().slice(0, 10)
-const num = (v: string) => (v.trim() === '' ? undefined : Number(v.replace(',', '.')))
-
-function TradeForm({
-  accounts,
-  defaultAccount,
-  onSaved,
-}: {
-  accounts: { id: number; name: string }[]
-  defaultAccount: number
-  onSaved: () => void
-}) {
-  const t = useT()
-  const [symbol, setSymbol] = useState<string | null>(null)
-  const quote = useApi(symbol, () => api.instrument(symbol!))
-  const [account, setAccount] = useState(defaultAccount)
-  const [kind, setKind] = useState<RealTradeKind>('buy')
-  const [date, setDate] = useState(today)
-  const [quantity, setQuantity] = useState('')
-  const [price, setPrice] = useState('')
-  const [amount, setAmount] = useState('')
-  const [fee, setFee] = useState('')
-  const [tax, setTax] = useState('')
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
-  const [busy, setBusy] = useState(false)
-  const traded = kind === 'buy' || kind === 'sell'
-
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    if (!symbol) return
-    setBusy(true)
-    setMessage(null)
-    try {
-      await realApi.addTrade(account, {
-        symbol,
-        kind,
-        date,
-        quantity: num(quantity),
-        price: traded ? num(price) : undefined,
-        amount: traded ? undefined : num(amount),
-        fee: num(fee),
-        tax: num(tax),
-      })
-      setMessage({ ok: true, text: t.real.saved })
-      setQuantity('')
-      setPrice('')
-      setAmount('')
-      setFee('')
-      setTax('')
-      onSaved()
-    } catch (err) {
-      setMessage({ ok: false, text: err instanceof Error ? err.message : t.real.failed })
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className="panel">
-      <SearchBox placeholder={t.real.search} onSelect={(r) => setSymbol(r.symbol)} />
-      <Status loading={quote.loading} error={quote.error} />
-      {quote.data && (
-        <form className="real-trade-form" onSubmit={submit}>
-          <h3 className="order-title">
-            {quote.data.symbol} <span className="muted">{quote.data.name ?? ''}</span>
-          </h3>
-          <div className="segmented">
-            {TRADE_KINDS.map((k) => (
-              <button type="button" key={k} className={kind === k ? 'active' : ''} onClick={() => setKind(k)}>
-                {t.real.tradeKinds[k]}
-              </button>
-            ))}
-          </div>
-          <div className="form-grid">
-            {accounts.length > 1 && (
-              <label>
-                {t.real.account}
-                <select value={account} onChange={(e) => setAccount(Number(e.target.value))}>
-                  {accounts.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <label>
-              {t.real.date}
-              <input type="date" value={date} max={today()} required onChange={(e) => setDate(e.target.value)} />
-            </label>
-            {kind !== 'dividend' && (
-              <label>
-                {t.real.quantity}
-                <input inputMode="decimal" value={quantity} required={traded} onChange={(e) => setQuantity(e.target.value)} />
-              </label>
-            )}
-            {traded ? (
-              <label>
-                {t.real.price(quote.data.currency ?? 'EUR')}
-                <input inputMode="decimal" value={price} required onChange={(e) => setPrice(e.target.value)} />
-              </label>
-            ) : (
-              <label>
-                {kind === 'dividend' ? t.real.amountDividend : t.real.amountBonus}
-                <input inputMode="decimal" value={amount} required onChange={(e) => setAmount(e.target.value)} />
-              </label>
-            )}
-            {kind !== 'bonus' && (
-              <label>
-                {t.real.fee}
-                <input inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value)} />
-              </label>
-            )}
-            {kind !== 'bonus' && (
-              <label>
-                {t.real.tax}
-                <input inputMode="decimal" value={tax} onChange={(e) => setTax(e.target.value)} />
-              </label>
-            )}
-          </div>
-          <button type="submit" disabled={busy}>
-            {t.real.save}
-          </button>
-          {message && (
-            <p className={`status ${message.ok ? 'status-ok' : 'status-error'}`} role={message.ok ? 'status' : 'alert'}>
-              {message.text}
-            </p>
-          )}
-        </form>
-      )}
     </div>
   )
 }

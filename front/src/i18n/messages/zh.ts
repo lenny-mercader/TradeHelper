@@ -418,6 +418,11 @@ export const zh: Messages = {
     fractionRule: '请输入大于 0 的数量，最多 8 位小数（例如 0.0005）。',
   },
   real: {
+    placedTitle: '我已下此订单',
+    placedOpen: '记录 ›',
+    placedHint: '在券商处的买入、卖出或股息：记录到您的某个真实账户中。',
+    placedNoAccount: '请先在此创建真实账户：',
+    seeAccounts: '查看我的账户 →',
     title: '投资组合',
     eyebrow: '您的真实账户',
     intro: '在这里记录您在券商处完成的交易：TradeHelper 不会下任何订单。',

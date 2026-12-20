@@ -430,6 +430,11 @@ export const es: Messages = {
     fractionRule: 'Indique una cantidad mayor que 0, con 8 decimales como máximo (0,0005 por ejemplo).',
   },
   real: {
+    placedTitle: 'He pasado esta orden',
+    placedOpen: 'Anotar ›',
+    placedHint: 'Una compra, venta o dividendo en su bróker: anótelo en una de sus cuentas reales.',
+    placedNoAccount: 'Cree primero una cuenta real en',
+    seeAccounts: 'Ver mis cuentas →',
     title: 'Cartera',
     eyebrow: 'Sus cuentas reales',
     intro: 'Registre aquí las operaciones hechas en su bróker: TradeHelper no ejecuta ninguna orden.',

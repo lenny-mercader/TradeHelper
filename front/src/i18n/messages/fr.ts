@@ -431,6 +431,11 @@ export const fr = {
     fractionRule: 'Indiquez une quantité supérieure à 0, avec 8 décimales au plus (0,0005 par exemple).',
   },
   real: {
+    placedTitle: 'J’ai passé cet ordre',
+    placedOpen: 'Noter ›',
+    placedHint: 'Un achat, une vente ou un dividende chez votre courtier : notez-le dans un de vos comptes réels.',
+    placedNoAccount: 'Créez d’abord un compte réel dans',
+    seeAccounts: 'Voir mes comptes →',
     title: 'Portefeuille',
     eyebrow: 'Vos comptes réels',
     intro: 'Enregistrez ici les opérations passées chez votre courtier : TradeHelper ne passe aucun ordre.',

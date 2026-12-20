@@ -10,6 +10,7 @@ import { ProfileTabs } from '../components/ProfileTabs'
 import { CompareToggle, FollowToggle } from '../components/QuickActions'
 import { SimilarStocks } from '../components/SimilarStocks'
 import { PositionSizer } from '../components/PositionSizer'
+import { RealOrderPanel } from '../components/RealOrderPanel'
 import { MarketBadge } from '../components/SessionInfo'
 import { Status } from '../components/Status'
 import { Term } from '../components/Term'
@@ -168,6 +169,7 @@ export function StockPage() {
           )}
 
           <TradePanel quote={q} />
+          <RealOrderPanel quote={q} />
           <PositionSizer quote={q} />
           <AlertPanel quote={q} />
 
