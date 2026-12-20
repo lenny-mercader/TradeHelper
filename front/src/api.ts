@@ -635,6 +635,19 @@ export type RealSummary = {
   fees: number
   taxes: number
   plans: Record<string, TradePlan>
+  journal: RealJournal
+  closed: { symbol: string; day: string; gain: number; percent: number; stop_kept: boolean | null }[]
+}
+export type RealJournal = {
+  trades: number
+  wins: number
+  win_rate: number | null
+  average_gain: number | null
+  average_loss: number | null
+  payoff: number | null
+  worst: number | null
+  stops: number
+  stops_kept: number
 }
 // The plan of the latest buy of a held stock, prices in its currency.
 export type TradePlan = {

@@ -6,7 +6,7 @@ import { RealTradeForm } from '../components/RealTradeForm'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
 import { Term } from '../components/Term'
-import { formatDate, formatEur, formatLocal, formatPercent, formatQuantity, formatRatio, trendClass } from '../format'
+import { formatDate, formatEur, formatLocal, formatNumber, formatPercent, formatQuantity, formatRatio, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { usePolling } from '../hooks/usePolling'
@@ -91,6 +91,9 @@ export function RealPortfolioPage() {
           {summary.data && <Totals s={summary.data} />}
           <h2 className="section-title">{t.real.positions}</h2>
           {summary.data && <Positions s={summary.data} />}
+
+          <h2 className="section-title">{t.real.journalTitle}</h2>
+          {summary.data && <Journal s={summary.data} />}
 
           <h2 className="section-title">{t.real.addTrade}</h2>
           <RealTradeForm accounts={list} defaultAccount={selected ?? list[0].id} onSaved={reload} />
@@ -351,5 +354,81 @@ function PlanLine({ plan, price }: { plan: TradePlan; price: number | null }) {
       {targetHit && <strong className="up">{t.real.targetHit}</strong>}
       {plan.note && <em className="muted plan-note">{plan.note}</em>}
     </div>
+  )
+}
+
+/** The scoreboard of the sales in the account(s), and the latest ones. */
+function Journal({ s }: { s: RealSummary }) {
+  const t = useT()
+  const j = s.journal
+  if (j.trades === 0) return <p className="muted">{t.real.journalEmpty}</p>
+  return (
+    <>
+      <div className="stats">
+        <div>
+          <span className="muted">
+            <Term id="winRate">{t.portfolio.journalWinRate}</Term>
+          </span>
+          <strong>{formatRatio(j.win_rate)}</strong>
+          <span className="muted small">{t.real.journalSales(j.wins, j.trades)}</span>
+        </div>
+        <div>
+          <span className="muted">{t.portfolio.journalAvgGain}</span>
+          <strong className={trendClass(j.average_gain)}>{formatPercent(j.average_gain)}</strong>
+        </div>
+        <div>
+          <span className="muted">{t.portfolio.journalAvgLoss}</span>
+          <strong className={trendClass(j.average_loss)}>{formatPercent(j.average_loss)}</strong>
+        </div>
+        <div>
+          <span className="muted">{t.real.payoff}</span>
+          <strong className={j.payoff != null ? (j.payoff >= 1 ? 'up' : 'down') : undefined}>
+            {j.payoff != null ? formatNumber(Math.round(j.payoff * 100) / 100) : '—'}
+          </strong>
+          <span className="muted small">{t.real.payoffHint}</span>
+        </div>
+        <div>
+          <span className="muted">{t.real.worst}</span>
+          <strong className={trendClass(j.worst)}>{formatEur(j.worst)}</strong>
+        </div>
+        {j.stops > 0 && (
+          <div>
+            <span className="muted">{t.real.stopsKept}</span>
+            <strong className={j.stops_kept === j.stops ? 'up' : 'down'}>
+              {j.stops_kept} / {j.stops}
+            </strong>
+          </div>
+        )}
+      </div>
+      <div className="table-wrap">
+        <table className="data">
+          <thead>
+            <tr>
+              <th className="left">{t.real.date}</th>
+              <th className="left">{t.portfolio.colStock}</th>
+              <th>{t.portfolio.colPnl}</th>
+              <th className="hide-mobile">{t.real.stopColumn}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {s.closed.map((c, i) => (
+              <tr key={`${c.symbol}-${c.day}-${i}`}>
+                <td className="left">{formatDate(c.day)}</td>
+                <td className="left">
+                  <Link to={`/stock/${encodeURIComponent(c.symbol)}`}>{c.symbol}</Link>
+                </td>
+                <td className={trendClass(c.gain)}>
+                  {formatEur(c.gain)}
+                  <div className="small">{formatPercent(c.percent)}</div>
+                </td>
+                <td className="hide-mobile">
+                  {c.stop_kept == null ? '—' : c.stop_kept ? t.real.stopKeptYes : t.real.stopKeptNo}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   )
 }

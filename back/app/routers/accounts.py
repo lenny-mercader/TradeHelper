@@ -73,6 +73,26 @@ class PlanOut(BaseModel):
     date: dt.date
 
 
+class JournalOut(BaseModel):
+    trades: int
+    wins: int
+    win_rate: float | None
+    average_gain: float | None
+    average_loss: float | None
+    payoff: float | None
+    worst: float | None
+    stops: int
+    stops_kept: int
+
+
+class ClosedOut(BaseModel):
+    symbol: str
+    day: dt.date
+    gain: float
+    percent: float
+    stop_kept: bool | None
+
+
 class SummaryOut(BaseModel):
     positions: list[PositionOut]
     value: float
@@ -83,6 +103,8 @@ class SummaryOut(BaseModel):
     fees: float
     taxes: float
     plans: dict[str, PlanOut]
+    journal: JournalOut
+    closed: list[ClosedOut]  # the 20 latest sales
 
 
 def _error(e: real.TradeError) -> HTTPException:
@@ -156,6 +178,11 @@ def summary(session: SessionDep, user_id: CurrentUser, account: int | None = Non
         fees=s.fees,
         taxes=s.taxes,
         plans={k: PlanOut(**v) for k, v in s.plans.items()},
+        journal=JournalOut(**s.journal),
+        closed=[
+            ClosedOut(symbol=c.symbol, day=c.day, gain=c.gain, percent=c.percent, stop_kept=c.stop_kept)
+            for c in s.closed[:20]
+        ],
     )
 
 

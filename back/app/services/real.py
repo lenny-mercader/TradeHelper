@@ -31,16 +31,35 @@ class TradeError(ValueError):
 
 
 @dataclass
+class Closed:
+    """One sale: what it brought in (net) against the average cost of the shares sold."""
+
+    symbol: str
+    day: dt.date
+    gain: float  # EUR, fees and taxes included
+    cost: float
+    # Whether the plan's stop was kept: None without a stop (or in another currency); False when
+    # the shares went for clearly less than the stop (2 % slack for gaps and slippage).
+    stop_kept: bool | None = None
+
+    @property
+    def percent(self) -> float:
+        return self.gain / self.cost * 100 if self.cost else 0.0
+
+
+@dataclass
 class Book:
     holdings: dict[str, list[float]] = field(default_factory=dict)  # symbol: [quantity, cost EUR]
     realized: float = 0.0  # sales net of fees and taxes, minus the average cost of what was sold
     dividends: float = 0.0  # net of withholding tax
     fees: float = 0.0
     taxes: float = 0.0
+    closed: list[Closed] = field(default_factory=list)
 
 
 def build(trades: list[RealTrade]) -> Book:
     book = Book()
+    stops: dict[str, tuple[float, str | None]] = {}  # symbol: the latest buy's stop and currency
     for t in sorted(trades, key=lambda t: (t.traded_at, t.id or 0)):
         qty, amount, fee, tax = float(t.quantity), float(t.amount), float(t.fee), float(t.tax)
         book.fees += fee
@@ -49,12 +68,22 @@ def build(trades: list[RealTrade]) -> Book:
         if t.kind == "buy":
             pos[0] += qty
             pos[1] += amount + fee + tax
+            if t.stop is not None:
+                stops[t.symbol] = (float(t.stop), t.price_currency)
         elif t.kind == "sell":
             sold = min(qty, pos[0])
             part = pos[1] / pos[0] * sold if pos[0] > DUST else 0.0
             pos[0] -= sold
             pos[1] -= part
-            book.realized += amount - fee - tax - part
+            gain = amount - fee - tax - part
+            book.realized += gain
+            stop = stops.get(t.symbol)
+            kept = None
+            if stop and t.price is not None and t.price_currency == stop[1]:
+                kept = float(t.price) >= stop[0] * 0.98
+            book.closed.append(Closed(t.symbol, t.traded_at.date(), gain, part, kept))
+            if pos[0] <= DUST:
+                stops.pop(t.symbol, None)
         elif t.kind == "dividend":
             book.dividends += amount - tax
         elif t.kind == "bonus":  # shares offered, or a refund of what they cost
@@ -93,6 +122,8 @@ class Summary:
     fees: float
     taxes: float
     plans: dict[str, dict]  # held symbol: the plan of its latest buy that has one
+    journal: dict
+    closed: list[Closed]  # latest first
 
 
 def plans(trades: list[RealTrade], held: set[str]) -> dict[str, dict]:
@@ -107,6 +138,27 @@ def plans(trades: list[RealTrade], held: set[str]) -> dict[str, dict]:
                 "date": t.traded_at.date().isoformat(),
             }
     return out
+
+
+def journal(closed: list[Closed]) -> dict:
+    """The scoreboard of the sales: hit rate, average gain and loss, payoff, worst loss, stops kept."""
+    wins = [c for c in closed if c.gain > 0]
+    losses = [c for c in closed if c.gain <= 0]
+    avg_win = sum(c.gain for c in wins) / len(wins) if wins else None
+    avg_loss = sum(c.gain for c in losses) / len(losses) if losses else None
+    with_stop = [c for c in closed if c.stop_kept is not None]
+    return {
+        "trades": len(closed),
+        "wins": len(wins),
+        "win_rate": len(wins) / len(closed) * 100 if closed else None,
+        "average_gain": sum(c.percent for c in wins) / len(wins) if wins else None,
+        "average_loss": sum(c.percent for c in losses) / len(losses) if losses else None,
+        # Average gain over average loss, in EUR: above 1, a win pays more than a loss costs.
+        "payoff": avg_win / -avg_loss if avg_win is not None and avg_loss else None,
+        "worst": min((c.gain for c in losses), default=None),
+        "stops": len(with_stop),
+        "stops_kept": sum(1 for c in with_stop if c.stop_kept),
+    }
 
 
 def summary(session: Session, user_id: str, account_id: int | None = None) -> Summary:
@@ -129,6 +181,8 @@ def summary(session: Session, user_id: str, account_id: int | None = None) -> Su
         fees=book.fees,
         taxes=book.taxes,
         plans=plans(rows, set(book.holdings)),
+        journal=journal(book.closed),
+        closed=list(reversed(book.closed)),
     )
 
 

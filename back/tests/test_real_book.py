@@ -59,3 +59,19 @@ def test_plan_is_the_latest_buy_with_one_and_only_for_held_stocks():
     p = real.plans(trades, set(real.build(trades).holdings))
     assert list(p) == ["TTE.PA"]
     assert p["TTE.PA"]["stop"] == 95 and p["TTE.PA"]["target"] is None
+
+
+def test_journal_counts_wins_losses_payoff_and_kept_stops():
+    buy_a = _t("buy", 1, 2, 200)  # 100 a share
+    buy_a.stop, buy_a.price, buy_a.price_currency = Decimal("90"), Decimal("100"), "EUR"
+    sell_a = _t("sell", 2, 1, 80)  # sold at 80, well under the 90 stop: -20
+    sell_a.price, sell_a.price_currency = Decimal("80"), "EUR"
+    buy_b = _t("buy", 3, 1, 50, symbol="AMZN")
+    sell_b = _t("sell", 4, 1, 90, symbol="AMZN")  # +40, no stop
+    sell_b.price, sell_b.price_currency = Decimal("90"), "EUR"
+    book = real.build([buy_a, sell_a, buy_b, sell_b])
+    j = real.journal(book.closed)
+    assert (j["trades"], j["wins"], j["win_rate"]) == (2, 1, 50)
+    assert j["average_gain"] == 80 and j["average_loss"] == -20
+    assert j["payoff"] == 2 and j["worst"] == -20
+    assert (j["stops"], j["stops_kept"]) == (1, 0)
