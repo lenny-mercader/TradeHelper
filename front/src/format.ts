@@ -68,8 +68,15 @@ export function formatLocal(n: number | null | undefined, currency: string | nul
   }
 }
 
-export const formatPercent = (n: number | null | undefined) =>
-  n == null ? DASH : `${n > 0 ? '+' : ''}${number().format(n)}${percentSign()}`
+const percent = () =>
+  cached('percent', (tag) => new Intl.NumberFormat(tag, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))
+
+/** Signed, always 2 decimals: "+2,81 %", "0,00 %" (never "-0 %"). */
+export function formatPercent(n: number | null | undefined) {
+  if (n == null) return DASH
+  const rounded = Math.round(n * 100) / 100 || 0 // `|| 0`: -0 becomes 0
+  return `${rounded > 0 ? '+' : ''}${percent().format(rounded)}${percentSign()}`
+}
 
 export const formatRatio = (n: number | null | undefined) =>
   n == null ? DASH : `${number().format(n)}${percentSign()}`
@@ -149,4 +156,14 @@ export function mostCommonDate(dates: (string | null | undefined)[]): string | n
   let best: string | null = null
   for (const [d, n] of counts) if (best === null || n > (counts.get(best) ?? 0)) best = d
   return best
+}
+
+/** "16:48" today, "ven. 18 déc., 22:00" another day: a time alone is misleading at weekends. */
+export function formatWhen(iso: string | null | undefined) {
+  if (!iso) return DASH
+  const when = new Date(iso)
+  if (when.toDateString() === new Date().toDateString()) return formatTime(iso)
+  return cached('when', (tag) =>
+    new Intl.DateTimeFormat(tag, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
+  ).format(when)
 }

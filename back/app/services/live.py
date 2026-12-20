@@ -117,18 +117,19 @@ def quotes(session: Session, instruments: list[Instrument]) -> dict[str, LiveQuo
         # Yahoo's previous close is the session right before, even when the stored bars lag
         # behind (missed nightly runs); the last stored close is only a fallback.
         if intraday.previous_close is not None:
-            day_before = intraday.session_date - dt.timedelta(days=1)
-            prev_eur = converter.to_eur(float(intraday.previous_close), day_before)
+            prev_local = float(intraday.previous_close)
         elif previous is not None:
-            prev_eur = converter.to_eur(float(previous.close), previous.date)
+            prev_local = float(previous.close)
         else:
-            prev_eur = None
+            prev_local = None
+        price_local = float(intraday.price)
         out[symbol] = LiveQuote(
             symbol=symbol,
             price_local=float(intraday.price),
             price_eur=price_eur,
             currency=currency,
-            change_percent=(price_eur / prev_eur - 1) * 100 if price_eur and prev_eur else None,
+            # In the quoting currency, like brokers and the market map (no exchange-rate effect).
+            change_percent=(price_local / prev_local - 1) * 100 if prev_local else None,
             as_of=intraday.as_of,
             session_date=intraday.session_date,
             volume=intraday.volume,

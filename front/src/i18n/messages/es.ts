@@ -374,7 +374,7 @@ export const es: Messages = {
     limitPrice: 'Precio límite',
     takeProfitHelp:
       'Se vende en cuanto el precio sube hasta su precio (o mejor, si la sesión ya abre por encima).',
-    fees: (amount: string) => `Comisiones estimadas: ${amount}`,
+    fees: (amount: string) => `Comisiones estimadas: ${amount}, cobradas al ejecutarse la orden`,
     feesRule: 'Comisiones simuladas: 0,1 % del importe (mínimo 1 €) para una acción, 0,25 % para una criptomoneda.',
     note: '¿Por qué esta orden? (opcional, para su diario)',
     notePlaceholder: 'Ej.: buenos resultados trimestrales; objetivo +10 %, stop-loss en -5 %.',
@@ -435,7 +435,7 @@ export const es: Messages = {
     worse: (by: string) => `Queda por debajo en ${by}`,
     points: (n: string, many: boolean) => `${n} ${many ? 'puntos porcentuales' : 'punto porcentual'}`,
     cash: 'Liquidez disponible',
-    reserved: (amount: string) => `${amount} reservados por órdenes`,
+    reserved: (amount: string) => `${amount} reservados por órdenes pendientes, comisiones incluidas`,
     positionsValue: 'Valor de las posiciones',
     realized: 'Plusvalías realizadas',
     fees: 'Comisiones pagadas',
@@ -548,7 +548,7 @@ export const es: Messages = {
     triggeredOn: (date: string) => `Alcanzada el ${date}`,
     delete: 'Eliminar',
     deleteLabel: (symbol: string) => `Eliminar la alerta de ${symbol}`,
-    how: 'Se comprueban con el máximo y el mínimo de cada sesión y el precio diferido del día. Las alertas alcanzadas aparecen en la barra de mercados.',
+    how: 'Se comprueban cada 20 minutos durante las sesiones, con el máximo y el mínimo de cada sesión y la cotización diferida. Una alerta alcanzada aparece en la barra de mercados y, si lo activó en Mis alertas, llega por correo.',
     triggeredCount: (n: number) => (n > 1 ? `${n} alertas alcanzadas` : '1 alerta alcanzada'),
   },
   calendar: {
@@ -566,7 +566,7 @@ export const es: Messages = {
     mine: 'Sus acciones',
   },
   macro: {
-    asOf: (time: string) => `a las ${time}`,
+    asOf: (time: string) => `actualizado: ${time}`,
     bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} pb`),
     currency: "Moneda de visualización",
     currencyHint: "Importes convertidos desde el euro al último tipo del BCE. Los importes que introduce siguen en euros.",
@@ -635,6 +635,8 @@ export const es: Messages = {
     more: 'Ver el glosario →',
   },
   priceChart: {
+    changeIn: (pct: string, currency: string) => `(${pct} en ${currency})`,
+    fxEffect: 'La diferencia entre ambas se debe a la variación del tipo de cambio en el periodo',
     indicatorsLabel: 'Indicadores',
     indicator: { sma20: 'MM 20', sma50: 'MM 50', bollinger: 'Bollinger', rsi: 'RSI 14' },
     indicatorTitle: {

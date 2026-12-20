@@ -14,7 +14,7 @@ import {
   formatLocal,
   formatPercent,
   formatRatio,
-  formatTime,
+  formatWhen,
   trendClass,
 } from '../format'
 import { useApi } from '../hooks/useApi'
@@ -110,7 +110,7 @@ export function PortfolioPage() {
           <Summary p={p} />
           {p.live_as_of && (
             <p className="muted small live-note">
-              {t.portfolio.liveNote(formatTime(p.live_as_of))}
+              {t.portfolio.liveNote(formatWhen(p.live_as_of))}
             </p>
           )}
 
@@ -278,7 +278,7 @@ function Positions({ p }: { p: Portfolio }) {
               <td className="hide-mobile">{formatEur(pos.average_cost)}</td>
               <td
                 className="hide-mobile"
-                title={pos.live_as_of ? t.portfolio.priceAt(formatTime(pos.live_as_of)) : formatDate(pos.date)}
+                title={pos.live_as_of ? t.portfolio.priceAt(formatWhen(pos.live_as_of)) : formatDate(pos.date)}
               >
                 {pos.live_as_of && <span className="live-dot" aria-hidden="true" />}
                 {formatEur(pos.close)}

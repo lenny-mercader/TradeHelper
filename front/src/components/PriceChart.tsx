@@ -119,6 +119,8 @@ type Series = {
   points: Point[]
   /** Close the change is measured from (previous session for 1D, the close before the range). */
   base: number | null
+  /** Daily ranges: the same base in the stock's currency (to show both changes). */
+  baseLocal?: number | null
   inEur: boolean
 }
 
@@ -162,7 +164,12 @@ function dailySeries(history: HistoryPoint[], live: LiveQuote | null, range: Ran
   const from = start ? all.findIndex((p) => p.t >= start) : 0
   const points = from >= 0 ? all.slice(from) : []
   const before = from > 0 ? all[from - 1] : null
-  return { points, base: before?.value ?? points[0]?.value ?? null, inEur: true }
+  return {
+    points,
+    base: before?.value ?? points[0]?.value ?? null,
+    baseLocal: before?.local ?? points[0]?.local ?? null,
+    inEur: true,
+  }
 }
 
 /** Daily bars of the range in the stock's currency, today's price closing the last one. */
@@ -180,7 +187,14 @@ function dailyBars(history: HistoryPoint[], live: LiveQuote | null, range: Range
   if (live && live.session_date === last.date) {
     const bar = all[all.length - 1]
     const price = live.price_local
-    all[all.length - 1] = { ...bar, close: price, high: Math.max(bar.high, price), low: Math.min(bar.low, price) }
+    all[all.length - 1] = {
+      ...bar,
+      close: price,
+      high: Math.max(bar.high, price),
+      low: Math.min(bar.low, price),
+      // The session's volume as the page header shows it (the stored bar may lag behind).
+      volume: live.volume ?? bar.volume,
+    }
   }
   const start = rangeStart(range, last.date)
   return start ? all.filter((b) => b.time >= dateTime(start)) : all
@@ -285,6 +299,12 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
     view === 'candles'
       ? candleBase && lastBar ? (lastBar.close / candleBase - 1) * 100 : null
       : series?.base && last ? (last.value / series.base - 1) * 100 : null
+  // Daily ranges of a foreign stock: the change in the other currency too (the exchange-rate effect).
+  const otherChange = (() => {
+    if (remote || !series || !currency || currency === 'EUR' || !last) return null
+    if (view === 'candles') return series.base ? { pct: (last.value / series.base - 1) * 100, cur: 'EUR' } : null
+    return series.baseLocal ? { pct: (last.local / series.baseLocal - 1) * 100, cur: currency } : null
+  })()
   const color = change == null || change >= 0 ? 'var(--up)' : 'var(--down)'
   const money = (v: number) => (series?.inEur ? formatEur(v) : formatLocal(v, currency))
   const intraday = intradayBars
@@ -324,6 +344,12 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
           {change != null && (
             <span className={trendClass(change)}>
               <strong>{formatPercent(change)}</strong> {t.ranges.period[range]}
+              {otherChange && (
+                <span className="muted small" title={t.priceChart.fxEffect}>
+                  {' '}
+                  {t.priceChart.changeIn(formatPercent(otherChange.pct), otherChange.cur)}
+                </span>
+              )}
             </span>
           )}
         </div>

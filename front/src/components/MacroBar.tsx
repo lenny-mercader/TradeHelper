@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { useAuth } from '@clerk/react'
 import { Link } from 'react-router'
 import { api } from '../api'
-import { formatPercent, formatTime, trendClass } from '../format'
+import { formatPercent, formatWhen, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
 import {
   chosenCurrency,
@@ -89,14 +89,14 @@ function Bar() {
           </option>
         ))}
       </select>
-      <span className="macro-time muted">{t.macro.asOf(formatTime(latest))}</span>
+      <span className="macro-time muted">{t.macro.asOf(formatWhen(latest))}</span>
       {triggered > 0 && (
         <Link to="/profile?tab=alerts" className="macro-alerts">
           {t.alerts.triggeredCount(triggered)}
         </Link>
       )}
       {data.data.map((q) => (
-        <span key={q.id} className="macro-item" title={`${q.symbol} · ${formatTime(q.as_of)}`}>
+        <span key={q.id} className="macro-item" title={`${q.symbol} · ${formatWhen(q.as_of)}`}>
           <span className="macro-name">{names[q.id] ?? q.symbol}</span>
           <span className="macro-price">{price(q.id, q.price)}</span>
           <span className={trendClass(q.change_percent)}>

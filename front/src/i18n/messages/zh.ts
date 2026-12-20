@@ -363,7 +363,7 @@ export const zh: Messages = {
     stopPrice: '触发价',
     limitPrice: '限价',
     takeProfitHelp: '一旦价格上涨到您设定的价格就卖出（若开盘已高于该价则以更好价格成交）。',
-    fees: (amount: string) => `预估手续费：${amount}`,
+    fees: (amount: string) => `预估手续费：${amount}，成交时扣除`,
     feesRule: '模拟手续费：股票为金额的 0.1%（最低 1 欧元），加密货币为 0.25%。',
     note: '为什么下这笔单？（可选，记入您的交易日志）',
     notePlaceholder: '例如：季度业绩强劲；目标 +10%，止损 -5%。',
@@ -418,7 +418,7 @@ export const zh: Messages = {
     worse: (by: string) => `跑输 ${by}`,
     points: (n: string) => `${n} 个百分点`,
     cash: '可用资金',
-    reserved: (amount: string) => `${amount} 被订单占用`,
+    reserved: (amount: string) => `${amount} 被待成交订单占用（含手续费）`,
     positionsValue: '持仓市值',
     realized: '已实现盈亏',
     fees: '已付手续费',
@@ -527,7 +527,7 @@ export const zh: Messages = {
     triggeredOn: (date: string) => `已于 ${date} 达到`,
     delete: '删除',
     deleteLabel: (symbol: string) => `删除 ${symbol} 的提醒`,
-    how: '根据每个交易时段的最高价和最低价以及当日延迟价格检查。已达到的提醒会显示在市场行情栏中。',
+    how: '交易时段内每 20 分钟按各时段的最高价、最低价和延迟价格检查一次。触发的提醒会显示在市场栏中；如果您在“我的提醒”中开启了邮件，还会通过电子邮件发送。',
     triggeredCount: (n: number) => `${n} 个提醒已达到`,
   },
   calendar: {
@@ -613,6 +613,8 @@ export const zh: Messages = {
     more: '查看术语表 →',
   },
   priceChart: {
+    changeIn: (pct: string, currency: string) => `（以 ${currency} 计 ${pct}）`,
+    fxEffect: '两者之差来自该期间的汇率变动',
     indicatorsLabel: '技术指标',
     indicator: { sma20: 'MA 20', sma50: 'MA 50', bollinger: '布林带', rsi: 'RSI 14' },
     indicatorTitle: {

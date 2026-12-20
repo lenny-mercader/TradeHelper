@@ -22,11 +22,17 @@ describe('ruPlural', () => {
 
 describe('formatting follows the language', () => {
   it('puts a space before % only in French and Russian', () => {
-    expect(nb(formatPercent(1.5))).toBe('+1,5 %')
+    expect(nb(formatPercent(1.5))).toBe('+1,50 %')
     applyLocale('en')
-    expect(formatPercent(1.5)).toBe('+1.5%')
+    expect(formatPercent(1.5)).toBe('+1.50%')
     applyLocale('ru')
-    expect(nb(formatPercent(1.5))).toBe('+1,5 %')
+    expect(nb(formatPercent(1.5))).toBe('+1,50 %')
+  })
+
+  it('never shows a negative zero', () => {
+    applyLocale('fr')
+    expect(nb(formatPercent(-0.001))).toBe('0,00 %')
+    expect(nb(formatPercent(-0.006))).toBe('-0,01 %')
   })
 
   it('uses each language’s own compact units outside French', () => {

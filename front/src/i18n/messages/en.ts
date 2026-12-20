@@ -373,7 +373,7 @@ export const en: Messages = {
     limitPrice: 'Limit price',
     takeProfitHelp:
       'Sold as soon as the price rises to your price (or better, if the session already opens above it).',
-    fees: (amount: string) => `Estimated fees: ${amount}`,
+    fees: (amount: string) => `Estimated fees: ${amount}, charged when the order fills`,
     feesRule: 'Simulated fees: 0.1% of the amount (at least €1) for a stock, 0.25% for a cryptocurrency.',
     note: 'Why this order? (optional, for your journal)',
     notePlaceholder: 'E.g. strong quarterly results; target +10%, stop-loss at -5%.',
@@ -434,7 +434,7 @@ export const en: Messages = {
     worse: (by: string) => `You trail it by ${by}`,
     points: (n: string, many: boolean) => `${n} percentage ${many ? 'points' : 'point'}`,
     cash: 'Available cash',
-    reserved: (amount: string) => `${amount} reserved by orders`,
+    reserved: (amount: string) => `${amount} reserved by pending orders, fees included`,
     positionsValue: 'Positions value',
     realized: 'Realized gains',
     fees: 'Fees paid',
@@ -547,7 +547,7 @@ export const en: Messages = {
     triggeredOn: (date: string) => `Reached on ${date}`,
     delete: 'Delete',
     deleteLabel: (symbol: string) => `Delete the alert on ${symbol}`,
-    how: 'Checked against each session’s high and low and today’s delayed price. Reached alerts show in the market bar.',
+    how: 'Checked every 20 minutes during sessions, against each session’s high and low and the delayed price. A triggered alert shows in the market bar and, if you turned it on in My alerts, arrives by e-mail.',
     triggeredCount: (n: number) => (n > 1 ? `${n} alerts reached` : '1 alert reached'),
   },
   calendar: {
@@ -565,7 +565,7 @@ export const en: Messages = {
     mine: 'Your stocks',
   },
   macro: {
-    asOf: (time: string) => `at ${time}`,
+    asOf: (time: string) => `updated ${time}`,
     bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} bp`),
     currency: "Display currency",
     currencyHint: "Amounts converted from euros at the latest ECB rate. Amounts you enter stay in euros.",
@@ -634,6 +634,8 @@ export const en: Messages = {
     more: 'See the glossary →',
   },
   priceChart: {
+    changeIn: (pct: string, currency: string) => `(${pct} in ${currency})`,
+    fxEffect: 'The gap between the two is the exchange-rate move over the period',
     indicatorsLabel: 'Indicators',
     indicator: { sma20: 'MA 20', sma50: 'MA 50', bollinger: 'Bollinger', rsi: 'RSI 14' },
     indicatorTitle: {

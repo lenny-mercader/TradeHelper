@@ -375,7 +375,7 @@ export const fr = {
     limitPrice: 'Prix limite',
     takeProfitHelp:
       'Vendu dès que le cours monte jusqu’à votre prix (ou mieux, si la séance ouvre déjà au-dessus).',
-    fees: (amount: string) => `Frais estimés : ${amount}`,
+    fees: (amount: string) => `Frais estimés : ${amount}, prélevés à l’exécution`,
     feesRule: 'Frais simulés : 0,1 % du montant (1 € minimum) pour une action, 0,25 % pour une cryptomonnaie.',
     note: 'Pourquoi cet ordre ? (facultatif, pour votre journal)',
     notePlaceholder: 'Ex. : bons résultats trimestriels ; objectif +10 %, stop-loss à -5 %.',
@@ -437,7 +437,7 @@ export const fr = {
     // A gap between two percentages is in points, not in %.
     points: (n: string, many: boolean) => `${n} ${many ? 'points' : 'point'}`,
     cash: 'Liquidités disponibles',
-    reserved: (amount: string) => `${amount} réservés par des ordres`,
+    reserved: (amount: string) => `${amount} réservés par des ordres en attente, frais compris`,
     positionsValue: 'Valeur des positions',
     realized: 'Plus-values réalisées',
     fees: 'Frais payés',
@@ -551,7 +551,7 @@ export const fr = {
     triggeredOn: (date: string) => `Atteint le ${date}`,
     delete: 'Supprimer',
     deleteLabel: (symbol: string) => `Supprimer l’alerte sur ${symbol}`,
-    how: 'Vérifiées sur les plus hauts et plus bas de chaque séance et le cours différé du jour. Les alertes atteintes s’affichent dans le bandeau des marchés.',
+    how: 'Vérifiées toutes les 20 minutes pendant les séances, sur les plus hauts et plus bas de chaque séance et le cours différé. Une alerte atteinte s’affiche dans le bandeau des marchés et, si vous l’avez activé dans Mes alertes, arrive par e-mail.',
     triggeredCount: (n: number) => (n > 1 ? `${n} alertes atteintes` : '1 alerte atteinte'),
   },
   calendar: {
@@ -569,7 +569,7 @@ export const fr = {
     mine: 'Vos actions',
   },
   macro: {
-    asOf: (time: string) => `à ${time}`,
+    asOf: (time: string) => `mis à jour : ${time}`,
     bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} pb`),
     currency: "Devise d'affichage",
     currencyHint: "Montants convertis depuis l'euro au dernier taux BCE. Les montants saisis restent en euros.",
@@ -638,6 +638,8 @@ export const fr = {
     more: 'Voir le glossaire →',
   },
   priceChart: {
+    changeIn: (pct: string, currency: string) => `(soit ${pct} en ${currency})`,
+    fxEffect: 'L’écart entre les deux vient de la variation du taux de change sur la période',
     indicatorsLabel: 'Indicateurs',
     indicator: { sma20: 'MM 20', sma50: 'MM 50', bollinger: 'Bollinger', rsi: 'RSI 14' },
     indicatorTitle: {

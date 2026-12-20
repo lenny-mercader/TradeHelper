@@ -51,14 +51,14 @@ def build_quote(
     previous = rows[1] if len(rows) > 1 else None
     converter = fx.Converter(session, instrument.currency, since=rows[-1].date)
     close = converter.to_eur(float(latest.close), latest.date)
-    prev_close = converter.to_eur(float(previous.close), previous.date) if previous else None
 
     quote.date = latest.date
     quote.close = close
     quote.close_local = float(latest.close)
     quote.volume = latest.volume
-    if close is not None and prev_close:
-        quote.change_percent = (close / prev_close - 1) * 100
+    # In the quoting currency, like the live quotes and the market map.
+    if previous is not None and previous.close:
+        quote.change_percent = (float(latest.close) / float(previous.close) - 1) * 100
     return quote
 
 

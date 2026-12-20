@@ -376,7 +376,7 @@ export const ru: Messages = {
     limitPrice: 'Лимитная цена',
     takeProfitHelp:
       'Продаётся, как только цена поднимется до вашей (или лучше, если сессия уже откроется выше).',
-    fees: (amount: string) => `Оценка комиссии: ${amount}`,
+    fees: (amount: string) => `Оценка комиссии: ${amount}, списывается при исполнении`,
     feesRule: 'Условная комиссия: 0,1 % суммы (не менее 1 €) для акции, 0,25 % для криптовалюты.',
     note: 'Почему эта заявка? (необязательно, для вашего журнала)',
     notePlaceholder: 'Напр.: хорошие квартальные результаты; цель +10 %, стоп-лосс на -5 %.',
@@ -437,7 +437,7 @@ export const ru: Messages = {
     worse: (by: string) => `Вы отстаёте на ${by}`,
     points: (n: string) => `${n} п. п.`,
     cash: 'Доступные средства',
-    reserved: (amount: string) => `${amount} зарезервировано ордерами`,
+    reserved: (amount: string) => `${amount} зарезервировано ожидающими ордерами, включая комиссии`,
     positionsValue: 'Стоимость позиций',
     realized: 'Реализованная прибыль',
     fees: 'Уплаченные комиссии',
@@ -550,7 +550,7 @@ export const ru: Messages = {
     triggeredOn: (date: string) => `Достигнуто ${date}`,
     delete: 'Удалить',
     deleteLabel: (symbol: string) => `Удалить оповещение по ${symbol}`,
-    how: 'Проверяются по максимуму и минимуму каждой сессии и задержанной цене дня. Сработавшие оповещения видны в рыночной строке.',
+    how: 'Проверяются каждые 20 минут во время торгов по максимуму и минимуму каждой сессии и цене с задержкой. Сработавшее оповещение появляется в строке рынков и, если вы включили это в разделе «Мои оповещения», приходит на e-mail.',
     triggeredCount: (n: number) => `Сработало оповещений: ${n}`,
   },
   calendar: {
@@ -568,7 +568,7 @@ export const ru: Messages = {
     mine: 'Ваши акции',
   },
   macro: {
-    asOf: (time: string) => `в ${time}`,
+    asOf: (time: string) => `обновлено: ${time}`,
     bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} б.п.`),
     currency: "Валюта отображения",
     currencyHint: "Суммы пересчитаны из евро по последнему курсу ЕЦБ. Вводимые суммы остаются в евро.",
@@ -637,6 +637,8 @@ export const ru: Messages = {
     more: 'Открыть словарь →',
   },
   priceChart: {
+    changeIn: (pct: string, currency: string) => `(${pct} в ${currency})`,
+    fxEffect: 'Разница между ними — изменение валютного курса за период',
     indicatorsLabel: 'Индикаторы',
     indicator: { sma20: 'СС 20', sma50: 'СС 50', bollinger: 'Боллинджер', rsi: 'RSI 14' },
     indicatorTitle: {
