@@ -636,7 +636,7 @@ export type RealSummary = {
   taxes: number
   plans: Record<string, TradePlan>
   journal: RealJournal
-  closed: { symbol: string; day: string; gain: number; percent: number; stop_kept: boolean | null }[]
+  closed: { symbol: string; day: string; gain: number; percent: number | null; stop_kept: boolean | null }[]
 }
 export type RealJournal = {
   trades: number

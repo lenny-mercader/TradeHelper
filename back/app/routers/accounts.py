@@ -89,7 +89,7 @@ class ClosedOut(BaseModel):
     symbol: str
     day: dt.date
     gain: float
-    percent: float
+    percent: float | None
     stop_kept: bool | None
 
 

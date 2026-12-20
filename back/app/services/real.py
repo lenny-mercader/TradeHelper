@@ -43,8 +43,9 @@ class Closed:
     stop_kept: bool | None = None
 
     @property
-    def percent(self) -> float:
-        return self.gain / self.cost * 100 if self.cost else 0.0
+    def percent(self) -> float | None:
+        # None for free shares (nothing paid): no percentage of nothing.
+        return self.gain / self.cost * 100 if self.cost > 0.005 else None
 
 
 @dataclass
@@ -140,6 +141,11 @@ def plans(trades: list[RealTrade], held: set[str]) -> dict[str, dict]:
     return out
 
 
+def _mean(values: list[float | None]) -> float | None:
+    known = [v for v in values if v is not None]
+    return sum(known) / len(known) if known else None
+
+
 def journal(closed: list[Closed]) -> dict:
     """The scoreboard of the sales: hit rate, average gain and loss, payoff, worst loss, stops kept."""
     wins = [c for c in closed if c.gain > 0]
@@ -151,8 +157,8 @@ def journal(closed: list[Closed]) -> dict:
         "trades": len(closed),
         "wins": len(wins),
         "win_rate": len(wins) / len(closed) * 100 if closed else None,
-        "average_gain": sum(c.percent for c in wins) / len(wins) if wins else None,
-        "average_loss": sum(c.percent for c in losses) / len(losses) if losses else None,
+        "average_gain": _mean([c.percent for c in wins]),
+        "average_loss": _mean([c.percent for c in losses]),
         # Average gain over average loss, in EUR: above 1, a win pays more than a loss costs.
         "payoff": avg_win / -avg_loss if avg_win is not None and avg_loss else None,
         "worst": min((c.gain for c in losses), default=None),

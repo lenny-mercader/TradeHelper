@@ -75,3 +75,10 @@ def test_journal_counts_wins_losses_payoff_and_kept_stops():
     assert j["average_gain"] == 80 and j["average_loss"] == -20
     assert j["payoff"] == 2 and j["worst"] == -20
     assert (j["stops"], j["stops_kept"]) == (1, 0)
+
+
+def test_free_shares_sold_count_as_a_win_without_a_percentage():
+    book = real.build([_t("buy", 1, 1, 10, symbol="AMZN"), _t("bonus", 2, 0, 10, symbol="AMZN"), _t("sell", 3, 1, 12, symbol="AMZN")])
+    j = real.journal(book.closed)
+    assert (j["wins"], j["average_gain"]) == (1, None)
+    assert book.closed[0].percent is None
