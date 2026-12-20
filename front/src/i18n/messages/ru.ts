@@ -233,6 +233,12 @@ export const ru: Messages = {
     southAmerica: 'Южная Америка',
   },
   catalog: {
+    screenFromHigh: 'Близко к 52-нед. максимуму (%)',
+    screenFromHighHint: 'напр. 5',
+    screenRelVolume: 'Мин. относит. объём',
+    screenRelVolumeHint: 'напр. 2',
+    colFromHigh: 'От 52-нед. макс.',
+    colRelVolume: 'Относ. объём',
     screener: 'Расширенные фильтры',
     screenCap: 'Капитализация (млрд €)',
     screenPe: 'P/E',

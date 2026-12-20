@@ -43,6 +43,23 @@ _EPS = Instrument.profile["trailingEps"].astext.cast(Float)
 def _pe(close):
     return case((_EPS > 0, close.cast(Float) / _EPS), else_=None).label("pe")
 
+
+# 52-week high and average daily volume from the profile (in the stock's currency / shares).
+_HIGH_52W = Instrument.profile["fiftyTwoWeekHigh"].astext.cast(Float)
+_AVG_VOLUME = Instrument.profile["averageVolume"].astext.cast(Float)
+
+
+def _from_high(close):
+    """% below the 52-week high (0 at a new high, never above: the profile's high can lag)."""
+    return case(
+        (_HIGH_52W > 0, func.least(close.cast(Float) / _HIGH_52W * 100 - 100, 0.0)), else_=None
+    ).label("from_high")
+
+
+def _rel_volume(volume):
+    """The session's volume over the average daily volume: 2 = twice the usual activity."""
+    return case((_AVG_VOLUME > 0, volume.cast(Float) / _AVG_VOLUME), else_=None).label("rel_volume")
+
 _MARKET_CAP_RAW = Instrument.profile["marketCap"].astext.cast(Float)
 _PROFILE_PRICE = Instrument.profile["currentPrice"].astext.cast(Float)
 
@@ -75,7 +92,7 @@ def market_cap_eur(close):
         else_=local / _LATEST_FX_RATE,
     )
 
-Sort = Literal["change", "market_cap", "name"]
+Sort = Literal["change", "market_cap", "name", "from_high", "rel_volume"]
 
 
 @dataclass
@@ -90,6 +107,8 @@ class CatalogRow:
     market_cap: float | None  # EUR
     date: dt.date | None  # the session the price and change describe
     pe: float | None = None  # current close / trailing EPS
+    from_high: float | None = None  # % below the 52-week high
+    rel_volume: float | None = None  # session volume / average volume
 
 
 @dataclass
@@ -117,6 +136,8 @@ def _us_rows():
             change.label("change_percent"),
             market_cap_eur(UsSnapshot.close).label("market_cap"),
             _pe(UsSnapshot.close),
+            _from_high(UsSnapshot.close),
+            _rel_volume(UsSnapshot.volume),
         )
         .select_from(Instrument)
         .join(UsSnapshot, UsSnapshot.symbol == Instrument.symbol)
@@ -153,6 +174,8 @@ def _world_rows():
             change.label("change_percent"),
             func.coalesce(cap_eur, market_cap_eur(WorldSnapshot.close)).label("market_cap"),
             _pe(WorldSnapshot.close),
+            _from_high(WorldSnapshot.close),
+            _rel_volume(WorldSnapshot.volume),
         )
         .select_from(Instrument)
         .join(WorldSnapshot, WorldSnapshot.symbol == Instrument.symbol)
@@ -174,6 +197,7 @@ def _international_rows():
             DailyPrice.symbol,
             DailyPrice.date,
             DailyPrice.close,
+            DailyPrice.volume,
             func.row_number()
             .over(partition_by=DailyPrice.symbol, order_by=DailyPrice.date.desc())
             .label("rank"),
@@ -204,6 +228,8 @@ def _international_rows():
             change.label("change_percent"),
             market_cap_eur(latest.c.close).label("market_cap"),
             _pe(latest.c.close),
+            _from_high(latest.c.close),
+            _rel_volume(latest.c.volume),
         )
         .select_from(Instrument)
         .join(latest, (latest.c.symbol == Instrument.symbol) & (latest.c.rank == 1))
@@ -223,6 +249,8 @@ def search(
     max_cap: float | None = None,
     min_pe: float | None = None,
     max_pe: float | None = None,
+    max_from_high: float | None = None,
+    min_rel_volume: float | None = None,
     sort: Sort = "market_cap",
     descending: bool = True,
     page: int = 1,
@@ -258,6 +286,11 @@ def search(
         stmt = stmt.where(union.c.pe >= min_pe)
     if max_pe is not None:
         stmt = stmt.where(union.c.pe <= max_pe)
+    # Within this many % of the 52-week high (5: at most 5 % below it).
+    if max_from_high is not None:
+        stmt = stmt.where(union.c.from_high >= -max_from_high)
+    if min_rel_volume is not None:
+        stmt = stmt.where(union.c.rel_volume >= min_rel_volume)
 
     total = session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
 
@@ -265,6 +298,8 @@ def search(
         "change": union.c.change_percent,
         "market_cap": union.c.market_cap,
         "name": union.c.name,
+        "from_high": union.c.from_high,
+        "rel_volume": union.c.rel_volume,
     }[sort]
     # NULLS LAST regardless of direction: unfilled market cap/sector shouldn't dominate the top.
     order = order_column.desc().nulls_last() if descending else order_column.asc().nulls_last()
@@ -288,6 +323,8 @@ def search(
             change_percent=r.change_percent,
             market_cap=r.market_cap,
             pe=r.pe,
+            from_high=r.from_high,
+            rel_volume=r.rel_volume,
             date=r.date,
         )
         for r in page_rows

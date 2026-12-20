@@ -15,10 +15,25 @@ import { useT } from '../i18n/context'
 import { sessionInProgress } from '../marketHours'
 
 /** Default direction when a column is first chosen: names A to Z, figures largest first. */
-const FIRST_ORDER: Record<CatalogSort, 'asc' | 'desc'> = { name: 'asc', change: 'desc', market_cap: 'desc' }
+const FIRST_ORDER: Record<CatalogSort, 'asc' | 'desc'> = {
+  name: 'asc',
+  change: 'desc',
+  market_cap: 'desc',
+  from_high: 'desc', // closest to the high first
+  rel_volume: 'desc',
+}
 
 /** Pro mode's screener bounds, as typed (market cap in billions of EUR), kept in the URL. */
-const SCREEN_KEYS = ['min_cap', 'max_cap', 'min_pe', 'max_pe', 'min_change', 'max_change'] as const
+const SCREEN_KEYS = [
+  'min_cap',
+  'max_cap',
+  'min_pe',
+  'max_pe',
+  'min_change',
+  'max_change',
+  'max_from_high',
+  'min_rel_volume',
+] as const
 type ScreenKey = (typeof SCREEN_KEYS)[number]
 type Screen = Partial<Record<ScreenKey, string>>
 
@@ -306,6 +321,26 @@ export function CatalogPage() {
                     })}
                   </div>
                 ))}
+                {(
+                  [
+                    ['max_from_high', t.catalog.screenFromHigh, t.catalog.screenFromHighHint],
+                    ['min_rel_volume', t.catalog.screenRelVolume, t.catalog.screenRelVolumeHint],
+                  ] as const
+                ).map(([k, label, hint]) => (
+                  <div key={k} className="screener-row">
+                    <span>{label}</span>
+                    <input
+                      type="number"
+                      inputMode="decimal"
+                      step="any"
+                      min="0"
+                      aria-label={label}
+                      placeholder={hint}
+                      value={screen[k] ?? ''}
+                      onChange={(e) => update({ screen: { ...screen, [k]: e.target.value } })}
+                    />
+                  </div>
+                ))}
               </div>
             )}
           </div>
@@ -370,6 +405,8 @@ export function CatalogPage() {
                     {sortHeader('change', t.catalog.colChange)}
                     {sortHeader('market_cap', t.catalog.colCap, 'hide-mobile')}
                     {pro && <th className="hide-mobile">{t.catalog.colPe}</th>}
+                    {pro && sortHeader('from_high', t.catalog.colFromHigh, 'hide-mobile')}
+                    {pro && sortHeader('rel_volume', t.catalog.colRelVolume, 'hide-mobile')}
                     <th className="actions-col">
                       <span className="sr-only">{t.catalog.colActions}</span>
                     </th>
@@ -412,6 +449,12 @@ export function CatalogPage() {
                       {pro && (
                         <td className="muted hide-mobile">
                           {r.pe != null ? r.pe.toLocaleString(intlTag(), { maximumFractionDigits: 1 }) : '—'}
+                        </td>
+                      )}
+                      {pro && <td className="muted hide-mobile">{formatPercent(r.from_high)}</td>}
+                      {pro && (
+                        <td className={`hide-mobile ${(r.rel_volume ?? 0) >= 2 ? 'up' : 'muted'}`}>
+                          {r.rel_volume != null ? `${r.rel_volume.toLocaleString(intlTag(), { maximumFractionDigits: 1 })}×` : '—'}
                         </td>
                       )}
                       <td className="actions-col">

@@ -225,6 +225,12 @@ export const zh: Messages = {
     southAmerica: '南美洲',
   },
   catalog: {
+    screenFromHigh: '接近 52 周高点（%）',
+    screenFromHighHint: '例如 5',
+    screenRelVolume: '最低相对成交量',
+    screenRelVolumeHint: '例如 2',
+    colFromHigh: '距 52 周高点',
+    colRelVolume: '相对成交量',
     screener: '高级筛选',
     screenCap: '市值（十亿欧元）',
     screenPe: '市盈率',

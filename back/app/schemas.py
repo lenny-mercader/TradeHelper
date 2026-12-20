@@ -212,6 +212,8 @@ class CatalogRow(BaseModel):
     # EUR, like `close` — "—" until the instrument's profile is loaded.
     market_cap: float | None
     pe: float | None = None  # current close / trailing EPS; null without positive earnings
+    from_high: float | None = None  # % below the 52-week high (0 = at the high)
+    rel_volume: float | None = None  # session volume / average daily volume
     date: dt.date | None  # the session the price and change describe
 
 

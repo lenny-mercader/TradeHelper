@@ -253,6 +253,10 @@ export type CatalogRow = {
   market_cap: number | null
   /** Current close / trailing EPS; null without positive earnings or before the profile loads. */
   pe?: number | null
+  /** % below the 52-week high (0 = at the high). */
+  from_high?: number | null
+  /** The session's volume over the average daily volume. */
+  rel_volume?: number | null
   /** The session the price and change describe (each market has its own). */
   date: string | null
 }
@@ -307,7 +311,7 @@ export type CryptoFilters = {
   page: number
 }
 
-export type CatalogSort = 'change' | 'market_cap' | 'name'
+export type CatalogSort = 'change' | 'market_cap' | 'name' | 'from_high' | 'rel_volume'
 
 export type CatalogFilters = {
   q?: string

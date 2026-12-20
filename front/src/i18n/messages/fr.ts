@@ -232,6 +232,12 @@ export const fr = {
     southAmerica: 'Amérique du Sud',
   },
   catalog: {
+    screenFromHigh: 'Proche du plus haut 52 sem. (%)',
+    screenFromHighHint: 'ex. 5',
+    screenRelVolume: 'Volume relatif min.',
+    screenRelVolumeHint: 'ex. 2',
+    colFromHigh: 'Vs plus haut 52 s.',
+    colRelVolume: 'Vol. relatif',
     screener: 'Filtres avancés',
     screenCap: 'Capitalisation (Md€)',
     screenPe: 'PER',

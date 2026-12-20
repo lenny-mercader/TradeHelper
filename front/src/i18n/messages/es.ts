@@ -231,6 +231,12 @@ export const es: Messages = {
     southAmerica: 'América del Sur',
   },
   catalog: {
+    screenFromHigh: 'Cerca del máximo de 52 sem. (%)',
+    screenFromHighHint: 'p. ej. 5',
+    screenRelVolume: 'Volumen relativo mín.',
+    screenRelVolumeHint: 'p. ej. 2',
+    colFromHigh: 'Vs máx. 52 sem.',
+    colRelVolume: 'Vol. relativo',
     screener: 'Filtros avanzados',
     screenCap: 'Capitalización (mil M€)',
     screenPe: 'PER',

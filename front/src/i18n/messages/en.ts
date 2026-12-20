@@ -230,6 +230,12 @@ export const en: Messages = {
     southAmerica: 'South America',
   },
   catalog: {
+    screenFromHigh: 'Near 52-week high (%)',
+    screenFromHighHint: 'e.g. 5',
+    screenRelVolume: 'Min. relative volume',
+    screenRelVolumeHint: 'e.g. 2',
+    colFromHigh: 'Vs 52-wk high',
+    colRelVolume: 'Rel. volume',
     screener: 'Pro filters',
     screenCap: 'Market cap (€bn)',
     screenPe: 'P/E',
