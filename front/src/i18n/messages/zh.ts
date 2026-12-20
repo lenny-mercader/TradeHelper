@@ -344,6 +344,7 @@ export const zh: Messages = {
     cryptoDay: (date: string) => `${date}（UTC）`,
   },
   stock: {
+    openTradingView: 'TradingView ↗',
     newsTitle: '新闻',
     newsSource: '来自 Yahoo Finance 的英文标题，点击打开发布方网站。',
     notFoundTitle: '找不到股票',

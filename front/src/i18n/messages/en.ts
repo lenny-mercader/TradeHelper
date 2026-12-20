@@ -351,6 +351,7 @@ export const en: Messages = {
     cryptoDay: (date: string) => `Day of ${date} (UTC)`,
   },
   stock: {
+    openTradingView: 'TradingView ↗',
     newsTitle: 'News',
     newsSource: 'Headlines from Yahoo Finance. They open the publisher’s site.',
     notFoundTitle: 'Stock not found',

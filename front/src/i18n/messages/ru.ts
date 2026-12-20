@@ -354,6 +354,7 @@ export const ru: Messages = {
     cryptoDay: (date: string) => `Сутки ${date} (UTC)`,
   },
   stock: {
+    openTradingView: 'TradingView ↗',
     newsTitle: 'Новости',
     newsSource: 'Заголовки Yahoo Finance на английском. Открывают сайт издателя.',
     notFoundTitle: 'Акция не найдена',

@@ -353,6 +353,7 @@ export const fr = {
     cryptoDay: (date: string) => `Journée du ${date} (UTC)`,
   },
   stock: {
+    openTradingView: 'TradingView ↗',
     newsTitle: 'Actualités',
     newsSource: 'Titres de Yahoo Finance, en anglais. Ouvrent le site de l’éditeur.',
     notFoundTitle: 'Action introuvable',
