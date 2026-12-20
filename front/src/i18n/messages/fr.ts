@@ -88,6 +88,7 @@ export const fr = {
   market: {
     title: 'Marché',
     showNews: '› Afficher l’actualité',
+    showWatchlist: '› Afficher Ma liste',
     moversNote:
       'Plus fortes variations de la séance aux États-Unis, parmi les actions à plus de 1 $ ayant échangé plus de 200 000 titres (hors divisions d’actions).',
     gainers: 'Plus fortes hausses',
@@ -105,6 +106,8 @@ export const fr = {
     signInPitch: 'Créez un compte gratuit pour suivre vos actions et trader en argent fictif.',
   },
   heatmap: {
+    fullScreen: '⛶ Plein écran',
+    exitFullScreen: '✕ Quitter le plein écran',
     title: 'Carte du marché',
     byCap: (n: number) =>
       `Les ${n} plus grosses capitalisations, par secteur. Taille : capitalisation · couleur : variation du jour. Cliquez sur une case pour ouvrir l’action.`,

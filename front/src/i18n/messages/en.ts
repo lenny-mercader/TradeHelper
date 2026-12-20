@@ -86,6 +86,7 @@ export const en: Messages = {
   market: {
     title: 'Market',
     showNews: '› Show the news',
+    showWatchlist: '› Show My list',
     moversNote:
       'Biggest moves of the US session, among stocks above $1 that traded more than 200,000 shares (stock splits excluded).',
     gainers: 'Top gainers',
@@ -103,6 +104,8 @@ export const en: Messages = {
     signInPitch: 'Create a free account to follow your stocks and trade with paper money.',
   },
   heatmap: {
+    fullScreen: '⛶ Full screen',
+    exitFullScreen: '✕ Exit full screen',
     title: 'Market map',
     byCap: (n: number) =>
       `The ${n} largest companies, by sector. Size: market cap · color: today’s change. Click a tile to open the stock.`,

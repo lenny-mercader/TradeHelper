@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { api, type HeatmapTile } from '../api'
 import { countryLabel } from '../countryGroups'
@@ -111,6 +111,18 @@ export function HeatmapPanel({ limit = 150 }: Props) {
     { keepPrevious: true },
   )
   const gridRef = useRef<HTMLDivElement>(null)
+  // Full screen: the panel covers the window (works on phones too, unlike the Fullscreen API).
+  const [full, setFull] = useState(false)
+  useEffect(() => {
+    if (!full) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setFull(false)
+    document.addEventListener('keydown', onKey)
+    document.body.classList.add('no-scroll')
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.classList.remove('no-scroll')
+    }
+  }, [full])
   const { width, height } = useElementSize(gridRef)
 
   function choose(next: MarketChoice) {
@@ -140,7 +152,7 @@ export function HeatmapPanel({ limit = 150 }: Props) {
   const count = heat.data?.tiles.length ?? 0
 
   return (
-    <section className="panel heatmap-panel">
+    <section className={`panel heatmap-panel${full ? ' heatmap-full' : ''}`}>
       <div className="heatmap-head">
         <div>
           <div className="heatmap-title-row">
@@ -167,6 +179,14 @@ export function HeatmapPanel({ limit = 150 }: Props) {
             </p>
           )}
         </div>
+        <button
+          type="button"
+          className="secondary heatmap-full-toggle"
+          aria-pressed={full}
+          onClick={() => setFull((f) => !f)}
+        >
+          {full ? t.heatmap.exitFullScreen : t.heatmap.fullScreen}
+        </button>
         <div className="heatmap-legend" aria-label={t.heatmap.legend}>
           {LEGEND_STEPS.map((p) => (
             <span key={p} style={{ background: tileColor(p) }}>

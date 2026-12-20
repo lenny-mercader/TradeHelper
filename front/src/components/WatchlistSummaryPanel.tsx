@@ -8,9 +8,10 @@ import { SessionInfo } from './SessionInfo'
 
 type Props = {
   quotes: Quote[]
+  onClose?: () => void
 }
 
-export function WatchlistSummaryPanel({ quotes }: Props) {
+export function WatchlistSummaryPanel({ quotes, onClose }: Props) {
   const t = useT()
   const { gainers, losers } = splitGainersLosers(quotes)
   const favorites = quotes.filter((q) => q.favorite)
@@ -21,9 +22,19 @@ export function WatchlistSummaryPanel({ quotes }: Props) {
     <aside className="watchlist-panel">
       <div className="panel-head">
         <h2>{t.watchSummary.title}</h2>
-        <Link to="/watchlist" className="panel-link">
-          {t.watchSummary.seeAll}
-        </Link>
+        <span>
+          <Link to="/watchlist" className="panel-link">
+            {t.watchSummary.seeAll}
+          </Link>
+          {onClose && (
+            <>
+              {' · '}
+              <button type="button" className="link" onClick={onClose}>
+                {t.news.hide}
+              </button>
+            </>
+          )}
+        </span>
       </div>
       {mainDate && (
         <p className="muted small panel-session">

@@ -53,6 +53,8 @@ function MoversTable({ title, movers }: { title: string; movers: Mover[] }) {
 
 type HomeState = {
   newsOpen: boolean
+  // "Ma liste" in the right column (signed in): can be hidden to give the map more room.
+  watchOpen?: boolean
 }
 
 // News starts open on desktop; the mobile layout below the breakpoint always starts collapsed
@@ -71,6 +73,8 @@ export function MarketPage() {
   // everything else down a phone screen. Reacts live to resizing, not just the page load width.
   const isMobile = useMediaQuery('(max-width: 767px)')
   const newsOpen = homeState.newsOpen && !isMobile
+  const watchOpen = homeState.watchOpen !== false
+  const watchHidden = isSignedIn === true && !watchOpen
 
   return (
     <>
@@ -80,17 +84,22 @@ export function MarketPage() {
       {/* Reopening lives right where the sidebar itself would be, not off in the page header:
           hidden on mobile too, since the sidebar never shows there (see `newsOpen` below) —
           the "Actualité" nav tab covers mobile instead. */}
-      {!isMobile && !newsOpen && (
-        <button
-          type="button"
-          className="secondary news-reopen"
-          onClick={() => updateHome({ newsOpen: true })}
-        >
-          {t.market.showNews}
-        </button>
+      {((!isMobile && !newsOpen) || watchHidden) && (
+        <div className="home-reopen">
+          {!isMobile && !newsOpen && (
+            <button type="button" className="secondary news-reopen" onClick={() => updateHome({ newsOpen: true })}>
+              {t.market.showNews}
+            </button>
+          )}
+          {watchHidden && (
+            <button type="button" className="secondary news-reopen" onClick={() => updateHome({ watchOpen: true })}>
+              {t.market.showWatchlist}
+            </button>
+          )}
+        </div>
       )}
 
-      <div className={`home-layout-v2${newsOpen ? '' : ' news-collapsed'}`}>
+      <div className={`home-layout-v2${newsOpen ? '' : ' news-collapsed'}${watchHidden ? ' watch-collapsed' : ''}`}>
         {newsOpen && <NewsSidebar onClose={() => updateHome({ newsOpen: false })} />}
 
         <div className="home-center">
@@ -135,10 +144,10 @@ export function MarketPage() {
             <SignInPrompt message={t.market.signInPitch} />
           </aside>
         )}
-        {isSignedIn && (
+        {isSignedIn && watchOpen && (
           <>
             <Status loading={watchlist.loading} error={watchlist.error} />
-            {watchlist.data && <WatchlistSummaryPanel quotes={watchlist.data} />}
+            {watchlist.data && <WatchlistSummaryPanel quotes={watchlist.data} onClose={() => updateHome({ watchOpen: false })} />}
           </>
         )}
       </div>

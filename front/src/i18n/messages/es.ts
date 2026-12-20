@@ -87,6 +87,7 @@ export const es: Messages = {
   market: {
     title: 'Mercado',
     showNews: '› Mostrar las noticias',
+    showWatchlist: '› Mostrar Mi lista',
     moversNote:
       'Mayores variaciones de la sesión en Estados Unidos, entre las acciones de más de 1 $ que negociaron más de 200 000 títulos (sin contar desdoblamientos).',
     gainers: 'Mayores subidas',
@@ -104,6 +105,8 @@ export const es: Messages = {
     signInPitch: 'Cree una cuenta gratuita para seguir sus acciones y operar con dinero ficticio.',
   },
   heatmap: {
+    fullScreen: '⛶ Pantalla completa',
+    exitFullScreen: '✕ Salir de pantalla completa',
     title: 'Mapa del mercado',
     byCap: (n: number) =>
       `Las ${n} mayores capitalizaciones, por sector. Tamaño: capitalización · color: variación del día. Haga clic en una casilla para abrir la acción.`,

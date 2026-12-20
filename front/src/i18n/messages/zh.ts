@@ -84,6 +84,7 @@ export const zh: Messages = {
   market: {
     title: '市场',
     showNews: '› 显示新闻',
+    showWatchlist: '› 显示我的列表',
     moversNote: '美国本交易日涨跌幅最大的股票，限股价高于 1 美元、成交量超过 20 万股的股票（不含拆股）。',
     gainers: '涨幅榜',
     losers: '跌幅榜',
@@ -100,6 +101,8 @@ export const zh: Messages = {
     signInPitch: '创建免费账户，关注您的股票并用模拟资金交易。',
   },
   heatmap: {
+    fullScreen: '⛶ 全屏',
+    exitFullScreen: '✕ 退出全屏',
     title: '市场热力图',
     byCap: (n: number) => `市值最大的 ${n} 家公司，按行业分组。大小：市值 · 颜色：当日涨跌。点击方块打开股票。`,
     byTurnover: '大小：本交易日成交额（市值尚未加载）· 颜色：当日涨跌',

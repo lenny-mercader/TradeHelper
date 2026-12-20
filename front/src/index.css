@@ -5405,3 +5405,39 @@ body:has(.compare-tray) main {
   display: inline-block;
   cursor: pointer;
 }
+
+/* Market map in full screen: the panel covers the window, the map fills what the head leaves. */
+.heatmap-panel.heatmap-full {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  margin: 0;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+
+.heatmap-full .heatmap-grid {
+  flex: 1;
+  height: auto;
+  min-height: 320px;
+}
+
+body.no-scroll {
+  overflow: hidden;
+}
+
+.home-layout-v2.watch-collapsed {
+  grid-template-columns: clamp(220px, 20vw, 280px) minmax(0, 1fr);
+}
+
+.home-layout-v2.news-collapsed.watch-collapsed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.home-reopen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
