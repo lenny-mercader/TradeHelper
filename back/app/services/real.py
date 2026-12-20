@@ -172,3 +172,65 @@ def add_trade(
     )
     session.add(trade)
     return trade
+
+
+@dataclass
+class ImportResult:
+    imported: int
+    duplicates: int  # already imported from an earlier file
+    ignored: int  # transfers, card payments, interest
+    unresolved: list[str]  # securities not found: to enter by hand
+
+
+def import_trade_republic(session: Session, settings, user_id: str, account: Account, text: str) -> ImportResult:
+    from app.providers import yahoo
+    from app.providers.common import NotFoundError, ProviderError
+    from app.services import instruments, tr_import
+
+    parsed = tr_import.parse(text)
+    known = set(
+        session.scalars(
+            select(RealTrade.external_id).where(RealTrade.account_id == account.id, RealTrade.external_id.is_not(None))
+        )
+    )
+    symbols: dict[str, str | None] = {}
+    unresolved: list[str] = []
+    imported = duplicates = 0
+    for row in parsed.rows:
+        if row.external_id in known:
+            duplicates += 1
+            continue
+        if row.isin not in symbols:
+            symbol = None
+            try:
+                symbol = tr_import.resolve(row.isin, row.name, row.crypto, yahoo.search)
+                if symbol:
+                    instruments.ensure_loaded(session, settings, symbol)
+            except (NotFoundError, ProviderError):
+                symbol = None
+            symbols[row.isin] = symbol
+            if symbol is None:
+                unresolved.append(f"{row.name} ({row.isin})")
+        symbol = symbols[row.isin]
+        if symbol is None:
+            continue
+        session.add(
+            RealTrade(
+                account_id=account.id,
+                user_id=user_id,
+                symbol=symbol,
+                kind=row.kind,
+                traded_at=row.at,
+                quantity=row.quantity,
+                price=row.price,
+                price_currency=row.currency if row.price is not None else None,
+                amount=row.amount,
+                fee=row.fee,
+                tax=row.tax,
+                source=tr_import.SOURCE,
+                external_id=row.external_id,
+            )
+        )
+        known.add(row.external_id)
+        imported += 1
+    return ImportResult(imported, duplicates, parsed.ignored, unresolved)

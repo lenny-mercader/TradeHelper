@@ -450,6 +450,17 @@ export const en: Messages = {
     create: 'Create the account',
     deleteAccount: (name: string) => `Delete the account “${name}”`,
     deleteConfirm: (name: string) => `Delete “${name}” and all its trades? This can’t be undone.`,
+    importTitle: (name: string) => `Import into “${name}”`,
+    importHint:
+      'Trade Republic: in the app, Profile > Account statements > Transaction export, period “All”. Drop the CSV file here. Transfers and card payments are skipped; importing the same file again adds nothing.',
+    importButton: 'Choose the Trade Republic CSV file',
+    importing: 'Importing…',
+    importResult: (n: number, dup: number, ignored: number) =>
+      `${n} trade${n === 1 ? '' : 's'} imported` +
+      (dup ? `, ${dup} already there` : '') +
+      (ignored ? `, ${ignored} non-trading line${ignored === 1 ? '' : 's'} skipped` : '') +
+      '.',
+    importUnresolved: (names: string) => `Not found, to enter by hand: ${names}.`,
   },
   portfolio: {
     title: 'Simulator',
@@ -871,6 +882,9 @@ export const en: Messages = {
     escape: ' Esc to cancel.',
   },
   errors: {
+    not_trade_republic: () => 'This file isn’t a Trade Republic transaction export.',
+    file_too_big: () => 'File too big.',
+    bad_file: () => 'The file has a line that can’t be read.',
     future_date: () => 'The date is in the future.',
     bad_trade: () => 'Enter a quantity and a price above 0.',
     bad_amount: () => 'Enter an amount above 0.',

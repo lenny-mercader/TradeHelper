@@ -1,7 +1,7 @@
 import { useAuth } from '@clerk/react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { api, realApi, type AccountKind, type RealSummary, type RealTrade, type RealTradeKind } from '../api'
+import { api, realApi, type AccountKind, type ImportResult, type RealSummary, type RealTrade, type RealTradeKind } from '../api'
 import { SearchBox } from '../components/SearchBox'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
@@ -94,6 +94,8 @@ export function RealPortfolioPage() {
 
           <h2 className="section-title">{t.real.addTrade}</h2>
           <TradeForm accounts={list} defaultAccount={selected ?? list[0].id} onSaved={reload} />
+
+          {current && <Import account={current} onDone={reload} />}
 
           <h2 className="section-title">{t.real.history}</h2>
           <Status loading={trades.loading && !trades.data} error={trades.error} />
@@ -405,5 +407,65 @@ function NewAccount({ onCreated }: { onCreated: (id: number) => void }) {
         </p>
       )}
     </form>
+  )
+}
+
+function Import({ account, onDone }: { account: { id: number; name: string }; onDone: () => void }) {
+  const t = useT()
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<ImportResult | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  async function pick(file: File | undefined) {
+    if (!file) return
+    setBusy(true)
+    setResult(null)
+    setError(null)
+    try {
+      setResult(await realApi.importTradeRepublic(account.id, await file.text()))
+      onDone()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t.real.failed)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <h2 className="section-title">{t.real.importTitle(account.name)}</h2>
+      <div className="panel">
+        <p className="muted">{t.real.importHint}</p>
+        <label className="button secondary file-button">
+          {busy ? t.real.importing : t.real.importButton}
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            hidden
+            disabled={busy}
+            onChange={(e) => {
+              void pick(e.target.files?.[0])
+              e.target.value = ''
+            }}
+          />
+        </label>
+        {result && (
+          <p className="status status-ok" role="status">
+            {t.real.importResult(result.imported, result.duplicates, result.ignored)}
+            {result.unresolved.length > 0 && (
+              <>
+                <br />
+                {t.real.importUnresolved(result.unresolved.join(', '))}
+              </>
+            )}
+          </p>
+        )}
+        {error && (
+          <p className="status status-error" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+    </>
   )
 }

@@ -452,6 +452,17 @@ export const fr = {
     create: 'Créer le compte',
     deleteAccount: (name: string) => `Supprimer le compte « ${name} »`,
     deleteConfirm: (name: string) => `Supprimer « ${name} » et toutes ses opérations ? C’est définitif.`,
+    importTitle: (name: string) => `Importer dans « ${name} »`,
+    importHint:
+      'Trade Republic : dans l’application, Profil > Relevés de compte > Export des transactions, période « Toutes ». Déposez le fichier CSV ici. Les virements et paiements par carte sont ignorés ; réimporter le même fichier n’ajoute rien.',
+    importButton: 'Choisir le fichier CSV Trade Republic',
+    importing: 'Import en cours…',
+    importResult: (n: number, dup: number, ignored: number) =>
+      `${n} opération${n > 1 ? 's' : ''} importée${n > 1 ? 's' : ''}` +
+      (dup ? `, ${dup} déjà présente${dup > 1 ? 's' : ''}` : '') +
+      (ignored ? `, ${ignored} ligne${ignored > 1 ? 's' : ''} hors bourse ignorée${ignored > 1 ? 's' : ''}` : '') +
+      '.',
+    importUnresolved: (names: string) => `Introuvables, à saisir à la main : ${names}.`,
   },
   portfolio: {
     title: 'Simulateur',
@@ -876,6 +887,9 @@ export const fr = {
   },
   /** Coded API errors (see back/app/services/trading.py and the watchlist and compare routes). */
   errors: {
+    not_trade_republic: () => 'Ce fichier n’est pas un export des transactions Trade Republic.',
+    file_too_big: () => 'Fichier trop volumineux.',
+    bad_file: () => 'Le fichier contient une ligne illisible.',
     future_date: () => 'La date est dans le futur.',
     bad_trade: () => 'Indiquez une quantité et un prix supérieurs à 0.',
     bad_amount: () => 'Indiquez un montant supérieur à 0.',

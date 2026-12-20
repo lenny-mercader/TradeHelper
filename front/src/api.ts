@@ -648,4 +648,7 @@ export const realApi = {
   addTrade: (account: number, trade: RealTradeIn) =>
     request<RealTrade>(`/api/accounts/${account}/trades`, send('POST', trade)),
   deleteTrade: (id: number) => request<void>(`/api/accounts/trades/${id}`, send('DELETE')),
+  importTradeRepublic: (account: number, content: string) =>
+    request<ImportResult>(`/api/accounts/${account}/import/traderepublic`, send('POST', { content })),
 }
+export type ImportResult = { imported: number; duplicates: number; ignored: number; unresolved: string[] }

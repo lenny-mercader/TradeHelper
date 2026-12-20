@@ -5400,3 +5400,8 @@ body:has(.compare-tray) main {
 .form-grid input:not([type='date']) {
   width: 9rem;
 }
+
+.file-button {
+  display: inline-block;
+  cursor: pointer;
+}

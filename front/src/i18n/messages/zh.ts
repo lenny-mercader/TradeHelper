@@ -440,6 +440,14 @@ export const zh: Messages = {
     create: '创建账户',
     deleteAccount: (name: string) => `删除账户「${name}」`,
     deleteConfirm: (name: string) => `删除「${name}」及其所有交易？此操作不可撤销。`,
+    importTitle: (name: string) => `导入到「${name}」`,
+    importHint:
+      'Trade Republic：在应用中依次进入 个人资料 > 账户报表 > 交易导出，期间选择“全部”。将 CSV 文件放到这里。转账和刷卡支付会被忽略；重复导入同一文件不会新增任何内容。',
+    importButton: '选择 Trade Republic CSV 文件',
+    importing: '正在导入…',
+    importResult: (n: number, dup: number, ignored: number) =>
+      `已导入 ${n} 笔交易` + (dup ? `，${dup} 笔已存在` : '') + (ignored ? `，忽略 ${ignored} 行非证券记录` : '') + '。',
+    importUnresolved: (names: string) => `未找到，请手动录入：${names}。`,
   },
   portfolio: {
     title: '模拟器',
@@ -847,6 +855,9 @@ export const zh: Messages = {
     escape: ' 按 Esc 取消。',
   },
   errors: {
+    not_trade_republic: () => '此文件不是 Trade Republic 的交易导出。',
+    file_too_big: () => '文件过大。',
+    bad_file: () => '文件中有无法读取的行。',
     future_date: () => '日期在未来。',
     bad_trade: () => '请输入大于 0 的数量和价格。',
     bad_amount: () => '请输入大于 0 的金额。',

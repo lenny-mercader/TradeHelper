@@ -213,3 +213,32 @@ def delete_trade(trade_id: int, session: SessionDep, user_id: CurrentUser) -> No
         raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Unknown trade")
     session.delete(trade)
     session.commit()
+
+
+class ImportIn(BaseModel):
+    content: str = Field(max_length=5_000_000)
+
+
+class ImportOut(BaseModel):
+    imported: int
+    duplicates: int
+    ignored: int
+    unresolved: list[str]
+
+
+@router.post("/{account_id}/import/traderepublic", response_model=ImportOut)
+def import_trade_republic(
+    account_id: int, body: ImportIn, session: SessionDep, settings: SettingsDep, user_id: CurrentUser
+) -> ImportOut:
+    """The CSV of Trade Republic's transaction export; importing the same file twice adds nothing."""
+    from app.services.tr_import import ImportError_
+
+    account = _account(session, user_id, account_id)
+    try:
+        result = real.import_trade_republic(session, settings, user_id, account, body.content)
+    except ImportError_ as e:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"code": e.code, "params": {}, "message": str(e)}
+        ) from e
+    session.commit()
+    return ImportOut(**vars(result))

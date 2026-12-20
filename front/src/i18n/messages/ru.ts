@@ -453,6 +453,14 @@ export const ru: Messages = {
     create: 'Создать счёт',
     deleteAccount: (name: string) => `Удалить счёт «${name}»`,
     deleteConfirm: (name: string) => `Удалить «${name}» и все его сделки? Это необратимо.`,
+    importTitle: (name: string) => `Импорт в «${name}»`,
+    importHint:
+      'Trade Republic: в приложении Профиль > Выписки > Экспорт транзакций, период «Все». Загрузите сюда CSV-файл. Переводы и оплаты картой пропускаются; повторный импорт того же файла ничего не добавит.',
+    importButton: 'Выбрать CSV-файл Trade Republic',
+    importing: 'Импорт…',
+    importResult: (n: number, dup: number, ignored: number) =>
+      `Импортировано сделок: ${n}` + (dup ? `, уже были: ${dup}` : '') + (ignored ? `, пропущено строк не по бирже: ${ignored}` : '') + '.',
+    importUnresolved: (names: string) => `Не найдены, введите вручную: ${names}.`,
   },
   portfolio: {
     title: 'Симулятор',
@@ -874,6 +882,9 @@ export const ru: Messages = {
     escape: ' Esc — отмена.',
   },
   errors: {
+    not_trade_republic: () => 'Этот файл не является экспортом транзакций Trade Republic.',
+    file_too_big: () => 'Файл слишком большой.',
+    bad_file: () => 'В файле есть нечитаемая строка.',
     future_date: () => 'Дата в будущем.',
     bad_trade: () => 'Укажите количество и цену больше 0.',
     bad_amount: () => 'Укажите сумму больше 0.',

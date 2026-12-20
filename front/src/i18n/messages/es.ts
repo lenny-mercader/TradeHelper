@@ -451,6 +451,17 @@ export const es: Messages = {
     create: 'Crear la cuenta',
     deleteAccount: (name: string) => `Eliminar la cuenta «${name}»`,
     deleteConfirm: (name: string) => `¿Eliminar «${name}» y todas sus operaciones? Es definitivo.`,
+    importTitle: (name: string) => `Importar en «${name}»`,
+    importHint:
+      'Trade Republic: en la app, Perfil > Extractos > Exportar transacciones, periodo «Todas». Deposite aquí el archivo CSV. Las transferencias y pagos con tarjeta se ignoran; reimportar el mismo archivo no añade nada.',
+    importButton: 'Elegir el archivo CSV de Trade Republic',
+    importing: 'Importando…',
+    importResult: (n: number, dup: number, ignored: number) =>
+      `${n} operación${n === 1 ? '' : 'es'} importada${n === 1 ? '' : 's'}` +
+      (dup ? `, ${dup} ya presente${dup === 1 ? '' : 's'}` : '') +
+      (ignored ? `, ${ignored} línea${ignored === 1 ? '' : 's'} ajena${ignored === 1 ? '' : 's'} a la bolsa ignorada${ignored === 1 ? '' : 's'}` : '') +
+      '.',
+    importUnresolved: (names: string) => `No encontradas, a introducir a mano: ${names}.`,
   },
   portfolio: {
     title: 'Simulador',
@@ -872,6 +883,9 @@ export const es: Messages = {
     escape: ' Esc para cancelar.',
   },
   errors: {
+    not_trade_republic: () => 'Este archivo no es una exportación de transacciones de Trade Republic.',
+    file_too_big: () => 'Archivo demasiado grande.',
+    bad_file: () => 'El archivo contiene una línea ilegible.',
     future_date: () => 'La fecha está en el futuro.',
     bad_trade: () => 'Indique una cantidad y un precio mayores que 0.',
     bad_amount: () => 'Indique un importe mayor que 0.',
