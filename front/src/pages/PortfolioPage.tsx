@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { api, BENCHMARKS, type AllocationSlice, type Order, type Portfolio, type Quote } from '../api'
 import { OrderForm } from '../components/OrderForm'
-import { BenchmarkPicker } from '../components/BenchmarkPicker'
 import { PortfolioChart } from '../components/PortfolioChart'
+import { CompareToggle } from '../components/QuickActions'
 import { SearchBox } from '../components/SearchBox'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
@@ -43,7 +43,7 @@ export function PortfolioPage() {
   // confirmation) while it reloads.
   // Re-valued every 3 minutes while visible: positions use intraday prices during sessions.
   const tick = usePolling(180_000, isLoaded && isSignedIn === true)
-  const [benchmark, pickBenchmark] = useBenchmark()
+  const [benchmark] = useBenchmark() // picked in the compare bar at the bottom
   const key = isLoaded && isSignedIn ? `${userId}:${version}:${tick}:${benchmark}` : null
   const portfolio = useApi(key, () => api.portfolio(benchmark), { keepPrevious: true })
   // History and orders wait for the summary, which fills pending orders first.
@@ -110,7 +110,6 @@ export function PortfolioPage() {
       />
       {p && (
         <>
-          <BenchmarkPicker value={benchmark} onChange={pickBenchmark} />
           <Summary p={p} />
           {p.live_as_of && (
             <p className="muted small live-note">
@@ -275,6 +274,7 @@ function Positions({ p }: { p: Portfolio }) {
           {p.positions.map((pos) => (
             <tr key={pos.symbol}>
               <td className="left">
+                <CompareToggle symbol={pos.symbol} />{' '}
                 <Link to={`/stock/${encodeURIComponent(pos.symbol)}`}>{pos.symbol}</Link>{' '}
                 <span className="muted">{pos.name ?? ''}</span>
               </td>

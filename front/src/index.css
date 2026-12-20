@@ -5548,3 +5548,23 @@ button.link.account-delete {
   font-size: 0.85rem;
   margin-top: 12px;
 }
+
+/* The index picker, first compartment of the compare bar on the portfolio and the simulator. */
+.tray-benchmark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+
+.compare-tray .nav-divider {
+  flex: none;
+  height: 22px;
+}
+
+@media (max-width: 767px) {
+  .tray-benchmark .muted {
+    display: none;
+  }
+}

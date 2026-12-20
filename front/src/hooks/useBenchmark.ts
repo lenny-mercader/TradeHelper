@@ -1,17 +1,34 @@
-import { useState } from 'react'
+import { useSyncExternalStore } from 'react'
 import { BENCHMARKS, type Benchmark } from '../api'
 
-const KEY = 'tradehelper:benchmark' // shared by the portfolio and the simulator
+const KEY = 'tradehelper:benchmark' // shared by the portfolio, the simulator and the compare bar
 
-/** The index portfolios are compared with, remembered on this device (S&P 500 by default). */
-export function useBenchmark(): [Benchmark, (b: Benchmark) => void] {
-  const [value, setValue] = useState<Benchmark>(() => {
+const listeners = new Set<() => void>()
+
+function read(): Benchmark {
+  try {
     const saved = localStorage.getItem(KEY)
     return saved && saved in BENCHMARKS ? (saved as Benchmark) : 'sp500'
-  })
-  const pick = (b: Benchmark) => {
-    localStorage.setItem(KEY, b)
-    setValue(b)
+  } catch {
+    return 'sp500'
   }
-  return [value, pick]
+}
+
+function pick(b: Benchmark) {
+  try {
+    localStorage.setItem(KEY, b)
+  } catch {
+    // private browsing: not remembered
+  }
+  listeners.forEach((l) => l())
+}
+
+function subscribe(l: () => void) {
+  listeners.add(l)
+  return () => listeners.delete(l)
+}
+
+/** The index portfolios are compared with (S&P 500 by default): one choice for every component, remembered on this device. */
+export function useBenchmark(): [Benchmark, (b: Benchmark) => void] {
+  return [useSyncExternalStore(subscribe, read), pick]
 }

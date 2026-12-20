@@ -2,8 +2,8 @@ import { useAuth } from '@clerk/react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { realApi, type AccountKind, type RealAccount, type ImportResult, type RealSummary, type RealTrade, type TaxYear, type PortfolioRisk, BENCHMARKS, type TradePlan } from '../api'
-import { BenchmarkPicker } from '../components/BenchmarkPicker'
 import { PortfolioChart } from '../components/PortfolioChart'
+import { CompareToggle } from '../components/QuickActions'
 import { RealTradeForm } from '../components/RealTradeForm'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
@@ -35,7 +35,7 @@ export function RealPortfolioPage() {
   const summary = useApi(key ? `${key}:${tick}` : null, () => realApi.summary(selected), { keepPrevious: true })
   const trades = useApi(key, () => realApi.trades(selected), { keepPrevious: true })
   const tax = useApi(base, () => realApi.tax(), { keepPrevious: true })
-  const [benchmark, pickBenchmark] = useBenchmark()
+  const [benchmark] = useBenchmark() // picked in the compare bar at the bottom
   const history = useApi(key ? `${key}:${benchmark}:history` : null, () => realApi.history(selected, benchmark), {
     keepPrevious: true,
   })
@@ -107,9 +107,6 @@ export function RealPortfolioPage() {
       {list.length > 0 && (
         <>
           <Status loading={summary.loading && !summary.data} error={summary.error} />
-          {summary.data && summary.data.positions.length > 0 && (
-            <BenchmarkPicker value={benchmark} onChange={pickBenchmark} />
-          )}
           {summary.data && <Totals s={summary.data} risk={risk.data} />}
           {history.data && history.data.dates.length >= 2 && (
             <>
@@ -212,6 +209,7 @@ function Positions({ s }: { s: RealSummary }) {
           {s.positions.map((p) => (
             <tr key={p.symbol}>
               <td className="left">
+                <CompareToggle symbol={p.symbol} />{' '}
                 <Link to={`/stock/${encodeURIComponent(p.symbol)}`}>{p.symbol}</Link>{' '}
                 <span className="muted">{p.name ?? ''}</span>
                 {s.plans[p.symbol] && <PlanLine plan={s.plans[p.symbol]} price={p.close_local ?? p.close} />}
