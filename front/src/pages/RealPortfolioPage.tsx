@@ -1,7 +1,7 @@
 import { useAuth } from '@clerk/react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { realApi, type AccountKind, type RealAccount, type ImportResult, type RealSummary, type RealTrade, type TaxYear, type TradePlan } from '../api'
+import { realApi, type AccountKind, type RealAccount, type ImportResult, type RealSummary, type RealTrade, type TaxYear, type PortfolioRisk, type TradePlan } from '../api'
 import { RealTradeForm } from '../components/RealTradeForm'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
@@ -32,6 +32,7 @@ export function RealPortfolioPage() {
   const summary = useApi(key ? `${key}:${tick}` : null, () => realApi.summary(selected), { keepPrevious: true })
   const trades = useApi(key, () => realApi.trades(selected), { keepPrevious: true })
   const tax = useApi(base, () => realApi.tax(), { keepPrevious: true })
+  const risk = useApi(key, () => realApi.risk(selected), { keepPrevious: true })
 
   if (!isLoaded) return null
   const intro = (
@@ -93,6 +94,14 @@ export function RealPortfolioPage() {
           {summary.data && <Totals s={summary.data} />}
           <h2 className="section-title">{t.real.positions}</h2>
           {summary.data && <Positions s={summary.data} />}
+
+          {summary.data && summary.data.positions.length > 0 && (
+            <>
+              <h2 className="section-title">{t.real.riskTitle}</h2>
+              <Status loading={risk.loading && !risk.data} error={risk.error} />
+              {risk.data && <RiskPanel r={risk.data} />}
+            </>
+          )}
 
           <h2 className="section-title">{t.real.journalTitle}</h2>
           {summary.data && <Journal s={summary.data} />}
@@ -522,6 +531,57 @@ function TaxSummary({ rows }: { rows: TaxYear[] }) {
         </table>
       </div>
       <p className="muted small">{t.real.taxNote}</p>
+    </>
+  )
+}
+
+/** Volatility, beta, Sharpe and drawdown of the current positions, with currencies and the
+ * positions that move together. */
+function RiskPanel({ r }: { r: PortfolioRisk }) {
+  const t = useT()
+  const ratio = (n: number | null) => (n == null ? '—' : formatNumber(Math.round(n * 100) / 100))
+  const share = (n: number | null) => formatPercent(n).replace('+', '') // a size, not a change
+  const currencies = Object.entries(r.currencies).sort((a, b) => b[1] - a[1])
+  return (
+    <>
+      {r.volatility == null ? (
+        <p className="muted">{t.real.riskTooShort}</p>
+      ) : (
+        <div className="stats">
+          <div>
+            <span className="muted">{t.real.riskVolatility}</span>
+            <strong>{share(r.volatility)}</strong>
+            <span className="muted small">{t.real.riskPerYear}</span>
+          </div>
+          <div>
+            <span className="muted">{t.real.riskBeta}</span>
+            <strong>{ratio(r.beta)}</strong>
+            <span className="muted small">{t.real.riskBetaHint}</span>
+          </div>
+          <div>
+            <span className="muted">{t.real.riskSharpe}</span>
+            <strong className={trendClass(r.sharpe)}>{ratio(r.sharpe)}</strong>
+          </div>
+          <div>
+            <span className="muted">{t.real.riskDrawdown}</span>
+            <strong className={trendClass(r.max_drawdown)}>{formatPercent(r.max_drawdown)}</strong>
+          </div>
+        </div>
+      )}
+      <p>
+        <span className="muted">{t.real.riskCurrencies} </span>
+        {currencies.map(([c, n]) => `${c} ${share(n)}`).join(' · ')}
+      </p>
+      {r.pairs.length > 0 && (
+        <p>
+          <span className="muted">{t.real.riskPairs} </span>
+          {r.pairs
+            .slice(0, 3)
+            .map((p) => `${p.a} / ${p.b} ${ratio(p.correlation)}`)
+            .join(' · ')}
+        </p>
+      )}
+      <p className="muted small">{t.real.riskNote(r.sessions)}</p>
     </>
   )
 }

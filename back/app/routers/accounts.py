@@ -15,7 +15,7 @@ from app.auth import CurrentUser
 from app.models import Account, Instrument, RealTrade
 from app.routers.deps import SessionDep, SettingsDep, load_instrument
 from app.schemas import PositionOut
-from app.services import real
+from app.services import real, risk
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
 
@@ -201,6 +201,41 @@ class TaxYearOut(BaseModel):
 def tax(session: SessionDep, user_id: CurrentUser) -> list[TaxYearOut]:
     """Realized gains and dividends by year and account kind, for the tax return."""
     return [TaxYearOut(**vars(r), net=r.net) for r in real.tax_summary(session, user_id)]
+
+
+class PairOut(BaseModel):
+    a: str
+    b: str
+    correlation: float
+
+
+class RiskOut(BaseModel):
+    sessions: int
+    volatility: float | None
+    annual_return: float | None
+    sharpe: float | None
+    beta: float | None
+    max_drawdown: float | None
+    pairs: list[PairOut]
+    currencies: dict[str, float]
+
+
+@router.get("/risk", response_model=RiskOut)
+def get_risk(session: SessionDep, settings: SettingsDep, user_id: CurrentUser, account: int | None = None) -> RiskOut:
+    """Volatility, beta, Sharpe, drawdown, correlations and currencies of the current positions."""
+    if account is not None:
+        _account(session, user_id, account)
+    r = risk.measures(session, settings, user_id, account)
+    return RiskOut(
+        sessions=r.sessions,
+        volatility=r.volatility,
+        annual_return=r.annual_return,
+        sharpe=r.sharpe,
+        beta=r.beta,
+        max_drawdown=r.max_drawdown,
+        pairs=[PairOut(**vars(p)) for p in r.pairs],
+        currencies=r.currencies,
+    )
 
 
 def _trades_out(session, rows: list[RealTrade]) -> list[TradeOut]:

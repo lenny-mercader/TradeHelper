@@ -669,6 +669,18 @@ const send = (method: string, body?: unknown): RequestInit => ({
 })
 const accountQuery = (account: number | null) => (account == null ? '' : `?account=${account}`)
 
+/** Risk of the current positions, replayed over the last year with today's weights. */
+export type PortfolioRisk = {
+  sessions: number
+  volatility: number | null
+  annual_return: number | null
+  sharpe: number | null
+  beta: number | null
+  max_drawdown: number | null
+  pairs: { a: string; b: string; correlation: number }[]
+  currencies: Record<string, number>
+}
+
 /** Realized gains and dividends of one calendar year in one kind of account (EUR). */
 export type TaxYear = {
   year: number
@@ -688,6 +700,7 @@ export const realApi = {
   summary: (account: number | null) => request<RealSummary>(`/api/accounts/summary${accountQuery(account)}`),
   trades: (account: number | null) => request<RealTrade[]>(`/api/accounts/trades${accountQuery(account)}`),
   tax: () => request<TaxYear[]>('/api/accounts/tax'),
+  risk: (account: number | null) => request<PortfolioRisk>(`/api/accounts/risk${accountQuery(account)}`),
   addTrade: (account: number, trade: RealTradeIn) =>
     request<RealTrade>(`/api/accounts/${account}/trades`, send('POST', trade)),
   deleteTrade: (id: number) => request<void>(`/api/accounts/trades/${id}`, send('DELETE')),
