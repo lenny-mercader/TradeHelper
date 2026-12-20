@@ -461,6 +461,7 @@ export const ru: Messages = {
     riskBetaHint: (name: string) => `1 = как ${name}`,
     riskCompareWith: 'Сравнить с',
     riskReturn: 'Годовая доходность',
+    riskReturnHint: 'Ваши текущие позиции с сегодняшними весами за прошедший год; выбранный индекс за те же сессии',
     riskVersus: (name: string, v: string) => `${name}: ${v}`,
     riskSharpe: 'Коэффициент Шарпа',
     riskDrawdown: 'Макс. просадка',
@@ -587,7 +588,7 @@ export const ru: Messages = {
     unknown: 'Неизвестно',
     total: 'Общая стоимость',
     performance: 'Доходность',
-    benchmark: 'S&P 500 за период',
+    benchmark: (name: string) => `${name} за период`,
     even: 'Наравне с индексом',
     better: (by: string) => `Вы опережаете на ${by}`,
     worse: (by: string) => `Вы отстаёте на ${by}`,
@@ -835,7 +836,7 @@ export const ru: Messages = {
   portfolioChart: {
     tooEarly: 'Кривая появится после первой сессии, следующей за созданием портфеля.',
     mine: 'Мой портфель',
-    benchmark: 'S&P 500 (тот же стартовый капитал)',
+    benchmark: (name: string) => `${name} (тот же стартовый капитал)`,
   },
   selection: {
     title: 'Акции',

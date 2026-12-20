@@ -447,6 +447,7 @@ export const zh: Messages = {
     riskBetaHint: (name: string) => `1 = 与指数相同：${name}`,
     riskCompareWith: '对比指数',
     riskReturn: '年化收益率',
+    riskReturnHint: '按今天的权重计算当前持仓过去一年的表现；所选指数按相同交易日计算',
     riskVersus: (name: string, v: string) => `${name}：${v}`,
     riskSharpe: '夏普比率',
     riskDrawdown: '最大回撤',
@@ -567,7 +568,7 @@ export const zh: Messages = {
     unknown: '未知',
     total: '总市值',
     performance: '收益',
-    benchmark: '同期标普 500',
+    benchmark: (name: string) => `同期${name}`,
     even: '与指数持平',
     better: (by: string) => `跑赢 ${by}`,
     worse: (by: string) => `跑输 ${by}`,
@@ -810,7 +811,7 @@ export const zh: Messages = {
   portfolioChart: {
     tooEarly: '曲线将在投资组合创建后的第一个交易日之后出现。',
     mine: '我的投资组合',
-    benchmark: '标普 500（相同初始资金）',
+    benchmark: (name: string) => `${name}（相同初始资金）`,
   },
   selection: {
     title: '股票',

@@ -459,6 +459,7 @@ export const es: Messages = {
     riskBetaHint: (name: string) => `1 = como el ${name}`,
     riskCompareWith: 'Comparar con',
     riskReturn: 'Rentabilidad anualizada',
+    riskReturnHint: 'Sus posiciones actuales, con su peso de hoy, durante el último año; el índice elegido en las mismas sesiones',
     riskVersus: (name: string, v: string) => `${name}: ${v}`,
     riskSharpe: 'Ratio de Sharpe',
     riskDrawdown: 'Caída máx. desde un pico',
@@ -588,7 +589,7 @@ export const es: Messages = {
     unknown: 'Desconocido',
     total: 'Valor total',
     performance: 'Rentabilidad',
-    benchmark: 'S&P 500 en el periodo',
+    benchmark: (name: string) => `${name} en el periodo`,
     even: 'Igual que el índice',
     better: (by: string) => `Lo supera en ${by}`,
     worse: (by: string) => `Queda por debajo en ${by}`,
@@ -836,7 +837,7 @@ export const es: Messages = {
   portfolioChart: {
     tooEarly: 'La curva aparecerá tras la primera sesión posterior a la creación de la cartera.',
     mine: 'Mi cartera',
-    benchmark: 'S&P 500 (mismo capital inicial)',
+    benchmark: (name: string) => `${name} (mismo capital inicial)`,
   },
   selection: {
     title: 'Acciones',

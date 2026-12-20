@@ -460,6 +460,7 @@ export const fr = {
     riskBetaHint: (name: string) => `1 = comme le ${name}`,
     riskCompareWith: 'Comparer avec',
     riskReturn: 'Rendement annualisé',
+    riskReturnHint: 'Vos positions actuelles, avec leur poids d’aujourd’hui, sur l’année écoulée ; l’indice choisi sur les mêmes séances',
     riskVersus: (name: string, v: string) => `${name} : ${v}`,
     riskSharpe: 'Ratio de Sharpe',
     riskDrawdown: 'Perte max. depuis un sommet',
@@ -589,7 +590,7 @@ export const fr = {
     unknown: 'Inconnu',
     total: 'Valeur totale',
     performance: 'Performance',
-    benchmark: 'S&P 500 sur la période',
+    benchmark: (name: string) => `${name} sur la période`,
     even: 'À égalité avec l’indice',
     better: (by: string) => `Vous faites mieux de ${by}`,
     worse: (by: string) => `Vous faites moins bien de ${by}`,
@@ -839,7 +840,7 @@ export const fr = {
   portfolioChart: {
     tooEarly: 'La courbe apparaîtra après la première séance qui suit la création du portefeuille.',
     mine: 'Mon portefeuille',
-    benchmark: 'S&P 500 (même capital de départ)',
+    benchmark: (name: string) => `${name} (même capital de départ)`,
   },
   selection: {
     title: 'Actions',

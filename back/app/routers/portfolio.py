@@ -2,6 +2,8 @@
 
 from dataclasses import asdict
 
+from typing import Literal
+
 from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
@@ -55,11 +57,17 @@ def _order_out(order: Order, instrument: Instrument | None) -> OrderOut:
     )
 
 
+BenchmarkKey = Literal["sp500", "nasdaq", "msci_world", "cac40", "msci_emu"]
+
+
 @router.get("")
-def get_portfolio(session: SessionDep, settings: SettingsDep, user_id: CurrentUser) -> PortfolioOut:
+def get_portfolio(
+    session: SessionDep, settings: SettingsDep, user_id: CurrentUser, benchmark: BenchmarkKey = "sp500"
+) -> PortfolioOut:
     """Summary, positions and allocation. Fills pending orders first (against new sessions)."""
     portfolio = portfolio_service.refresh(session, settings, user_id)
-    s = portfolio_service.summary(session, portfolio)
+    portfolio_service.load_benchmark(session, settings, benchmark)
+    s = portfolio_service.summary(session, portfolio, benchmark)
     data = asdict(s)
     data["positions"] = [PositionOut(**p) for p in data["positions"]]
     data["allocation"] = {
@@ -71,12 +79,15 @@ def get_portfolio(session: SessionDep, settings: SettingsDep, user_id: CurrentUs
 
 
 @router.get("/history")
-def get_history(session: SessionDep, user_id: CurrentUser) -> PortfolioHistory:
-    """Daily value since the start (or last reset), next to the S&P 500. Call after GET /portfolio."""
+def get_history(
+    session: SessionDep, settings: SettingsDep, user_id: CurrentUser, benchmark: BenchmarkKey = "sp500"
+) -> PortfolioHistory:
+    """Daily value since the start (or last reset), next to an index. Call after GET /portfolio."""
     portfolio = trading.get_portfolio(session, user_id)
-    h = portfolio_service.history(session, portfolio)
+    portfolio_service.load_benchmark(session, settings, benchmark)
+    h = portfolio_service.history(session, portfolio, benchmark)
     session.commit()  # the portfolio may have just been created
-    return PortfolioHistory(dates=h.dates, values=h.values, benchmark=h.benchmark)
+    return PortfolioHistory(dates=h.dates, values=h.values, benchmark=h.benchmark, benchmark_key=h.benchmark_key)
 
 
 @router.get("/orders")

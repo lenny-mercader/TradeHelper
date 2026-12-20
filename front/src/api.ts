@@ -454,6 +454,8 @@ export type Portfolio = {
   fees: number
   journal: Journal
   started_on: string
+  /** The index of `benchmark_percent`. */
+  benchmark?: Benchmark
   benchmark_percent: number | null
   positions: Position[]
   allocation: Record<'sector' | 'country' | 'currency', AllocationSlice[]>
@@ -478,8 +480,9 @@ export type LiveQuote = {
 export type PortfolioHistory = {
   dates: string[]
   values: number[]
-  /** The initial cash put in the S&P 500 on the start day. */
+  /** The initial cash put in the index on the start day. */
   benchmark: (number | null)[]
+  benchmark_key?: Benchmark
 }
 
 const json = (body: unknown): RequestInit => ({
@@ -557,8 +560,9 @@ export const api = {
       method: 'PUT',
     }),
   checkFeed: (url: string) => request<CustomFeed>('/api/news/feeds/check', json({ url })),
-  portfolio: () => request<Portfolio>('/api/portfolio'),
-  portfolioHistory: () => request<PortfolioHistory>('/api/portfolio/history'),
+  portfolio: (benchmark: Benchmark = 'sp500') => request<Portfolio>(`/api/portfolio?benchmark=${benchmark}`),
+  portfolioHistory: (benchmark: Benchmark = 'sp500') =>
+    request<PortfolioHistory>(`/api/portfolio/history?benchmark=${benchmark}`),
   orders: () => request<Order[]>('/api/portfolio/orders'),
   placeOrder: (order: OrderInput) => request<Order>('/api/portfolio/orders', json(order)),
   cancelOrder: (id: number) => request<Order>(`/api/portfolio/orders/${id}`, { method: 'DELETE' }),

@@ -402,6 +402,7 @@ class PortfolioOut(BaseModel):
     journal: JournalOut
     started_on: dt.date
     # S&P 500 change (EUR) over the same period, for comparison.
+    benchmark: str = "sp500"  # the index of `benchmark_percent`
     benchmark_percent: float | None
     positions: list[PositionOut]
     allocation: dict[str, list[AllocationSlice]]
@@ -414,6 +415,7 @@ class PortfolioHistory(BaseModel):
     values: list[float]
     # Value the initial cash would have if put in the S&P 500 on the start day.
     benchmark: list[float | None]
+    benchmark_key: str = "sp500"  # the index of `benchmark`
 
 
 class ChartPoint(BaseModel):

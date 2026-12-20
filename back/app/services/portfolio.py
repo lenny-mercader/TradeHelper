@@ -17,6 +17,14 @@ from app.providers.common import ProviderError
 from app.services import crypto, fx, instruments, live, trading
 
 BENCHMARK = "SPY"  # S&P 500 ETF, converted to EUR like everything else
+# Indices a portfolio can be compared with, by key: the symbol (an index, or an ETF following it).
+BENCHMARKS = {
+    "sp500": BENCHMARK,
+    "nasdaq": "^IXIC",
+    "msci_world": "URTH",
+    "cac40": "^FCHI",
+    "msci_emu": "CSEMU.MI",
+}
 # Sector and country labels stay in English (as the data has them): the site translates them.
 UNKNOWN = "Unknown"
 
@@ -138,6 +146,7 @@ class Summary:
     fees: float  # every simulated brokerage fee paid since the start
     journal: Journal
     started_on: dt.date
+    benchmark: str  # key of BENCHMARKS
     benchmark_percent: float | None
     positions: list[PositionView]
     allocation: dict[str, list[tuple[str, float]]]  # dimension -> [(label, % of positions)]
@@ -153,6 +162,22 @@ def _live(session: Session, instruments: list[Instrument]) -> dict[str, live.Liv
     return live.quotes(session, wanted)
 
 
+def load_benchmark(session: Session, settings, benchmark: str) -> None:
+    """Bring the index's history up to date (the S&P 500 already is, see refresh())."""
+    if benchmark == "sp500":
+        return
+    try:
+        instruments.ensure_loaded(session, settings, BENCHMARKS[benchmark])
+    except ProviderError:
+        pass  # stale or missing: the comparison shows what is stored, or nothing
+
+
+def _index_live(session: Session, symbol: str) -> live.LiveQuote | None:
+    """The index's intraday price, if any (cached)."""
+    index = session.get(Instrument, symbol)
+    return _live(session, [index] if index else []).get(symbol)
+
+
 def _allocation(positions: list[PositionView], attr: str) -> list[tuple[str, float]]:
     total = sum(p.value or 0 for p in positions)
     if total <= 0:
@@ -165,17 +190,20 @@ def _allocation(positions: list[PositionView], attr: str) -> list[tuple[str, flo
 
 
 def benchmark_percent(
-    session: Session, started_on: dt.date, live_quote: live.LiveQuote | None = None
+    session: Session,
+    started_on: dt.date,
+    live_quote: live.LiveQuote | None = None,
+    symbol: str = BENCHMARK,
 ) -> float | None:
-    """S&P 500 change in EUR since the portfolio start (up to its intraday price, if any).
+    """The index's change in EUR (S&P 500 by default) since the portfolio start (up to its intraday price, if any).
 
     Base: the close of the start day (or the last one before it). Orders placed that day can
     only fill on later sessions, so the start day's own move belongs to neither side.
     """
-    spy = session.get(Instrument, BENCHMARK)
-    if spy is None:
+    index = session.get(Instrument, symbol)
+    if index is None:
         return None
-    prices = _Prices(session, spy, since=started_on)
+    prices = _Prices(session, index, since=started_on)
     prices.add_live(live_quote)
     base = prices.at(started_on)
     if not base or not prices.eur:
@@ -237,7 +265,8 @@ def value_positions(session: Session, holdings: dict[str, tuple[float, float]]) 
     return views
 
 
-def summary(session: Session, portfolio: Portfolio) -> Summary:
+def summary(session: Session, portfolio: Portfolio, benchmark: str = "sp500") -> Summary:
+    symbol = BENCHMARKS[benchmark]  # the index the performance is compared with
     user_id = portfolio.user_id
     book = trading.build_book(trading.fills(session, user_id))
     pending = trading.pending_orders(session, user_id)
@@ -269,9 +298,8 @@ def summary(session: Session, portfolio: Portfolio) -> Summary:
         fees=float(book.fees),
         journal=journal(book.trades),
         started_on=portfolio.started_on,
-        benchmark_percent=benchmark_percent(
-            session, portfolio.started_on, _live(session, []).get(BENCHMARK)
-        ),
+        benchmark=benchmark,
+        benchmark_percent=benchmark_percent(session, portfolio.started_on, _index_live(session, symbol), symbol),
         positions=views,
         allocation={
             "sector": _allocation(views, "sector"),
@@ -286,15 +314,17 @@ def summary(session: Session, portfolio: Portfolio) -> Summary:
 class History:
     dates: list[dt.date]
     values: list[float]  # portfolio value, EUR
-    benchmark: list[float | None]  # the initial cash invested in the S&P 500 on the start day
+    benchmark: list[float | None]  # the initial cash invested in the index on the start day
+    benchmark_key: str = "sp500"
 
 
-def history(session: Session, portfolio: Portfolio) -> History:
-    """Daily portfolio value since the start, next to the same money put in the S&P 500."""
+def history(session: Session, portfolio: Portfolio, benchmark: str = "sp500") -> History:
+    """Daily portfolio value since the start, next to the same money put in the index."""
+    index = BENCHMARKS[benchmark]
     start = portfolio.started_on
     initial = float(portfolio.initial_cash)
     all_fills = trading.fills(session, portfolio.user_id)
-    symbols = {f.symbol for f in all_fills} | {BENCHMARK}
+    symbols = {f.symbol for f in all_fills} | {index}
     instruments_by_symbol = {
         i.symbol: i for i in session.scalars(select(Instrument).where(Instrument.symbol.in_(symbols)))
     }
@@ -307,11 +337,11 @@ def history(session: Session, portfolio: Portfolio) -> History:
     axis = sorted(
         {d for p in prices.values() for d in p.dates if d >= start} | {start}
     )
-    spy = prices.get(BENCHMARK)
+    spy = prices.get(index)
     spy_base = spy.at(start) if spy else None  # same base as benchmark_percent
 
     values: list[float] = []
-    benchmark: list[float | None] = []
+    benchmark_list: list[float | None] = []
     applied = 0
     for day in axis:
         while applied < len(all_fills) and all_fills[applied].filled_on <= day:
@@ -324,8 +354,8 @@ def history(session: Session, portfolio: Portfolio) -> History:
                 value += close * float(pos.quantity)
         values.append(value)
         spy_close = spy.at(day) if spy else None
-        benchmark.append(initial * spy_close / spy_base if spy_close and spy_base else None)
+        benchmark_list.append(initial * spy_close / spy_base if spy_close and spy_base else None)
 
-    return History(dates=axis, values=values, benchmark=benchmark)
+    return History(dates=axis, values=values, benchmark=benchmark_list, benchmark_key=benchmark)
 
 

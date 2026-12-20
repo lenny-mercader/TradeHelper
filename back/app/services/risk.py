@@ -12,19 +12,11 @@ from sqlalchemy.orm import Session
 from app.models import DailyPrice
 from app.providers.common import ProviderError
 from app.services import instruments, real
+from app.services.portfolio import BENCHMARKS
 
 DAYS = 365
 MIN_RETURNS = 60  # fewer sessions than this: too little to say anything
 TRADING_DAYS = 252
-
-# What the portfolio is compared with, by key: the symbol (an index, or an ETF that follows it).
-BENCHMARKS = {
-    "sp500": "^GSPC",
-    "nasdaq": "^IXIC",
-    "msci_world": "URTH",
-    "cac40": "^FCHI",
-    "msci_emu": "CSEMU.MI",
-}
 
 
 @dataclass

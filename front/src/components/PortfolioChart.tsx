@@ -9,7 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import type { PortfolioHistory } from '../api'
+import { BENCHMARKS, type PortfolioHistory } from '../api'
 import { seriesColor } from '../chartColors'
 import { formatDate, formatEur } from '../format'
 import { useT } from '../i18n/context'
@@ -19,9 +19,10 @@ const BENCHMARK_COLOR = seriesColor(1)
 
 type Props = { history: PortfolioHistory; initialCash: number }
 
-/** Portfolio value per day, next to the same initial cash put in the S&P 500. */
+/** Portfolio value per day, next to the same initial cash put in the chosen index. */
 export function PortfolioChart({ history, initialCash }: Props) {
   const t = useT()
+  const index = BENCHMARKS[history.benchmark_key ?? 'sp500']
   const rows = useMemo(
     () =>
       history.dates.map((date, i) => ({
@@ -45,7 +46,7 @@ export function PortfolioChart({ history, initialCash }: Props) {
           <span className="swatch" style={{ background: PORTFOLIO_COLOR }} /> {t.portfolioChart.mine}
         </span>
         <span>
-          <span className="swatch" style={{ background: BENCHMARK_COLOR }} /> {t.portfolioChart.benchmark}
+          <span className="swatch" style={{ background: BENCHMARK_COLOR }} /> {t.portfolioChart.benchmark(index)}
         </span>
       </div>
       <div className="perf-chart-plot">
@@ -82,7 +83,7 @@ export function PortfolioChart({ history, initialCash }: Props) {
                     </div>
                     <div>
                       <span className="swatch" style={{ background: BENCHMARK_COLOR }} />
-                      S&amp;P 500 : <strong>{formatEur(row.benchmark)}</strong>
+                      {index} : <strong>{formatEur(row.benchmark)}</strong>
                     </div>
                   </div>
                 )

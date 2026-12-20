@@ -458,6 +458,7 @@ export const en: Messages = {
     riskBetaHint: (name: string) => `1 = like the ${name}`,
     riskCompareWith: 'Compare with',
     riskReturn: 'Annualized return',
+    riskReturnHint: 'Your current positions, at today’s weights, over the past year; the chosen index over the same sessions',
     riskVersus: (name: string, v: string) => `${name}: ${v}`,
     riskSharpe: 'Sharpe ratio',
     riskDrawdown: 'Max. drawdown',
@@ -587,7 +588,7 @@ export const en: Messages = {
     unknown: 'Unknown',
     total: 'Total value',
     performance: 'Performance',
-    benchmark: 'S&P 500 over the period',
+    benchmark: (name: string) => `${name} over the period`,
     even: 'Level with the index',
     better: (by: string) => `You beat it by ${by}`,
     worse: (by: string) => `You trail it by ${by}`,
@@ -835,7 +836,7 @@ export const en: Messages = {
   portfolioChart: {
     tooEarly: 'The curve will appear after the first session following the portfolio’s creation.',
     mine: 'My portfolio',
-    benchmark: 'S&P 500 (same starting capital)',
+    benchmark: (name: string) => `${name} (same starting capital)`,
   },
   selection: {
     title: 'Stocks',

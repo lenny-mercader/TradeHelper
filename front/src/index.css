@@ -4,6 +4,7 @@
   --bg: #f5f2ec;
   --surface: #fcfaf6;
   --surface-2: #f0ebe2;
+  --tab-selected: #e4dccd; /* the chosen tab of a group: a shade darker */
   --text: #1d1b18;
   --muted: #5e564c;
   --grid: #e3ddd2;
@@ -49,6 +50,7 @@
     --bg: #0e0d0b;
     --surface: #161412;
     --surface-2: #1d1a17;
+    --tab-selected: #0a0908; /* the chosen tab of a group: a shade darker */
     --text: #ebe5da;
     --muted: #aaa194;
     --grid: #2a2622;
@@ -81,6 +83,7 @@
   --bg: #0e0d0b;
   --surface: #161412;
   --surface-2: #1d1a17;
+  --tab-selected: #0a0908; /* the chosen tab of a group: a shade darker */
   --text: #ebe5da;
   --muted: #aaa194;
   --grid: #2a2622;
@@ -5519,8 +5522,15 @@ body.no-scroll {
 }
 
 .risk-benchmark {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 8px;
+  margin-top: 8px;
   margin-bottom: 12px;
+}
+
+/* The account being viewed stands out: a darker background than the other tabs. */
+.account-tabs button[aria-selected='true'] {
+  background: var(--tab-selected);
 }

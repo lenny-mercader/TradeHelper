@@ -1,8 +1,9 @@
 import { useAuth } from '@clerk/react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { api, type AllocationSlice, type Order, type Portfolio, type Quote } from '../api'
+import { api, BENCHMARKS, type AllocationSlice, type Order, type Portfolio, type Quote } from '../api'
 import { OrderForm } from '../components/OrderForm'
+import { BenchmarkPicker } from '../components/BenchmarkPicker'
 import { PortfolioChart } from '../components/PortfolioChart'
 import { SearchBox } from '../components/SearchBox'
 import { SignInPrompt } from '../components/SignInPrompt'
@@ -18,6 +19,7 @@ import {
   trendClass,
 } from '../format'
 import { useApi } from '../hooks/useApi'
+import { useBenchmark } from '../hooks/useBenchmark'
 import { compareUrl, COMPARE_MAX } from '../hooks/useCompareList'
 import { usePolling } from '../hooks/usePolling'
 import { countryLabel } from '../countryGroups'
@@ -41,11 +43,12 @@ export function PortfolioPage() {
   // confirmation) while it reloads.
   // Re-valued every 3 minutes while visible: positions use intraday prices during sessions.
   const tick = usePolling(180_000, isLoaded && isSignedIn === true)
-  const key = isLoaded && isSignedIn ? `${userId}:${version}:${tick}` : null
-  const portfolio = useApi(key, () => api.portfolio(), { keepPrevious: true })
+  const [benchmark, pickBenchmark] = useBenchmark()
+  const key = isLoaded && isSignedIn ? `${userId}:${version}:${tick}:${benchmark}` : null
+  const portfolio = useApi(key, () => api.portfolio(benchmark), { keepPrevious: true })
   // History and orders wait for the summary, which fills pending orders first.
   const ready = portfolio.loading ? null : key
-  const history = useApi(ready, () => api.portfolioHistory(), { keepPrevious: true })
+  const history = useApi(ready, () => api.portfolioHistory(benchmark), { keepPrevious: true })
   const orders = useApi(ready, () => api.orders(), { keepPrevious: true })
 
   if (!isLoaded) return null
@@ -107,6 +110,7 @@ export function PortfolioPage() {
       />
       {p && (
         <>
+          <BenchmarkPicker value={benchmark} onChange={pickBenchmark} />
           <Summary p={p} />
           {p.live_as_of && (
             <p className="muted small live-note">
@@ -173,7 +177,7 @@ function Summary({ p }: { p: Portfolio }) {
         </strong>
       </div>
       <div>
-        <span className="muted"><Term id="index">{t.portfolio.benchmark}</Term></span>
+        <span className="muted"><Term id="index">{t.portfolio.benchmark(BENCHMARKS[p.benchmark ?? 'sp500'])}</Term></span>
         <strong className={trendClass(p.benchmark_percent)}>{formatPercent(p.benchmark_percent)}</strong>
         {beat != null && (
           <span className={`muted small ${trendClass(beat)}`}>
