@@ -47,6 +47,7 @@ def _pe(close):
 # 52-week high and average daily volume from the profile (in the stock's currency / shares).
 _HIGH_52W = Instrument.profile["fiftyTwoWeekHigh"].astext.cast(Float)
 _AVG_VOLUME = Instrument.profile["averageVolume"].astext.cast(Float)
+MIN_AVG_VOLUME = 50_000
 
 
 def _from_high(close):
@@ -57,8 +58,9 @@ def _from_high(close):
 
 
 def _rel_volume(volume):
-    """The session's volume over the average daily volume: 2 = twice the usual activity."""
-    return case((_AVG_VOLUME > 0, volume.cast(Float) / _AVG_VOLUME), else_=None).label("rel_volume")
+    """The session's volume over the average daily volume: 2 = twice the usual activity. Left out
+    below MIN_AVG_VOLUME shares a day: on a stock that hardly trades, one order is 100 times "usual"."""
+    return case((_AVG_VOLUME >= MIN_AVG_VOLUME, volume.cast(Float) / _AVG_VOLUME), else_=None).label("rel_volume")
 
 _MARKET_CAP_RAW = Instrument.profile["marketCap"].astext.cast(Float)
 _PROFILE_PRICE = Instrument.profile["currentPrice"].astext.cast(Float)
