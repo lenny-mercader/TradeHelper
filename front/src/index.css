@@ -5374,3 +5374,29 @@ body:has(.compare-tray) main {
     border-bottom-color: var(--accent);
   }
 }
+
+/* Real accounts (Portfolio page) */
+.account-tabs {
+  flex-wrap: wrap;
+  margin: 16px 0 4px;
+}
+
+.form-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.form-grid input:not([type='date']) {
+  width: 9rem;
+}

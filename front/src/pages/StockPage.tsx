@@ -245,7 +245,7 @@ function TradePanel({ quote }: { quote: Quote }) {
             <>
               <p className="muted order-help">
                 {t.stock.available(formatEur(portfolio.data.available))} ·{' '}
-                <Link to="/portfolio">{t.stock.seePortfolio}</Link>
+                <Link to="/simulator">{t.stock.seePortfolio}</Link>
               </p>
               <OrderForm quote={quote} held={held} />
             </>

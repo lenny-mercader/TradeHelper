@@ -589,3 +589,63 @@ export const api = {
     return request<CatalogPage>(`/api/catalog?${params.toString()}`)
   },
 }
+
+// Real accounts: what the user traded at their broker (TradeHelper places no order).
+export type AccountKind = 'pea' | 'cto' | 'crypto'
+export type RealAccount = { id: number; kind: AccountKind; name: string; trades: number }
+export type RealTradeKind = 'buy' | 'sell' | 'dividend' | 'bonus'
+export type RealTrade = {
+  id: number
+  account_id: number
+  symbol: string
+  name: string | null
+  kind: RealTradeKind
+  traded_at: string
+  quantity: number
+  price: number | null
+  price_currency: string | null
+  amount: number
+  fee: number
+  tax: number
+  note: string | null
+  source: string
+}
+export type RealTradeIn = {
+  symbol: string
+  kind: RealTradeKind
+  date: string
+  quantity?: number
+  price?: number
+  amount?: number
+  fee?: number
+  tax?: number
+  note?: string
+}
+export type RealSummary = {
+  positions: Position[]
+  value: number
+  cost: number
+  unrealized: number
+  realized: number
+  dividends: number
+  fees: number
+  taxes: number
+}
+
+const send = (method: string, body?: unknown): RequestInit => ({
+  method,
+  headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+  body: body === undefined ? undefined : JSON.stringify(body),
+})
+const accountQuery = (account: number | null) => (account == null ? '' : `?account=${account}`)
+
+export const realApi = {
+  accounts: () => request<RealAccount[]>('/api/accounts'),
+  createAccount: (a: { kind: AccountKind; name: string }) => request<RealAccount>('/api/accounts', send('POST', a)),
+  deleteAccount: (id: number) => request<void>(`/api/accounts/${id}`, send('DELETE')),
+  summary: (account: number | null) => request<RealSummary>(`/api/accounts/summary${accountQuery(account)}`),
+  trades: (account: number | null) => request<RealTrade[]>(`/api/accounts/trades${accountQuery(account)}`),
+  addTrade: (account: number, trade: RealTradeIn) =>
+    request<RealTrade>(`/api/accounts/${account}/trades`, send('POST', trade)),
+  deleteTrade: (id: number) => request<void>(`/api/accounts/trades/${id}`, send('DELETE')),
+}

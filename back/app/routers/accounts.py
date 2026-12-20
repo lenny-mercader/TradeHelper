@@ -1,0 +1,215 @@
+"""The signed-in user's real accounts (PEA, CTO, crypto) and the trades they record in them.
+
+TradeHelper places no order: the user trades at their broker and records it here.
+"""
+
+import datetime as dt
+from decimal import Decimal
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel, Field
+from sqlalchemy import delete, func, select
+
+from app.auth import CurrentUser
+from app.models import Account, Instrument, RealTrade
+from app.routers.deps import SessionDep, SettingsDep, load_instrument
+from app.schemas import PositionOut
+from app.services import real
+
+router = APIRouter(prefix="/accounts", tags=["accounts"])
+
+
+class AccountIn(BaseModel):
+    kind: Literal["pea", "cto", "crypto"]
+    name: str = Field(min_length=1, max_length=60)
+
+
+class AccountOut(BaseModel):
+    id: int
+    kind: str
+    name: str
+    trades: int
+
+
+class TradeIn(BaseModel):
+    symbol: str
+    kind: Literal["buy", "sell", "dividend", "bonus"]
+    date: dt.date
+    quantity: Decimal = Field(default=Decimal(0), ge=0)
+    price: Decimal | None = Field(default=None, gt=0)  # per share, in the stock's currency
+    amount: Decimal | None = Field(default=None, gt=0)  # EUR, for dividends and bonuses
+    fee: Decimal = Field(default=Decimal(0), ge=0)
+    tax: Decimal = Field(default=Decimal(0), ge=0)
+    note: str | None = Field(default=None, max_length=280)
+
+
+class TradeOut(BaseModel):
+    id: int
+    account_id: int
+    symbol: str
+    name: str | None
+    kind: str
+    traded_at: dt.datetime
+    quantity: float
+    price: float | None
+    price_currency: str | None
+    amount: float
+    fee: float
+    tax: float
+    note: str | None
+    source: str
+
+
+class SummaryOut(BaseModel):
+    positions: list[PositionOut]
+    value: float
+    cost: float
+    unrealized: float
+    realized: float
+    dividends: float
+    fees: float
+    taxes: float
+
+
+def _error(e: real.TradeError) -> HTTPException:
+    code = status.HTTP_404_NOT_FOUND if e.code == "no_account" else status.HTTP_422_UNPROCESSABLE_CONTENT
+    return HTTPException(code, detail=e.detail())
+
+
+def _account(session, user_id: str, account_id: int) -> Account:
+    try:
+        return real.get_account(session, user_id, account_id)
+    except real.TradeError as e:
+        raise _error(e) from e
+
+
+@router.get("", response_model=list[AccountOut])
+def list_accounts(session: SessionDep, user_id: CurrentUser) -> list[AccountOut]:
+    counts = dict(
+        session.execute(
+            select(RealTrade.account_id, func.count()).where(RealTrade.user_id == user_id).group_by(RealTrade.account_id)
+        ).all()
+    )
+    return [
+        AccountOut(id=a.id, kind=a.kind, name=a.name, trades=counts.get(a.id, 0))
+        for a in real.accounts(session, user_id)
+    ]
+
+
+@router.post("", response_model=AccountOut, status_code=status.HTTP_201_CREATED)
+def create_account(body: AccountIn, session: SessionDep, user_id: CurrentUser) -> AccountOut:
+    if len(real.accounts(session, user_id)) >= real.MAX_ACCOUNTS:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail={"code": "too_many_accounts", "params": {"max": real.MAX_ACCOUNTS}, "message": "Too many accounts"},
+        )
+    account = Account(user_id=user_id, kind=body.kind, name=body.name.strip())
+    session.add(account)
+    session.commit()
+    return AccountOut(id=account.id, kind=account.kind, name=account.name, trades=0)
+
+
+@router.patch("/{account_id}", response_model=AccountOut)
+def rename_account(account_id: int, body: AccountIn, session: SessionDep, user_id: CurrentUser) -> AccountOut:
+    account = _account(session, user_id, account_id)
+    account.name, account.kind = body.name.strip(), body.kind
+    session.commit()
+    n = session.scalar(select(func.count()).where(RealTrade.account_id == account.id)) or 0
+    return AccountOut(id=account.id, kind=account.kind, name=account.name, trades=n)
+
+
+@router.delete("/{account_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_account(account_id: int, session: SessionDep, user_id: CurrentUser) -> None:
+    account = _account(session, user_id, account_id)
+    session.execute(delete(RealTrade).where(RealTrade.account_id == account.id))
+    session.delete(account)
+    session.commit()
+
+
+@router.get("/summary", response_model=SummaryOut)
+def summary(session: SessionDep, user_id: CurrentUser, account: int | None = None) -> SummaryOut:
+    """One account (`?account=id`), or all the real accounts together."""
+    if account is not None:
+        _account(session, user_id, account)
+    s = real.summary(session, user_id, account)
+    return SummaryOut(
+        positions=[PositionOut(**vars(p)) for p in s.positions],
+        value=s.value,
+        cost=s.cost,
+        unrealized=s.unrealized,
+        realized=s.realized,
+        dividends=s.dividends,
+        fees=s.fees,
+        taxes=s.taxes,
+    )
+
+
+def _trades_out(session, rows: list[RealTrade]) -> list[TradeOut]:
+    names = dict(
+        session.execute(
+            select(Instrument.symbol, Instrument.name).where(Instrument.symbol.in_({t.symbol for t in rows}))
+        ).all()
+    )
+    return [
+        TradeOut(
+            id=t.id,
+            account_id=t.account_id,
+            symbol=t.symbol,
+            name=names.get(t.symbol),
+            kind=t.kind,
+            traded_at=t.traded_at,
+            quantity=float(t.quantity),
+            price=float(t.price) if t.price is not None else None,
+            price_currency=t.price_currency,
+            amount=float(t.amount),
+            fee=float(t.fee),
+            tax=float(t.tax),
+            note=t.note,
+            source=t.source,
+        )
+        for t in rows
+    ]
+
+
+@router.get("/trades", response_model=list[TradeOut])
+def list_trades(session: SessionDep, user_id: CurrentUser, account: int | None = None) -> list[TradeOut]:
+    if account is not None:
+        _account(session, user_id, account)
+    return _trades_out(session, real.trades(session, user_id, account))
+
+
+@router.post("/{account_id}/trades", response_model=TradeOut, status_code=status.HTTP_201_CREATED)
+def add_trade(
+    account_id: int, body: TradeIn, session: SessionDep, settings: SettingsDep, user_id: CurrentUser
+) -> TradeOut:
+    account = _account(session, user_id, account_id)
+    instrument = load_instrument(session, settings, body.symbol.strip().upper())
+    try:
+        trade = real.add_trade(
+            session,
+            user_id,
+            account,
+            instrument,
+            body.kind,
+            body.date,
+            body.quantity,
+            body.price,
+            body.amount,
+            body.fee,
+            body.tax,
+            body.note,
+        )
+    except real.TradeError as e:
+        raise _error(e) from e
+    session.commit()
+    return _trades_out(session, [trade])[0]
+
+
+@router.delete("/trades/{trade_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_trade(trade_id: int, session: SessionDep, user_id: CurrentUser) -> None:
+    trade = session.get(RealTrade, trade_id)
+    if trade is None or trade.user_id != user_id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="Unknown trade")
+    session.delete(trade)
+    session.commit()

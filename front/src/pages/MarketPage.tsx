@@ -128,7 +128,7 @@ export function MarketPage() {
                 <span className="muted">{t.market.compareStocksHint}</span>
               </li>
               <li>
-                <Link to="/portfolio">{t.market.practice}</Link>
+                <Link to="/simulator">{t.market.practice}</Link>
                 <span className="muted">{t.market.practiceHint}</span>
               </li>
             </ul>

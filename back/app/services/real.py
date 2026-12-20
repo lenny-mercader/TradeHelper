@@ -1,0 +1,174 @@
+"""Real accounts (PEA, CTO, crypto): positions and results rebuilt from the user's trades, in EUR.
+
+The trades are what the broker executed (typed in or imported); nothing is simulated here. Average
+cost method: a sale takes the average cost of the shares held in that account.
+"""
+
+import datetime as dt
+from dataclasses import dataclass, field
+from decimal import Decimal
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import Account, Instrument, RealTrade
+from app.services import fx
+from app.services.portfolio import PositionView, value_positions
+
+ACCOUNT_KINDS = ("pea", "cto", "crypto")
+TRADE_KINDS = ("buy", "sell", "dividend", "bonus")
+MAX_ACCOUNTS = 10
+DUST = 1e-9  # what's left of a position sold in fractions
+
+
+class TradeError(ValueError):
+    def __init__(self, code: str, message: str, **params: object):
+        super().__init__(message)
+        self.code, self.params = code, params
+
+    def detail(self) -> dict:
+        return {"code": self.code, "params": self.params, "message": str(self)}
+
+
+@dataclass
+class Book:
+    holdings: dict[str, list[float]] = field(default_factory=dict)  # symbol: [quantity, cost EUR]
+    realized: float = 0.0  # sales net of fees and taxes, minus the average cost of what was sold
+    dividends: float = 0.0  # net of withholding tax
+    fees: float = 0.0
+    taxes: float = 0.0
+
+
+def build(trades: list[RealTrade]) -> Book:
+    book = Book()
+    for t in sorted(trades, key=lambda t: (t.traded_at, t.id or 0)):
+        qty, amount, fee, tax = float(t.quantity), float(t.amount), float(t.fee), float(t.tax)
+        book.fees += fee
+        book.taxes += tax
+        pos = book.holdings.setdefault(t.symbol, [0.0, 0.0])
+        if t.kind == "buy":
+            pos[0] += qty
+            pos[1] += amount + fee + tax
+        elif t.kind == "sell":
+            sold = min(qty, pos[0])
+            part = pos[1] / pos[0] * sold if pos[0] > DUST else 0.0
+            pos[0] -= sold
+            pos[1] -= part
+            book.realized += amount - fee - tax - part
+        elif t.kind == "dividend":
+            book.dividends += amount - tax
+        elif t.kind == "bonus":  # shares offered, or a refund of what they cost
+            pos[0] += qty
+            pos[1] -= amount
+    book.holdings = {s: p for s, p in book.holdings.items() if p[0] > DUST}
+    return book
+
+
+def accounts(session: Session, user_id: str) -> list[Account]:
+    return list(session.scalars(select(Account).where(Account.user_id == user_id).order_by(Account.id)))
+
+
+def get_account(session: Session, user_id: str, account_id: int) -> Account:
+    account = session.get(Account, account_id)
+    if account is None or account.user_id != user_id:
+        raise TradeError("no_account", "Unknown account")
+    return account
+
+
+def trades(session: Session, user_id: str, account_id: int | None = None) -> list[RealTrade]:
+    stmt = select(RealTrade).where(RealTrade.user_id == user_id)
+    if account_id is not None:
+        stmt = stmt.where(RealTrade.account_id == account_id)
+    return list(session.scalars(stmt.order_by(RealTrade.traded_at.desc(), RealTrade.id.desc())))
+
+
+@dataclass
+class Summary:
+    positions: list[PositionView]
+    value: float  # positions at the latest prices
+    cost: float
+    unrealized: float
+    realized: float
+    dividends: float
+    fees: float
+    taxes: float
+
+
+def summary(session: Session, user_id: str, account_id: int | None = None) -> Summary:
+    """One account, or all of them (the paper portfolio is never part of it)."""
+    book = build(trades(session, user_id, account_id))
+    views = value_positions(session, {s: (p[0], p[1]) for s, p in book.holdings.items()})
+    value = sum(v.value or 0 for v in views)
+    for v in views:
+        v.weight = v.value / value * 100 if v.value is not None and value else None
+    views.sort(key=lambda v: -(v.value or 0))
+    cost = sum(v.cost for v in views)
+    return Summary(
+        positions=views,
+        value=value,
+        cost=cost,
+        unrealized=sum(v.pnl or 0 for v in views),
+        realized=book.realized,
+        dividends=book.dividends,
+        fees=book.fees,
+        taxes=book.taxes,
+    )
+
+
+def add_trade(
+    session: Session,
+    user_id: str,
+    account: Account,
+    instrument: Instrument,
+    kind: str,
+    traded_on: dt.date,
+    quantity: Decimal,
+    price: Decimal | None,
+    amount: Decimal | None,
+    fee: Decimal,
+    tax: Decimal,
+    note: str | None,
+) -> RealTrade:
+    """A trade typed in by the user: buys and sells from the price (instrument's currency),
+    dividends and bonuses from their amount in EUR."""
+    if kind not in TRADE_KINDS:
+        raise TradeError("bad_kind", "Unknown operation")
+    if traded_on > dt.date.today():
+        raise TradeError("future_date", "The date is in the future")
+    if fee < 0 or tax < 0:
+        raise TradeError("bad_amount", "Fees and taxes can't be negative")
+    if kind in ("buy", "sell"):
+        if quantity <= 0 or price is None or price <= 0:
+            raise TradeError("bad_trade", "Enter a quantity and a price above 0")
+        local = float(quantity * price)
+        eur = fx.Converter(session, instrument.currency).to_eur(local, traded_on)
+        if eur is None:
+            raise TradeError("no_rate", "No exchange rate for that day")
+        amount = Decimal(str(round(eur, 2)))
+        if kind == "sell":
+            held = build(trades(session, user_id, account.id)).holdings.get(instrument.symbol, [0.0])[0]
+            if float(quantity) > held + DUST:
+                raise TradeError(
+                    "too_many_units", "You don't hold that many shares", sellable=held, symbol=instrument.symbol, engaged=0
+                )
+    else:
+        if amount is None or amount <= 0:
+            raise TradeError("bad_amount", "Enter an amount above 0")
+        quantity = quantity if quantity > 0 else Decimal(0)
+    trade = RealTrade(
+        account_id=account.id,
+        user_id=user_id,
+        symbol=instrument.symbol,
+        kind=kind,
+        traded_at=dt.datetime.combine(traded_on, dt.time(12), tzinfo=dt.UTC),
+        quantity=quantity,
+        price=price if kind in ("buy", "sell") else None,
+        price_currency=instrument.currency if kind in ("buy", "sell") else None,
+        amount=amount,
+        fee=fee,
+        tax=tax,
+        note=(note or "").strip()[:280] or None,
+        source="manual",
+    )
+    session.add(trade)
+    return trade

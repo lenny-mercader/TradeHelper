@@ -21,6 +21,7 @@ import { MarketPage } from './pages/MarketPage'
 import { NewsPage } from './pages/NewsPage'
 import { CalendarPage } from './pages/CalendarPage'
 import { PortfolioPage } from './pages/PortfolioPage'
+import { RealPortfolioPage } from './pages/RealPortfolioPage'
 import { ProfilePage } from './pages/ProfilePage'
 import { StockPage } from './pages/StockPage'
 import { WatchlistPage } from './pages/WatchlistPage'
@@ -75,6 +76,7 @@ function App() {
             </NavLink>
             <NavLink to="/news" className="nav-more">{t.site.nav.news}</NavLink>
             <NavLink to="/glossary" className="nav-more">{t.site.nav.glossary}</NavLink>
+            <NavLink to="/simulator" className="nav-more">{t.site.nav.simulator}</NavLink>
             {pro && <NavLink to="/calendar" className="nav-more">{t.calendar.nav}</NavLink>}
             <span className="nav-divider" aria-hidden="true" />
             <NavLink to="/watchlist">{t.site.nav.watchlist}</NavLink>
@@ -129,7 +131,8 @@ function App() {
           <Routes>
             <Route path="/" element={<MarketPage />} />
             <Route path="/watchlist" element={<WatchlistPage />} />
-            <Route path="/portfolio" element={<PortfolioPage />} />
+            <Route path="/portfolio" element={<RealPortfolioPage />} />
+            <Route path="/simulator" element={<PortfolioPage />} />
             <Route path="/stock/:symbol" element={<StockPage />} />
             <Route path="/compare" element={<ComparePage />} />
             <Route path="/catalog" element={<CatalogPage />} />

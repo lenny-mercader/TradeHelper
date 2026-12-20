@@ -183,23 +183,19 @@ def benchmark_percent(
     return (prices.eur[-1] / base - 1) * 100
 
 
-def summary(session: Session, portfolio: Portfolio) -> Summary:
-    user_id = portfolio.user_id
-    book = trading.build_book(trading.fills(session, user_id))
-    pending = trading.pending_orders(session, user_id)
-    held = session.scalars(
-        select(Instrument).where(Instrument.symbol.in_(book.positions))
-    ).all()
+def value_positions(session: Session, holdings: dict[str, tuple[float, float]]) -> list[PositionView]:
+    """Positions valued at the latest price (live when recent), in EUR: {symbol: (quantity, cost)}.
 
+    Shared by the paper portfolio and the real accounts (services/real.py); `weight` is left
+    for the caller."""
+    held = session.scalars(select(Instrument).where(Instrument.symbol.in_(holdings))).all()
     live_quotes = _live(session, list(held))
     views: list[PositionView] = []
     for instrument in held:
-        pos = book.positions[instrument.symbol]
         prices = _Prices(session, instrument, since=dt.date.today() - dt.timedelta(days=30))
         live_quote = live_quotes.get(instrument.symbol)
         prices.add_live(live_quote)
-        qty = float(pos.quantity)
-        cost = float(pos.cost)
+        qty, cost = holdings[instrument.symbol]
         close = prices.eur[-1] if prices.eur else None
         value = close * qty if close is not None else None
         profile = instrument.profile or {}
@@ -238,6 +234,16 @@ def summary(session: Session, portfolio: Portfolio) -> Summary:
                 ),
             )
         )
+    return views
+
+
+def summary(session: Session, portfolio: Portfolio) -> Summary:
+    user_id = portfolio.user_id
+    book = trading.build_book(trading.fills(session, user_id))
+    pending = trading.pending_orders(session, user_id)
+    views = value_positions(
+        session, {s: (float(p.quantity), float(p.cost)) for s, p in book.positions.items()}
+    )
 
     cash = float(portfolio.cash)
     reserved = float(trading.reserved_cash(pending))
