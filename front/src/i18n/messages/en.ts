@@ -450,6 +450,8 @@ export const en: Messages = {
     fractionRule: 'Enter a quantity above 0, with at most 8 decimals (0.0005 for example).',
   },
   real: {
+    historyTitle: 'Over time',
+    historyIndex: (name: string) => `${name} (same buys and sales)`,
     riskTitle: 'Risk',
     riskTooShort: 'Not enough history yet to measure risk (at least 60 sessions).',
     riskVolatility: 'Volatility',

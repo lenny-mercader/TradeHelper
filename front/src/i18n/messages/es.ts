@@ -451,6 +451,8 @@ export const es: Messages = {
     fractionRule: 'Indique una cantidad mayor que 0, con 8 decimales como máximo (0,0005 por ejemplo).',
   },
   real: {
+    historyTitle: 'Evolución',
+    historyIndex: (name: string) => `${name} (mismas compras y ventas)`,
     riskTitle: 'Riesgo',
     riskTooShort: 'Aún no hay historial suficiente para medir el riesgo (al menos 60 sesiones).',
     riskVolatility: 'Volatilidad',

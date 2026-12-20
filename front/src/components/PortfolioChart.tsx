@@ -17,10 +17,16 @@ import { useT } from '../i18n/context'
 const PORTFOLIO_COLOR = seriesColor(0)
 const BENCHMARK_COLOR = seriesColor(1)
 
-type Props = { history: PortfolioHistory; initialCash: number }
+type Props = {
+  history: PortfolioHistory
+  /** Dashed line at the starting capital (the simulator); none for the real accounts. */
+  initialCash?: number
+  /** Legend of the index line; by default "<index> (same starting capital)". */
+  benchmarkLabel?: (index: string) => string
+}
 
-/** Portfolio value per day, next to the same initial cash put in the chosen index. */
-export function PortfolioChart({ history, initialCash }: Props) {
+/** Portfolio value per day, next to the same money put in the chosen index. */
+export function PortfolioChart({ history, initialCash, benchmarkLabel }: Props) {
   const t = useT()
   const index = BENCHMARKS[history.benchmark_key ?? 'sp500']
   const rows = useMemo(
@@ -46,7 +52,7 @@ export function PortfolioChart({ history, initialCash }: Props) {
           <span className="swatch" style={{ background: PORTFOLIO_COLOR }} /> {t.portfolioChart.mine}
         </span>
         <span>
-          <span className="swatch" style={{ background: BENCHMARK_COLOR }} /> {t.portfolioChart.benchmark(index)}
+          <span className="swatch" style={{ background: BENCHMARK_COLOR }} /> {(benchmarkLabel ?? t.portfolioChart.benchmark)(index)}
         </span>
       </div>
       <div className="perf-chart-plot">
@@ -68,7 +74,7 @@ export function PortfolioChart({ history, initialCash }: Props) {
               axisLine={false}
               domain={['auto', 'auto']}
             />
-            <ReferenceLine y={initialCash} stroke="var(--muted)" strokeDasharray="3 3" />
+            {initialCash != null && <ReferenceLine y={initialCash} stroke="var(--muted)" strokeDasharray="3 3" />}
             <Tooltip
               cursor={{ stroke: 'var(--muted)', strokeDasharray: '3 3' }}
               content={({ active, payload, label }) => {
@@ -79,7 +85,7 @@ export function PortfolioChart({ history, initialCash }: Props) {
                     <div className="muted">{formatDate(String(label))}</div>
                     <div>
                       <span className="swatch" style={{ background: PORTFOLIO_COLOR }} />
-                      Portefeuille : <strong>{formatEur(row.value)}</strong>
+                      {t.portfolioChart.mine} : <strong>{formatEur(row.value)}</strong>
                     </div>
                     <div>
                       <span className="swatch" style={{ background: BENCHMARK_COLOR }} />

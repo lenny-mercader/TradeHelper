@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { realApi, type AccountKind, type RealAccount, type ImportResult, type RealSummary, type RealTrade, type TaxYear, type PortfolioRisk, BENCHMARKS, type TradePlan } from '../api'
 import { BenchmarkPicker } from '../components/BenchmarkPicker'
+import { PortfolioChart } from '../components/PortfolioChart'
 import { RealTradeForm } from '../components/RealTradeForm'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
@@ -35,6 +36,9 @@ export function RealPortfolioPage() {
   const trades = useApi(key, () => realApi.trades(selected), { keepPrevious: true })
   const tax = useApi(base, () => realApi.tax(), { keepPrevious: true })
   const [benchmark, pickBenchmark] = useBenchmark()
+  const history = useApi(key ? `${key}:${benchmark}:history` : null, () => realApi.history(selected, benchmark), {
+    keepPrevious: true,
+  })
   const risk = useApi(key ? `${key}:${benchmark}` : null, () => realApi.risk(selected, benchmark), { keepPrevious: true })
 
   if (!isLoaded) return null
@@ -99,6 +103,14 @@ export function RealPortfolioPage() {
             <BenchmarkPicker value={benchmark} onChange={pickBenchmark} />
           )}
           {summary.data && <Totals s={summary.data} risk={risk.data} />}
+          {history.data && history.data.dates.length >= 2 && (
+            <>
+              <h2 className="section-title">{t.real.historyTitle}</h2>
+              <div className="panel">
+                <PortfolioChart history={history.data} benchmarkLabel={t.real.historyIndex} />
+              </div>
+            </>
+          )}
           <h2 className="section-title">{t.real.positions}</h2>
           {summary.data && <Positions s={summary.data} />}
 

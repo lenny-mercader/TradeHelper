@@ -453,6 +453,8 @@ export const ru: Messages = {
     fractionRule: 'Укажите количество больше 0, не более 8 знаков после запятой (например, 0,0005).',
   },
   real: {
+    historyTitle: 'Динамика',
+    historyIndex: (name: string) => `${name} (те же покупки и продажи)`,
     riskTitle: 'Риск',
     riskTooShort: 'Пока недостаточно истории для оценки риска (нужно не менее 60 сессий).',
     riskVolatility: 'Волатильность',

@@ -452,6 +452,8 @@ export const fr = {
     fractionRule: 'Indiquez une quantité supérieure à 0, avec 8 décimales au plus (0,0005 par exemple).',
   },
   real: {
+    historyTitle: 'Évolution',
+    historyIndex: (name: string) => `${name} (mêmes achats et ventes)`,
     riskTitle: 'Risque',
     riskTooShort: 'Pas encore assez d’historique pour mesurer le risque (60 séances au moins).',
     riskVolatility: 'Volatilité',

@@ -15,7 +15,7 @@ from app.auth import CurrentUser
 from app.models import Account, Instrument, RealTrade
 from app.routers.deps import SessionDep, SettingsDep, load_instrument
 from app.schemas import PositionOut
-from app.services import real, risk
+from app.services import real, real_history, risk
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
 
@@ -201,6 +201,28 @@ class TaxYearOut(BaseModel):
 def tax(session: SessionDep, user_id: CurrentUser) -> list[TaxYearOut]:
     """Realized gains and dividends by year and account kind, for the tax return."""
     return [TaxYearOut(**vars(r), net=r.net) for r in real.tax_summary(session, user_id)]
+
+
+class ValueHistoryOut(BaseModel):
+    dates: list[dt.date]
+    values: list[float]
+    benchmark: list[float | None]
+    benchmark_key: str
+
+
+@router.get("/history", response_model=ValueHistoryOut)
+def get_history(
+    session: SessionDep,
+    settings: SettingsDep,
+    user_id: CurrentUser,
+    account: int | None = None,
+    benchmark: Literal["sp500", "nasdaq", "msci_world", "cac40", "msci_emu"] = "sp500",
+) -> ValueHistoryOut:
+    """Daily value of the positions since the first trade, next to the same money in an index."""
+    if account is not None:
+        _account(session, user_id, account)
+    h = real_history.history(session, settings, user_id, account, benchmark)
+    return ValueHistoryOut(dates=h.dates, values=h.values, benchmark=h.benchmark, benchmark_key=h.benchmark_key)
 
 
 class PairOut(BaseModel):

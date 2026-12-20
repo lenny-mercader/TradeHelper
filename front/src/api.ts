@@ -711,6 +711,8 @@ export const realApi = {
   summary: (account: number | null) => request<RealSummary>(`/api/accounts/summary${accountQuery(account)}`),
   trades: (account: number | null) => request<RealTrade[]>(`/api/accounts/trades${accountQuery(account)}`),
   tax: () => request<TaxYear[]>('/api/accounts/tax'),
+  history: (account: number | null, benchmark: Benchmark) =>
+    request<PortfolioHistory>(`/api/accounts/history${accountQuery(account)}${account == null ? '?' : '&'}benchmark=${benchmark}`),
   risk: (account: number | null, benchmark: Benchmark) =>
     request<PortfolioRisk>(`/api/accounts/risk${accountQuery(account)}${account == null ? '?' : '&'}benchmark=${benchmark}`),
   addTrade: (account: number, trade: RealTradeIn) =>

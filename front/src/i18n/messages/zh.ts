@@ -439,6 +439,8 @@ export const zh: Messages = {
     fractionRule: '请输入大于 0 的数量，最多 8 位小数（例如 0.0005）。',
   },
   real: {
+    historyTitle: '走势',
+    historyIndex: (name: string) => `${name}（相同买卖）`,
     riskTitle: '风险',
     riskTooShort: '历史数据尚不足以衡量风险（至少需要 60 个交易日）。',
     riskVolatility: '波动率',
