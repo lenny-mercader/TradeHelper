@@ -76,11 +76,11 @@ function App() {
             </NavLink>
             <NavLink to="/news" className="nav-more">{t.site.nav.news}</NavLink>
             <NavLink to="/glossary" className="nav-more">{t.site.nav.glossary}</NavLink>
-            <NavLink to="/simulator" className="nav-more">{t.site.nav.simulator}</NavLink>
             {pro && <NavLink to="/calendar" className="nav-more">{t.calendar.nav}</NavLink>}
             <span className="nav-divider" aria-hidden="true" />
             <NavLink to="/watchlist">{t.site.nav.watchlist}</NavLink>
             <NavLink to="/portfolio">{t.site.nav.portfolio}</NavLink>
+            <NavLink to="/simulator" className="nav-more">{t.site.nav.simulator}</NavLink>
             <button
               type="button"
               className="nav-more-toggle"

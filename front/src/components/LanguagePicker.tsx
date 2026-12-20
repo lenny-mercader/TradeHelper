@@ -4,8 +4,8 @@ import { LOCALES } from '../i18n/locale'
 
 /**
  * First visit only: asks for the language, in English, over the page. Every language is named
- * in itself ("Русский", "中文") so each reader recognises theirs. The browser's language gets the
- * focus, so Enter accepts it; Escape does too. The choice is then remembered (see I18nProvider).
+ * in itself ("Русский", "中文") so each reader recognises theirs. All look alike (none is put
+ * forward); the browser's language gets the focus, so Enter accepts it; Escape does too. The choice is then remembered (see I18nProvider).
  *
  * A native modal <dialog>: focus stays inside, the page behind is inert, Escape is handled.
  */
@@ -40,7 +40,7 @@ export function LanguagePicker() {
             <button
               type="button"
               lang={l.tag}
-              className={l.id === locale ? undefined : 'secondary'}
+              className="secondary"
               // oxlint-disable-next-line jsx-a11y/no-autofocus -- the dialog's suggested answer
               autoFocus={l.id === locale}
               onClick={() => setLocale(l.id)}
