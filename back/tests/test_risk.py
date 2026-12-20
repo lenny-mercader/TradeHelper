@@ -32,3 +32,11 @@ def test_too_little_history_gives_no_figures():
     market = _walk(lambda i: 0.01)[:30]
     r = risk.compute({"A": 1.0}, {"A": market}, market)
     assert r.volatility is None and r.sessions == 29
+
+
+def test_the_benchmark_has_its_own_figures_over_the_same_sessions():
+    market = _walk(lambda i: 0.01 if i % 2 else -0.008)
+    double = _walk(lambda i: 0.02 if i % 2 else -0.016)
+    r = risk.compute({"B": 1.0}, {"B": double}, market)
+    assert abs(r.volatility - 2 * r.market["volatility"]) < 0.01
+    assert r.market["max_drawdown"] <= 0 and r.market["annual_return"] is not None

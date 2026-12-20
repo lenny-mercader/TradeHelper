@@ -218,14 +218,22 @@ class RiskOut(BaseModel):
     max_drawdown: float | None
     pairs: list[PairOut]
     currencies: dict[str, float]
+    market: dict[str, float | None]  # the benchmark over the same sessions
+    benchmark: str  # which one
 
 
 @router.get("/risk", response_model=RiskOut)
-def get_risk(session: SessionDep, settings: SettingsDep, user_id: CurrentUser, account: int | None = None) -> RiskOut:
+def get_risk(
+    session: SessionDep,
+    settings: SettingsDep,
+    user_id: CurrentUser,
+    account: int | None = None,
+    benchmark: Literal["sp500", "nasdaq", "msci_world", "cac40", "msci_emu"] = "sp500",
+) -> RiskOut:
     """Volatility, beta, Sharpe, drawdown, correlations and currencies of the current positions."""
     if account is not None:
         _account(session, user_id, account)
-    r = risk.measures(session, settings, user_id, account)
+    r = risk.measures(session, settings, user_id, account, benchmark)
     return RiskOut(
         sessions=r.sessions,
         volatility=r.volatility,
@@ -235,6 +243,8 @@ def get_risk(session: SessionDep, settings: SettingsDep, user_id: CurrentUser, a
         max_drawdown=r.max_drawdown,
         pairs=[PairOut(**vars(p)) for p in r.pairs],
         currencies=r.currencies,
+        market=r.market,
+        benchmark=benchmark,
     )
 
 

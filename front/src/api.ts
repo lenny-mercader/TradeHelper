@@ -679,7 +679,14 @@ export type PortfolioRisk = {
   max_drawdown: number | null
   pairs: { a: string; b: string; correlation: number }[]
   currencies: Record<string, number>
+  /** The benchmark over the same sessions. */
+  market: Partial<Record<'volatility' | 'annual_return' | 'sharpe' | 'max_drawdown', number | null>>
+  benchmark: Benchmark
 }
+
+/** Indices the real portfolio can be compared with (S&P 500 by default). */
+export const BENCHMARKS = { sp500: 'S&P 500', nasdaq: 'Nasdaq', msci_world: 'MSCI World', cac40: 'CAC 40', msci_emu: 'MSCI EMU' } as const
+export type Benchmark = keyof typeof BENCHMARKS
 
 /** Realized gains and dividends of one calendar year in one kind of account (EUR). */
 export type TaxYear = {
@@ -700,7 +707,8 @@ export const realApi = {
   summary: (account: number | null) => request<RealSummary>(`/api/accounts/summary${accountQuery(account)}`),
   trades: (account: number | null) => request<RealTrade[]>(`/api/accounts/trades${accountQuery(account)}`),
   tax: () => request<TaxYear[]>('/api/accounts/tax'),
-  risk: (account: number | null) => request<PortfolioRisk>(`/api/accounts/risk${accountQuery(account)}`),
+  risk: (account: number | null, benchmark: Benchmark) =>
+    request<PortfolioRisk>(`/api/accounts/risk${accountQuery(account)}${account == null ? '?' : '&'}benchmark=${benchmark}`),
   addTrade: (account: number, trade: RealTradeIn) =>
     request<RealTrade>(`/api/accounts/${account}/trades`, send('POST', trade)),
   deleteTrade: (id: number) => request<void>(`/api/accounts/trades/${id}`, send('DELETE')),

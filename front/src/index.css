@@ -5517,3 +5517,10 @@ body.no-scroll {
 .market-structure .compact-table td.left {
   white-space: normal;
 }
+
+.risk-benchmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}

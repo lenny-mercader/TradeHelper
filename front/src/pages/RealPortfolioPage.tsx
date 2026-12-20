@@ -1,7 +1,7 @@
 import { useAuth } from '@clerk/react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { realApi, type AccountKind, type RealAccount, type ImportResult, type RealSummary, type RealTrade, type TaxYear, type PortfolioRisk, type TradePlan } from '../api'
+import { realApi, type AccountKind, type RealAccount, type ImportResult, type RealSummary, type RealTrade, type TaxYear, type PortfolioRisk, type Benchmark, BENCHMARKS, type TradePlan } from '../api'
 import { RealTradeForm } from '../components/RealTradeForm'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
@@ -14,6 +14,7 @@ import { usePolling } from '../hooks/usePolling'
 import { useT } from '../i18n/context'
 
 const KINDS: AccountKind[] = ['pea', 'cto', 'crypto']
+const BENCHMARK_KEY = 'tradehelper:benchmark' // the index the risk section compares with
 
 
 /** The user's real accounts: what they traded at their broker, recorded here. */
@@ -32,7 +33,15 @@ export function RealPortfolioPage() {
   const summary = useApi(key ? `${key}:${tick}` : null, () => realApi.summary(selected), { keepPrevious: true })
   const trades = useApi(key, () => realApi.trades(selected), { keepPrevious: true })
   const tax = useApi(base, () => realApi.tax(), { keepPrevious: true })
-  const risk = useApi(key, () => realApi.risk(selected), { keepPrevious: true })
+  const [benchmark, setBenchmark] = useState<Benchmark>(() => {
+    const saved = localStorage.getItem(BENCHMARK_KEY)
+    return saved && saved in BENCHMARKS ? (saved as Benchmark) : 'sp500'
+  })
+  const pickBenchmark = (b: Benchmark) => {
+    localStorage.setItem(BENCHMARK_KEY, b)
+    setBenchmark(b)
+  }
+  const risk = useApi(key ? `${key}:${benchmark}` : null, () => realApi.risk(selected, benchmark), { keepPrevious: true })
 
   if (!isLoaded) return null
   const intro = (
@@ -99,7 +108,7 @@ export function RealPortfolioPage() {
             <>
               <h2 className="section-title">{t.real.riskTitle}</h2>
               <Status loading={risk.loading && !risk.data} error={risk.error} />
-              {risk.data && <RiskPanel r={risk.data} />}
+              {risk.data && <RiskPanel r={risk.data} benchmark={benchmark} onBenchmark={pickBenchmark} />}
             </>
           )}
 
@@ -537,34 +546,66 @@ function TaxSummary({ rows }: { rows: TaxYear[] }) {
 
 /** Volatility, beta, Sharpe and drawdown of the current positions, with currencies and the
  * positions that move together. */
-function RiskPanel({ r }: { r: PortfolioRisk }) {
+function RiskPanel({
+  r,
+  benchmark,
+  onBenchmark,
+}: {
+  r: PortfolioRisk
+  benchmark: Benchmark
+  onBenchmark: (b: Benchmark) => void
+}) {
   const t = useT()
-  const ratio = (n: number | null) => (n == null ? '—' : formatNumber(Math.round(n * 100) / 100))
-  const share = (n: number | null) => formatPercent(n).replace('+', '') // a size, not a change
+  const ratio = (n: number | null | undefined) => (n == null ? '—' : formatNumber(Math.round(n * 100) / 100))
+  const share = (n: number | null | undefined) => formatPercent(n).replace('+', '') // a size, not a change
   const currencies = Object.entries(r.currencies).sort((a, b) => b[1] - a[1])
+  const name = BENCHMARKS[r.benchmark] // the figures shown are for this one, even while another loads
+  // The benchmark's figure over the same sessions, under the portfolio's.
+  const versus = (text: string) => (
+    <span className="muted small">
+      {t.real.riskVersus(name, text)}
+    </span>
+  )
   return (
     <>
+      <label className="risk-benchmark">
+        <span className="muted">{t.real.riskCompareWith}</span>{' '}
+        <select value={benchmark} onChange={(e) => onBenchmark(e.target.value as Benchmark)}>
+          {(Object.keys(BENCHMARKS) as Benchmark[]).map((b) => (
+            <option key={b} value={b}>
+              {BENCHMARKS[b]}
+            </option>
+          ))}
+        </select>
+      </label>
       {r.volatility == null ? (
         <p className="muted">{t.real.riskTooShort}</p>
       ) : (
         <div className="stats">
           <div>
+            <span className="muted">{t.real.riskReturn}</span>
+            <strong className={trendClass(r.annual_return)}>{formatPercent(r.annual_return)}</strong>
+            {versus(formatPercent(r.market.annual_return))}
+          </div>
+          <div>
             <span className="muted">{t.real.riskVolatility}</span>
             <strong>{share(r.volatility)}</strong>
-            <span className="muted small">{t.real.riskPerYear}</span>
+            {versus(share(r.market.volatility))}
           </div>
           <div>
             <span className="muted">{t.real.riskBeta}</span>
             <strong>{ratio(r.beta)}</strong>
-            <span className="muted small">{t.real.riskBetaHint}</span>
+            <span className="muted small">{t.real.riskBetaHint(name)}</span>
           </div>
           <div>
             <span className="muted">{t.real.riskSharpe}</span>
             <strong className={trendClass(r.sharpe)}>{ratio(r.sharpe)}</strong>
+            {versus(ratio(r.market.sharpe))}
           </div>
           <div>
             <span className="muted">{t.real.riskDrawdown}</span>
             <strong className={trendClass(r.max_drawdown)}>{formatPercent(r.max_drawdown)}</strong>
+            {versus(formatPercent(r.market.max_drawdown))}
           </div>
         </div>
       )}
