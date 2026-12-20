@@ -260,6 +260,46 @@ def add_trade(
 
 
 @dataclass
+class TaxYear:
+    year: int
+    kind: str  # pea, cto or crypto: each has its own tax rules
+    gains: float = 0.0  # EUR, the sales that made money, fees included
+    losses: float = 0.0  # EUR, negative
+    sales: int = 0
+    dividends: float = 0.0  # net of withholding tax
+    withheld: float = 0.0  # tax already taken on dividends and sales
+
+    @property
+    def net(self) -> float:
+        return self.gains + self.losses
+
+
+def tax_summary(session: Session, user_id: str) -> list[TaxYear]:
+    """Realized gains and dividends by calendar year and account kind. Each account is costed on
+    its own (the same stock in a PEA and a CTO has two average costs)."""
+    rows: dict[tuple[int, str], TaxYear] = {}
+
+    def row(year: int, kind: str) -> TaxYear:
+        return rows.setdefault((year, kind), TaxYear(year, kind))
+
+    for account in accounts(session, user_id):
+        account_trades = trades(session, user_id, account.id)
+        for c in build(account_trades).closed:
+            r = row(c.day.year, account.kind)
+            r.sales += 1
+            if c.gain >= 0:
+                r.gains += c.gain
+            else:
+                r.losses += c.gain
+        for t in account_trades:
+            if t.kind in ("dividend", "sell") and t.tax:
+                row(t.traded_at.year, account.kind).withheld += float(t.tax)
+            if t.kind == "dividend":
+                row(t.traded_at.year, account.kind).dividends += float(t.amount) - float(t.tax)
+    order = {k: i for i, k in enumerate(ACCOUNT_KINDS)}
+    return sorted(rows.values(), key=lambda r: (-r.year, order.get(r.kind, 9)))
+
+@dataclass
 class ImportResult:
     imported: int
     duplicates: int  # already imported from an earlier file

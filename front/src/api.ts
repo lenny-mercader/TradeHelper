@@ -669,12 +669,25 @@ const send = (method: string, body?: unknown): RequestInit => ({
 })
 const accountQuery = (account: number | null) => (account == null ? '' : `?account=${account}`)
 
+/** Realized gains and dividends of one calendar year in one kind of account (EUR). */
+export type TaxYear = {
+  year: number
+  kind: AccountKind
+  gains: number
+  losses: number
+  net: number
+  sales: number
+  dividends: number
+  withheld: number
+}
+
 export const realApi = {
   accounts: () => request<RealAccount[]>('/api/accounts'),
   createAccount: (a: { kind: AccountKind; name: string }) => request<RealAccount>('/api/accounts', send('POST', a)),
   deleteAccount: (id: number) => request<void>(`/api/accounts/${id}`, send('DELETE')),
   summary: (account: number | null) => request<RealSummary>(`/api/accounts/summary${accountQuery(account)}`),
   trades: (account: number | null) => request<RealTrade[]>(`/api/accounts/trades${accountQuery(account)}`),
+  tax: () => request<TaxYear[]>('/api/accounts/tax'),
   addTrade: (account: number, trade: RealTradeIn) =>
     request<RealTrade>(`/api/accounts/${account}/trades`, send('POST', trade)),
   deleteTrade: (id: number) => request<void>(`/api/accounts/trades/${id}`, send('DELETE')),

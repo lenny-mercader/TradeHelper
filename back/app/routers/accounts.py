@@ -186,6 +186,23 @@ def summary(session: SessionDep, user_id: CurrentUser, account: int | None = Non
     )
 
 
+class TaxYearOut(BaseModel):
+    year: int
+    kind: str
+    gains: float
+    losses: float
+    net: float
+    sales: int
+    dividends: float
+    withheld: float
+
+
+@router.get("/tax", response_model=list[TaxYearOut])
+def tax(session: SessionDep, user_id: CurrentUser) -> list[TaxYearOut]:
+    """Realized gains and dividends by year and account kind, for the tax return."""
+    return [TaxYearOut(**vars(r), net=r.net) for r in real.tax_summary(session, user_id)]
+
+
 def _trades_out(session, rows: list[RealTrade]) -> list[TradeOut]:
     names = dict(
         session.execute(

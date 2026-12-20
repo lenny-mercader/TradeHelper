@@ -1,7 +1,7 @@
 import { useAuth } from '@clerk/react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { realApi, type AccountKind, type ImportResult, type RealSummary, type RealTrade, type TradePlan } from '../api'
+import { realApi, type AccountKind, type ImportResult, type RealSummary, type RealTrade, type TaxYear, type TradePlan } from '../api'
 import { RealTradeForm } from '../components/RealTradeForm'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
@@ -30,6 +30,7 @@ export function RealPortfolioPage() {
   const key = base ? `${base}:${selected}` : null
   const summary = useApi(key ? `${key}:${tick}` : null, () => realApi.summary(selected), { keepPrevious: true })
   const trades = useApi(key, () => realApi.trades(selected), { keepPrevious: true })
+  const tax = useApi(base, () => realApi.tax(), { keepPrevious: true })
 
   if (!isLoaded) return null
   const intro = (
@@ -94,6 +95,10 @@ export function RealPortfolioPage() {
 
           <h2 className="section-title">{t.real.journalTitle}</h2>
           {summary.data && <Journal s={summary.data} />}
+
+          <h2 className="section-title">{t.real.taxTitle}</h2>
+          <Status loading={tax.loading && !tax.data} error={tax.error} />
+          {tax.data && <TaxSummary rows={tax.data} />}
 
           <h2 className="section-title">{t.real.addTrade}</h2>
           <RealTradeForm accounts={list} defaultAccount={selected ?? list[0].id} onSaved={reload} />
@@ -429,6 +434,50 @@ function Journal({ s }: { s: RealSummary }) {
           </tbody>
         </table>
       </div>
+    </>
+  )
+}
+
+/** Realized gains and dividends by year and kind of account, to prepare the tax return. */
+function TaxSummary({ rows }: { rows: TaxYear[] }) {
+  const t = useT()
+  if (rows.length === 0) return <p className="muted">{t.real.taxEmpty}</p>
+  return (
+    <>
+      <div className="table-wrap">
+        <table className="data">
+          <thead>
+            <tr>
+              <th className="left">{t.real.taxYear}</th>
+              <th className="left">{t.real.taxAccount}</th>
+              <th className="hide-mobile">{t.real.taxGains}</th>
+              <th className="hide-mobile">{t.real.taxLosses}</th>
+              <th>{t.real.taxNet}</th>
+              <th>{t.real.taxDividends}</th>
+              <th className="hide-mobile">{t.real.taxWithheld}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={`${r.year}-${r.kind}`}>
+                <td className="left">{r.year}</td>
+                <td className="left">
+                  {t.real.kinds[r.kind]}
+                  <span className="muted small"> · {t.real.taxSales(r.sales)}</span>
+                </td>
+                <td className={`hide-mobile ${trendClass(r.gains)}`}>{formatEur(r.gains)}</td>
+                <td className={`hide-mobile ${trendClass(r.losses)}`}>{formatEur(r.losses)}</td>
+                <td className={trendClass(r.net)}>
+                  <strong>{formatEur(r.net)}</strong>
+                </td>
+                <td>{formatEur(r.dividends)}</td>
+                <td className="muted hide-mobile">{formatEur(r.withheld)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="muted small">{t.real.taxNote}</p>
     </>
   )
 }
