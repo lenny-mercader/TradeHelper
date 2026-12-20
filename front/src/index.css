@@ -5473,3 +5473,47 @@ body.no-scroll {
   gap: 4px 10px;
   margin-top: 2px;
 }
+
+/* Market structure (market page) */
+.breadth-bar {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--grid);
+  margin: 8px 0 6px;
+}
+
+.breadth-up {
+  background: var(--up, #3fb27f);
+}
+
+.breadth-down {
+  background: var(--down, #e05d5d);
+}
+
+.breadth-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 0.9rem;
+}
+
+.market-structure h3 {
+  margin-top: 16px;
+}
+
+.market-structure .compact-table {
+  font-size: 0.85rem;
+}
+
+.market-structure .compact-table th,
+.market-structure .compact-table td {
+  padding: 6px 4px;
+  white-space: nowrap;
+}
+
+.market-structure .compact-table th,
+.market-structure .compact-table td.left {
+  white-space: normal;
+}

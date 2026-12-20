@@ -9,9 +9,9 @@ from sqlalchemy.orm import Session
 
 from app.models import FxRate
 
-from app.routers.deps import DAILY, LIVE, SessionDep, cache_for
+from app.routers.deps import DAILY, LIVE, SessionDep, SettingsDep, cache_for
 from app.schemas import Heatmap, Movers
-from app.services import crypto, fx, live, market
+from app.services import breadth, crypto, fx, live, market
 from app.services.memo import ttl_cache
 
 router = APIRouter(prefix="/market", tags=["market"])
@@ -97,3 +97,35 @@ def get_fx(session: SessionDep) -> dict[str, float]:
         .order_by(FxRate.currency, FxRate.date.desc())
     )
     return {c: float(r) for c, r in session.execute(latest)}
+
+
+class BreadthOut(BaseModel):
+    date: dt.date | None
+    advancing: int
+    declining: int
+    unchanged: int
+
+
+class SectorMoveOut(BaseModel):
+    sector: str
+    etf: str
+    changes: dict[str, float | None]
+
+
+class StructureOut(BaseModel):
+    breadth: BreadthOut
+    sectors: list[SectorMoveOut]
+
+
+@ttl_cache(DAILY)
+def _structure(session: Session, settings) -> StructureOut:
+    return StructureOut(
+        breadth=BreadthOut(**asdict(breadth.breadth(session))),
+        sectors=[SectorMoveOut(**asdict(m)) for m in breadth.rotation(session, settings)],
+    )
+
+
+@router.get("/structure", dependencies=[cache_for(DAILY)])
+def get_structure(session: SessionDep, settings: SettingsDep) -> StructureOut:
+    """Advancing/declining US stocks in the last session, and sector rotation (sector ETFs)."""
+    return _structure(session, settings)

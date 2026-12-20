@@ -127,6 +127,18 @@ export const ru: Messages = {
     tooSmall: 'Допустимый риск меньше убытка по одной акции: увеличьте риск или приблизьте стоп.',
     overCapital: 'Сумма больше вашего капитала: приблизьте стоп или уменьшите риск.',
   },
+  structure: {
+    title: 'Структура рынка',
+    breadthIntro: 'Акции США, выросшие и упавшие за последнюю сессию',
+    breadthLabel: (up: number, down: number) => `${up} выросли, ${down} упали`,
+    advancing: (n: string) => `${n} выросли`,
+    declining: (n: string) => `${n} упали`,
+    unchanged: (n: string) => `${n} без изменений`,
+    rotation: 'Ротация секторов (%)',
+    sector: 'Сектор',
+    periods: { '1w': '1 нед.', '1m': '1 мес.', '3m': '3 мес.' },
+    rotationNote: 'По секторным ETF индекса S&P 500, в долларах, по росту за 1 месяц.',
+  },
   heatmap: {
     fullScreen: '⛶ Во весь экран',
     exitFullScreen: '✕ Выйти из полноэкранного режима',

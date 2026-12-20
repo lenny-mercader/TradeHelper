@@ -126,6 +126,18 @@ export const fr = {
     tooSmall: 'Le risque autorisé est plus petit que la perte sur une seule action : élargissez le risque ou rapprochez le stop.',
     overCapital: 'Ce montant dépasse votre capital : rapprochez le stop ou baissez le risque.',
   },
+  structure: {
+    title: 'Structure du marché',
+    breadthIntro: 'Actions américaines en hausse et en baisse sur la dernière séance',
+    breadthLabel: (up: number, down: number) => `${up} en hausse, ${down} en baisse`,
+    advancing: (n: string) => `${n} en hausse`,
+    declining: (n: string) => `${n} en baisse`,
+    unchanged: (n: string) => `${n} inchangées`,
+    rotation: 'Rotation sectorielle (%)',
+    sector: 'Secteur',
+    periods: { '1w': '1 sem.', '1m': '1 mois', '3m': '3 mois' },
+    rotationNote: 'Mesurée par les ETF sectoriels du S&P 500, en dollars, classés sur 1 mois.',
+  },
   heatmap: {
     fullScreen: '⛶ Plein écran',
     exitFullScreen: '✕ Quitter le plein écran',

@@ -2,6 +2,7 @@ import { useAuth } from '@clerk/react'
 import { Link } from 'react-router'
 import { api, type Mover } from '../api'
 import { HeatmapPanel } from '../components/HeatmapPanel'
+import { MarketStructure } from '../components/MarketStructure'
 import { NewsSidebar } from '../components/NewsSidebar'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { SessionInfo } from '../components/SessionInfo'
@@ -121,6 +122,7 @@ export function MarketPage() {
               <MoversTable title={t.market.losers} movers={movers.data.losers} />
             </div>
           )}
+          <MarketStructure />
         </div>
 
         {isLoaded && !isSignedIn && (

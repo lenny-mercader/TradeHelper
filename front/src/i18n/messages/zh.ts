@@ -120,6 +120,18 @@ export const zh: Messages = {
     tooSmall: '允许的风险小于单股亏损：请提高风险或把止损设得更近。',
     overCapital: '该金额超过您的资金：请把止损设得更近或降低风险。',
   },
+  structure: {
+    title: '市场结构',
+    breadthIntro: '美股上一交易日上涨与下跌家数',
+    breadthLabel: (up: number, down: number) => `${up} 上涨, ${down} 下跌`,
+    advancing: (n: string) => `${n} 上涨`,
+    declining: (n: string) => `${n} 下跌`,
+    unchanged: (n: string) => `${n} 持平`,
+    rotation: '行业轮动 (%)',
+    sector: '行业',
+    periods: { '1w': '1 周', '1m': '1 个月', '3m': '3 个月' },
+    rotationNote: '以标普 500 行业 ETF 衡量，美元计价，按 1 个月涨幅排序。',
+  },
   heatmap: {
     fullScreen: '⛶ 全屏',
     exitFullScreen: '✕ 退出全屏',

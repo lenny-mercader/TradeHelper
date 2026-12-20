@@ -124,6 +124,18 @@ export const en: Messages = {
     tooSmall: 'The allowed risk is smaller than the loss on a single share: raise the risk or move the stop closer.',
     overCapital: 'This is more than your capital: move the stop closer or lower the risk.',
   },
+  structure: {
+    title: 'Market structure',
+    breadthIntro: 'US stocks up and down in the last session',
+    breadthLabel: (up: number, down: number) => `${up} up, ${down} down`,
+    advancing: (n: string) => `${n} up`,
+    declining: (n: string) => `${n} down`,
+    unchanged: (n: string) => `${n} unchanged`,
+    rotation: 'Sector rotation (%)',
+    sector: 'Sector',
+    periods: { '1w': '1 wk', '1m': '1 mo', '3m': '3 mo' },
+    rotationNote: 'Measured with the S&P 500 sector ETFs, in dollars, ranked over 1 month.',
+  },
   heatmap: {
     fullScreen: '⛶ Full screen',
     exitFullScreen: '✕ Exit full screen',

@@ -125,6 +125,18 @@ export const es: Messages = {
     tooSmall: 'El riesgo permitido es menor que la pérdida de una sola acción: suba el riesgo o acerque el stop.',
     overCapital: 'Este importe supera su capital: acerque el stop o baje el riesgo.',
   },
+  structure: {
+    title: 'Estructura del mercado',
+    breadthIntro: 'Acciones estadounidenses al alza y a la baja en la última sesión',
+    breadthLabel: (up: number, down: number) => `${up} al alza, ${down} a la baja`,
+    advancing: (n: string) => `${n} al alza`,
+    declining: (n: string) => `${n} a la baja`,
+    unchanged: (n: string) => `${n} sin cambios`,
+    rotation: 'Rotación sectorial (%)',
+    sector: 'Sector',
+    periods: { '1w': '1 sem.', '1m': '1 mes', '3m': '3 meses' },
+    rotationNote: 'Medida con los ETF sectoriales del S&P 500, en dólares, ordenados a 1 mes.',
+  },
   heatmap: {
     fullScreen: '⛶ Pantalla completa',
     exitFullScreen: '✕ Salir de pantalla completa',

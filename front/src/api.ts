@@ -682,3 +682,9 @@ export const realApi = {
     request<ImportResult>(`/api/accounts/${account}/import/traderepublic`, send('POST', { content })),
 }
 export type ImportResult = { imported: number; duplicates: number; ignored: number; unresolved: string[] }
+
+export type MarketStructure = {
+  breadth: { date: string | null; advancing: number; declining: number; unchanged: number }
+  sectors: { sector: string; etf: string; changes: Record<'1w' | '1m' | '3m', number | null> }[]
+}
+export const marketStructure = () => request<MarketStructure>('/api/market/structure')
