@@ -655,7 +655,7 @@ export const fr = {
     viewLabel: 'Affichage',
     viewList: 'Liste',
     viewChart: 'Graphique',
-    updated: 'Mises à jour chaque soir après la clôture américaine.',
+    updated: 'Cours différés jusqu’à 15 min, actualisés toutes les 3 minutes pendant les séances.',
     add: 'Ajouter une action…',
     adding: (symbol: string) => `Ajout de ${symbol}…`,
     compare: (n: number) => `Comparer ${n} actions`,

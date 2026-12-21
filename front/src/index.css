@@ -8036,7 +8036,7 @@ button.link.book-more {
 }
 
 @media (min-width: 768px) {
-  :root[lang='fr'] .book .data th.book-nowrap {
+  :root[lang^='fr'] .book .data th.book-nowrap {
     white-space: nowrap;
   }
 }
@@ -8253,5 +8253,211 @@ button.link.book-more {
   /* A price to give as well: four fields and the note. */
   .book-forms .order-form-row:has(> label:nth-of-type(5)) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---- Ma liste ---- */
+
+.follow > .toolbar {
+  flex-wrap: nowrap;
+  margin: 14px 0;
+}
+
+.follow > .toolbar > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.follow > .toolbar > .button {
+  flex: none;
+  padding: 9px 18px;
+  font-size: 0.78rem;
+}
+
+.follow .table-wrap {
+  margin: 0;
+}
+
+.follow-note {
+  margin: 14px 0 0;
+}
+
+.follow-session {
+  margin-left: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.follow-table td {
+  padding-block: 11px;
+}
+
+/* The stock takes what the figures leave. */
+.data.follow-table th.left {
+  width: 45%;
+}
+
+.data.follow-table td.remove-cell .remove-button {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.data.follow-table td.remove-cell .remove-button:hover {
+  color: var(--down);
+}
+
+/* The curves, whole on the first screen. */
+.follow .perf-layout {
+  margin: 0;
+}
+
+.follow .perf-chart > .toolbar {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.follow .perf-chart > .toolbar > .muted {
+  font-size: 0.82rem;
+  text-align: right;
+}
+
+.follow .perf-chart-plot {
+  height: clamp(240px, calc(100vh - 414px), 720px);
+  min-height: 0;
+  font-size: 0.8rem;
+}
+
+.mobile-only-flex {
+  display: none;
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  /* The codes alone in the list: the width goes to the curves. */
+  .follow .perf-layout {
+    grid-template-columns: minmax(0, 1fr) 170px;
+  }
+
+  .follow .selection-list .name {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .mobile-only-flex {
+    display: flex;
+  }
+
+  .follow-session {
+    display: block;
+    margin: 2px 0 0;
+  }
+
+  .follow .perf-chart-plot {
+    height: clamp(200px, calc(100vh - 560px), 460px);
+  }
+}
+
+@media (max-width: 767px) {
+  /* The columns hold the screen's width: a long name is cut, never laid over the price. */
+  .data.follow-table {
+    table-layout: fixed;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .data.follow-table th:first-child {
+    width: 40px;
+  }
+
+  .data.follow-table th.left {
+    width: auto;
+  }
+
+  .data.follow-table th:nth-child(3) {
+    width: 122px;
+    white-space: normal;
+  }
+
+  .data.follow-table th:last-child {
+    width: 48px;
+  }
+
+  .data.follow-table td.instrument-cell {
+    max-width: none;
+    overflow: hidden;
+  }
+
+  .follow-table .instrument-cell a {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .follow-table .instrument-cell .symbol,
+  .data.follow-table .instrument-cell .name {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .data.follow-table td.remove-cell .remove-button {
+    border: 0;
+  }
+
+  /* The button that picks the stocks beside the periods, the curves right below. */
+  .follow .perf-main {
+    position: relative;
+  }
+
+  .follow .panel-toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    min-height: 44px;
+    margin: 4px 0 0;
+    padding: 0 12px;
+    font-size: 0.72rem;
+  }
+
+  .follow .perf-chart > .toolbar {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .follow .perf-chart > .toolbar > .segmented {
+    flex-wrap: nowrap;
+  }
+
+  .follow .perf-chart > .toolbar .segmented button {
+    padding-inline: 11px;
+  }
+
+  .follow .perf-chart > .toolbar > .muted {
+    flex-basis: 100%;
+    font-size: 0.78rem;
+    text-align: left;
+  }
+
+  .follow .perf-chart-plot {
+    height: clamp(200px, calc(100vh - 584px), 460px);
+  }
+}
+
+@media (max-width: 767px) {
+  .follow > .toolbar {
+    gap: 8px;
+  }
+
+  .follow > .toolbar > .button {
+    padding-inline: 12px;
+    font-size: 0.7rem;
+    letter-spacing: 0.02em;
   }
 }

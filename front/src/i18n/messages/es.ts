@@ -653,7 +653,7 @@ export const es: Messages = {
     viewLabel: 'Vista',
     viewList: 'Lista',
     viewChart: 'Gráfico',
-    updated: 'Actualizada cada noche tras el cierre estadounidense.',
+    updated: 'Cotizaciones diferidas hasta 15 min, actualizadas cada 3 minutos durante las sesiones.',
     add: 'Añadir una acción…',
     adding: (symbol: string) => `Añadiendo ${symbol}…`,
     compare: (n: number) => `Comparar ${n} acciones`,

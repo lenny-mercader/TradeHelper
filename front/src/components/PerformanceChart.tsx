@@ -10,7 +10,7 @@ import {
   YAxis,
 } from 'recharts'
 import { api, type Period } from '../api'
-import { formatDate, formatPercent } from '../format'
+import { formatDate, formatNumber, formatPercent } from '../format'
 import { useApi } from '../hooks/useApi'
 import { coded } from '../i18n/errors'
 import { useT } from '../i18n/context'
@@ -73,11 +73,21 @@ export function PerformanceChart({ symbols, period, onPeriodChange, colorOf }: P
       </div>
 
       {symbols.length === 0 && <p className="muted">{t.perfChart.pickOne}</p>}
-      <Status loading={data.loading} error={data.error} />
+      <Status loading={data.loading && !data.data} error={data.error} />
       {errors.length > 0 && (
         <p className="error">
           {errors.map(([symbol, reason]) => t.perfChart.error(symbol, coded({ code: reason, message: reason }))).join(' · ')}
         </p>
+      )}
+
+      {series.length > 0 && (
+        <div className="chart-legend mobile-only-flex">
+          {series.map((s) => (
+            <span key={s.symbol}>
+              <span className="swatch" style={{ background: colorOf(s.symbol) }} /> {s.symbol}
+            </span>
+          ))}
+        </div>
       )}
 
       {rows.length > 0 && (
@@ -93,8 +103,8 @@ export function PerformanceChart({ symbols, period, onPeriodChange, colorOf }: P
                 tickLine={false}
               />
               <YAxis
-                tickFormatter={(v: number) => formatPercent(v)}
-                width={72}
+                tickFormatter={(v: number) => `${v > 0 ? '+' : ''}${formatNumber(v)} %`}
+                width={64}
                 stroke="var(--muted)"
                 tickLine={false}
                 axisLine={false}

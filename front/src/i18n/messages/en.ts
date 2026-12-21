@@ -652,7 +652,7 @@ export const en: Messages = {
     viewLabel: 'View',
     viewList: 'List',
     viewChart: 'Chart',
-    updated: 'Updated every evening after the US close.',
+    updated: 'Prices delayed up to 15 min, refreshed every 3 minutes during sessions.',
     add: 'Add a stock…',
     adding: (symbol: string) => `Adding ${symbol}…`,
     compare: (n: number) => `Compare ${n} stocks`,

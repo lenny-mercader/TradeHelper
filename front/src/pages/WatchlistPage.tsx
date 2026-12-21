@@ -11,6 +11,7 @@ import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
 import { useApi } from '../hooks/useApi'
 import { usePolling } from '../hooks/usePolling'
+import { useProMode } from '../hooks/useProMode'
 import { compareUrl } from '../hooks/useCompareList'
 import { markFollowed } from '../hooks/useFollowed'
 import { useStoredState } from '../hooks/useStoredState'
@@ -133,11 +134,34 @@ export function WatchlistPage() {
   const t = useT()
   useDocumentTitle(t.watchlist.title)
   const { isLoaded, isSignedIn, userId } = useAuth()
+  if (!isLoaded) return <p className="muted">{t.watchlist.loading}</p>
+  if (!isSignedIn) {
+    return (
+      <>
+        <header className="page-intro">
+          <span className="eyebrow">{t.watchlist.eyebrow}</span>
+          <h1>{t.watchlist.title}</h1>
+        </header>
+        <SignInPrompt
+          title={t.watchlist.pitchTitle}
+          message={t.watchlist.pitch}
+          points={t.watchlist.pitchPoints}
+        />
+      </>
+    )
+  }
+  return <Watchlist userId={userId} />
+}
+
+/** The stocks the user follows: as a list, or their curves together. */
+export function Watchlist({ userId }: { userId: string }) {
+  const t = useT()
+  const pro = useProMode()
   // Live prices: refetched every 3 minutes, like the stock page.
-  const tick = usePolling(180_000, !!isSignedIn)
-  const watchlist = useApi(isSignedIn ? `watchlist:${userId}:${tick}` : null, api.watchlist, { keepPrevious: true })
+  const tick = usePolling(180_000, true)
+  const watchlist = useApi(`watchlist:${userId}:${tick}`, api.watchlist, { keepPrevious: true })
   const [viewState, updateView] = useStoredState<ViewState>(
-    `tradehelper:watchlist-view:${userId ?? 'anonymous'}`,
+    `tradehelper:watchlist-view:${userId}`,
     DEFAULT_VIEW,
   )
   // Always starts on "Liste" on every visit; not remembered across page loads.
@@ -184,30 +208,13 @@ export function WatchlistPage() {
     }
   }
 
-  if (!isLoaded) return <p className="muted">{t.watchlist.loading}</p>
-  if (!isSignedIn) {
-    return (
-      <>
-        <header className="page-intro">
-          <span className="eyebrow">{t.watchlist.eyebrow}</span>
-          <h1>{t.watchlist.title}</h1>
-        </header>
-        <SignInPrompt
-          title={t.watchlist.pitchTitle}
-          message={t.watchlist.pitch}
-          points={t.watchlist.pitchPoints}
-        />
-      </>
-    )
-  }
-
   const quotes = (watchlist.data ?? []).map((q) =>
     q.symbol in favoriteOverrides ? { ...q, favorite: favoriteOverrides[q.symbol] } : q,
   )
   const symbols = quotes.map((q) => q.symbol)
 
   return (
-    <>
+    <div className="follow">
       <div className="page-head">
         <h1>{t.watchlist.title}</h1>
         <div className="segmented" role="group" aria-label={t.watchlist.viewLabel}>
@@ -219,8 +226,6 @@ export function WatchlistPage() {
           </button>
         </div>
       </div>
-      <p className="muted">{t.watchlist.updated}</p>
-
       <div className="toolbar">
         <SearchBox
           placeholder={t.watchlist.add}
@@ -229,7 +234,7 @@ export function WatchlistPage() {
           }
         />
         {symbols.length > 1 && (
-          <Link className="button" to={compareUrl(symbols.slice(0, 10))}>
+          <Link className="button secondary" to={compareUrl(symbols.slice(0, 10))}>
             {t.watchlist.compare(Math.min(symbols.length, 10))}
           </Link>
         )}
@@ -263,7 +268,7 @@ export function WatchlistPage() {
           {t.watchlist.failed}
         </p>
       )}
-      <Status loading={watchlist.loading} error={watchlist.error} />
+      <Status loading={watchlist.loading && !watchlist.data} error={watchlist.error} />
       {watchlist.data?.length === 0 && (
         <div className="panel empty-state empty-panel">
           <p className="muted">
@@ -277,6 +282,7 @@ export function WatchlistPage() {
       {quotes.length > 0 && view === 'list' && (
         <QuoteTable
           quotes={quotes}
+          pro={pro}
           onRemove={(symbol) => {
             const favorite = quotes.find((q) => q.symbol === symbol)?.favorite ?? false
             run(t.watchlist.removing(symbol), async () => {
@@ -292,6 +298,7 @@ export function WatchlistPage() {
       {quotes.length > 0 && view === 'chart' && (
         <ChartView quotes={quotes} state={viewState} update={updateView} />
       )}
-    </>
+      {quotes.length > 0 && <p className="muted small follow-note">{t.watchlist.updated}</p>}
+    </div>
   )
 }

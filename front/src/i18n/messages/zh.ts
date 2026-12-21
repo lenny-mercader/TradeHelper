@@ -628,7 +628,7 @@ export const zh: Messages = {
     viewLabel: '视图',
     viewList: '列表',
     viewChart: '图表',
-    updated: '每晚美股收盘后更新。',
+    updated: '行情最多延迟 15 分钟，交易时段每 3 分钟刷新。',
     add: '添加股票…',
     adding: (symbol: string) => `正在添加 ${symbol}…`,
     compare: (n: number) => `对比 ${n} 只股票`,

@@ -652,7 +652,7 @@ export const ru: Messages = {
     viewLabel: 'Вид',
     viewList: 'Список',
     viewChart: 'График',
-    updated: 'Обновляется каждый вечер после закрытия рынка США.',
+    updated: 'Цены с задержкой до 15 мин, обновляются каждые 3 минуты во время торгов.',
     add: 'Добавить акцию…',
     adding: (symbol: string) => `Добавление ${symbol}…`,
     compare: (n: number) => `Сравнить ${stocksAcc(n)}`,
