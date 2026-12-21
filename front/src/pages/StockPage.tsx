@@ -338,8 +338,9 @@ function RangeBar({ low, high, value, currency }: { low: number; high: number; v
 }
 
 /**
- * The figures under the hero. Simple mode: a few landmarks anyone can read (size, dividend,
- * analysts' view). Advanced mode: the session's trading figures and the headline ratios.
+ * The figures under the chart. Simple mode: a few landmarks anyone can read (size, dividend,
+ * analysts' view, volume). Advanced mode: the session's trading figures only, as its fundamentals
+ * panel follows with the rest.
  */
 function KeyFigures({ q, profile, pro }: { q: Quote; profile?: InstrumentProfile; pro: boolean }) {
   const t = useT()
@@ -354,16 +355,14 @@ function KeyFigures({ q, profile, pro }: { q: Quote; profile?: InstrumentProfile
       cells.push({ key: 'avgvol', label: <Term id="volume">{t.profile.avgVolume}</Term>, value: formatVolume(profile.average_volume) })
     }
   }
-  if (profile?.market_cap != null) {
+  // Advanced mode lists every fundamental right below the chart: here, only the session figures.
+  if (!pro && profile?.market_cap != null) {
     cells.push({ key: 'cap', label: <Term id="marketCap">{t.profile.marketCap}</Term>, value: formatCompactLocal(profile.market_cap, cur) })
   }
-  if (pro && profile?.trailing_pe != null) {
-    cells.push({ key: 'pe', label: <Term id="pe">{t.profile.pe}</Term>, value: profile.trailing_pe.toLocaleString(undefined, { maximumFractionDigits: 1 }) })
-  }
-  if (profile?.dividend_yield != null) {
+  if (!pro && profile?.dividend_yield != null) {
     cells.push({ key: 'div', label: <Term id="dividendYield">{t.profile.dividendYield}</Term>, value: formatRatio(profile.dividend_yield) })
   }
-  if (profile?.recommendation) {
+  if (!pro && profile?.recommendation) {
     cells.push({
       key: 'analysts',
       label: t.profile.recommendationLabel,
