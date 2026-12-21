@@ -6856,3 +6856,221 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
 .stock-ticket .position-sizer .form-grid label:last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
+
+/* ==== Simple mode stock page: the least before the chart, which fits the first screen whole ====
+   Hidden here, still on the page: sector and country (Profile tab), the 52-week range (Dividend
+   tab); the symbol line and the delayed-price note are dropped from the hero. */
+:root:not([data-mode='pro']) .stock-hero-id > .eyebrow,
+:root:not([data-mode='pro']) .stock-hero .stock-tags,
+:root:not([data-mode='pro']) .stock-hero .stock-listings,
+:root:not([data-mode='pro']) .stock-hero .live-note,
+:root:not([data-mode='pro']) .stock-hero .range-bar {
+  display: none;
+}
+
+:root:not([data-mode='pro']) .stock-hero {
+  grid-template-areas: 'id actions';
+  align-items: center;
+  gap: 12px 32px;
+  padding-bottom: 16px;
+}
+
+:root:not([data-mode='pro']) .stock-hero-headline {
+  margin: 0;
+}
+
+:root:not([data-mode='pro']) .stock-hero-actions {
+  align-self: center;
+}
+
+/* The chart head on one line: the period's change, the ranges, the line/candles switch. */
+:root:not([data-mode='pro']) .price-chart .price-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+}
+
+:root:not([data-mode='pro']) .price-chart .price-chart-head h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+:root:not([data-mode='pro']) .price-chart .price-chart-head > div:first-child {
+  margin-right: auto;
+}
+
+:root:not([data-mode='pro']) .price-chart .price-chart-head > .view-switch {
+  order: 3;
+}
+
+:root:not([data-mode='pro']) .price-chart .price-chart-head > .range-picker {
+  order: 2;
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  :root:not([data-mode='pro']) .stock-hero {
+    grid-template-areas: 'id' 'actions';
+  }
+}
+
+@media (max-width: 767px) {
+  :root:not([data-mode='pro']) .stock-hero {
+    grid-template-areas: 'id' 'actions';
+  }
+}
+
+:root:not([data-mode='pro']) .price-chart .price-chart-head > div:first-child .muted.small {
+  display: none;
+}
+
+/* The plot takes the height left on the first screen, above the compare tray. */
+:root:not([data-mode='pro']) .price-chart-plot {
+  height: clamp(240px, calc(100vh - 470px), 560px);
+}
+
+@media (min-width: 1100px) {
+  :root:not([data-mode='pro']) .price-chart-plot,
+  :root:not([data-mode='pro']) .candle-chart {
+    height: clamp(260px, calc(100vh - 440px), 600px);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  :root:not([data-mode='pro']) .candle-chart {
+    height: clamp(240px, calc(100vh - 470px), 560px);
+  }
+}
+
+:root:not([data-mode='pro']) .price-chart .range-picker button,
+:root:not([data-mode='pro']) .price-chart .view-switch span {
+  padding: 5px 8px;
+  font-size: 0.72rem;
+}
+
+:root:not([data-mode='pro']) .price-chart-plot {
+  height: clamp(240px, calc(100vh - 520px), 560px);
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  :root:not([data-mode='pro']) .candle-chart {
+    height: clamp(240px, calc(100vh - 520px), 560px);
+  }
+}
+
+@media (min-width: 1100px) {
+  :root:not([data-mode='pro']) .price-chart-plot,
+  :root:not([data-mode='pro']) .candle-chart {
+    height: clamp(260px, calc(100vh - 470px), 600px);
+  }
+}
+
+@media (max-width: 767px) {
+  /* The three actions on one row. */
+  :root:not([data-mode='pro']) .stock-hero-actions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  :root:not([data-mode='pro']) .stock-hero-actions > * {
+    grid-column: auto !important;
+    min-height: 38px;
+    padding: 6px 4px;
+    font-size: 0.62rem;
+    letter-spacing: 0.02em;
+    white-space: normal;
+    line-height: 1.2;
+    text-align: center;
+  }
+
+  :root:not([data-mode='pro']) .stock-hero {
+    gap: 10px;
+    padding-bottom: 12px;
+  }
+
+  /* Chart head: the change and the line/candles switch on one line, the ranges under them. */
+  :root:not([data-mode='pro']) .price-chart {
+    padding: 16px 14px;
+  }
+
+  :root:not([data-mode='pro']) .price-chart .price-chart-head {
+    display: flex;
+    gap: 8px;
+  }
+
+  :root:not([data-mode='pro']) .price-chart .price-chart-head > * {
+    grid-column: auto !important;
+    justify-self: auto !important;
+  }
+
+  :root:not([data-mode='pro']) .price-chart .price-chart-head > .view-switch {
+    order: 1;
+  }
+
+  :root:not([data-mode='pro']) .price-chart .price-chart-head > .range-picker {
+    order: 2;
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+
+  :root:not([data-mode='pro']) .price-chart .range-picker button {
+    padding: 5px 6px;
+  }
+
+  :root:not([data-mode='pro']) .price-chart-plot {
+    height: clamp(200px, calc(100vh - 560px), 400px);
+  }
+}
+
+@media (max-width: 767px) {
+  /* Name and price share a line when they fit. */
+  :root:not([data-mode='pro']) .stock-hero-headline {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 2px 14px;
+  }
+
+  :root:not([data-mode='pro']) .stock-hero-headline h1 {
+    font-size: 1.9rem;
+  }
+
+  :root:not([data-mode='pro']) .stock-hero .stock-hero-headline .stock-price .stock-price-value {
+    font-size: 1.9rem;
+  }
+
+  :root:not([data-mode='pro']) .price-chart .view-switch span {
+    padding: 4px 7px;
+    font-size: 0.62rem;
+  }
+
+  :root:not([data-mode='pro']) .price-chart-plot {
+    height: clamp(200px, calc(100vh - 590px), 400px);
+  }
+}
+
+@media (max-width: 767px) {
+  :root:not([data-mode='pro']) .price-chart .price-chart-head {
+    flex-direction: row;
+  }
+
+  /* The session line goes under the name and price, which then share the first line. */
+  :root:not([data-mode='pro']) .stock-hero-headline .stock-hero-quote {
+    display: contents;
+  }
+
+  :root:not([data-mode='pro']) .stock-hero-headline .stock-price-when {
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 767px) {
+  :root:not([data-mode='pro']) .price-chart-plot {
+    height: clamp(200px, calc(100vh - 615px), 400px);
+  }
+}
