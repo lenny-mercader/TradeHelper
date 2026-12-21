@@ -2032,6 +2032,36 @@ button.market-picker-button:hover:not(:disabled) {
   inset: 0;
 }
 
+.data-window {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  z-index: 2;
+  max-width: calc(100% - 90px);
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg) 60%, transparent);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-window-bar,
+.data-window-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+
+.data-window-values i {
+  display: inline-block;
+  width: 8px;
+  height: 2px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
 .trading-chart-overlay {
   position: absolute;
   inset: 0;

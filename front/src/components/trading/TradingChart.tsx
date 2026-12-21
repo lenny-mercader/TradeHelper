@@ -18,10 +18,11 @@ import {
 } from 'lightweight-charts'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { formatLocal, formatPercent, trendClass } from '../../format'
+import { formatCompact, formatLocal, formatPercent, trendClass } from '../../format'
+import { currentLocale } from '../../i18n/locale'
 import { useApi } from '../../hooks/useApi'
 import { usePolling } from '../../hooks/usePolling'
-import { barSpacing, type BarSet, isIntraday, loadBars, TIMEFRAMES } from '../../trading/bars'
+import { type Bar, barSpacing, type BarSet, isIntraday, loadBars, TIMEFRAMES } from '../../trading/bars'
 import { DrawingLayer, TimeAxis } from '../../trading/drawings'
 import {
   atr,
@@ -132,6 +133,8 @@ export function TradingChart({
   )
   const axisRef = useRef(new TimeAxis([]))
   const [hover, setHover] = useState<{ close: number; change: number | null } | null>(null)
+  const labelsRef = useRef(new Map<ISeriesApi<SeriesType>, string>())
+  const [readout, setReadout] = useState<Readout | null>(null)
 
   // Chart instance: created once, removed on unmount.
   useEffect(() => {
@@ -226,7 +229,13 @@ export function TradingChart({
     }
     mainRef.current = main
     const extra: ISeriesApi<SeriesType>[] = []
-    const add = <T extends ISeriesApi<SeriesType>>(s: T) => (extra.push(s), s)
+    const labels = new Map<ISeriesApi<SeriesType>, string>()
+    // `label`: its name in the data window (empty: left out); the series title by default.
+    const add = <T extends ISeriesApi<SeriesType>>(s: T, label?: string) => {
+      extra.push(s)
+      labels.set(s, label ?? s.options().title)
+      return s
+    }
 
     if (ind.volume) {
       const vol = add(
@@ -236,6 +245,7 @@ export function TradingChart({
           lastValueVisible: false,
           priceLineVisible: false,
         }),
+        '',
       )
       vol.priceScale().applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } })
       vol.setData(
@@ -334,7 +344,7 @@ export function TradingChart({
     }
     if (ind.macd.on) {
       const m = macd(closes, ind.macd.fast, ind.macd.slow, ind.macd.signal)
-      const hist = add(chart.addSeries(HistogramSeries, { title: '', priceLineVisible: false, lastValueVisible: false }, pane))
+      const hist = add(chart.addSeries(HistogramSeries, { title: '', priceLineVisible: false, lastValueVisible: false }, pane), 'Hist')
       hist.setData(
         bars.flatMap((b, i) =>
           m.histogram[i] === null
@@ -370,6 +380,8 @@ export function TradingChart({
     // Price pane 3x the height of each indicator pane (RSI, MACD, ATR, stochastic, OBV).
     chart.panes().forEach((p, i) => p.setStretchFactor(i === 0 ? 3 : 1))
     extraRef.current = extra
+    labelsRef.current = labels
+    setReadout(readoutAt(bars, bars.length - 1, extra, labels))
 
     chart.timeScale().applyOptions({ timeVisible: isIntraday(tf), secondsVisible: false })
     axisRef.current = new TimeAxis(bars)
@@ -381,6 +393,7 @@ export function TradingChart({
 
   // Price axis of the main pane: plain, logarithmic or % from the first visible bar.
   const scale: ChartScale = settings.scale ?? 'normal'
+  const dataWindow = settings.dataWindow ?? true
   useEffect(() => {
     const mode = { normal: PriceScaleMode.Normal, log: PriceScaleMode.Logarithmic, percent: PriceScaleMode.Percentage }[
       scale
@@ -407,10 +420,12 @@ export function TradingChart({
       if (!bars?.length) return
       if (param.time === undefined) {
         setHover(null)
+        setReadout(readoutAt(bars, bars.length - 1, extraRef.current, labelsRef.current))
       } else {
         const i = axisRef.current.barIndexAt(param.time as number)
         const prev = i > 0 ? bars[i - 1].close : null
         setHover({ close: bars[i].close, change: prev ? (bars[i].close / prev - 1) * 100 : null })
+        setReadout(readoutAt(bars, i, extraRef.current, labelsRef.current, param.seriesData))
       }
       if (param.sourceEvent) sync?.crosshair(symbol, param.time === undefined ? null : (param.time as number))
     }
@@ -522,6 +537,16 @@ export function TradingChart({
           <option value="percent">{t.chart.scalePercent}</option>
         </select>
         <IndicatorMenu value={settings.indicators} onChange={(indicators) => onSettings({ indicators })} />
+        <div className="segmented">
+          <button
+            type="button"
+            aria-pressed={dataWindow}
+            title={t.chart.dataWindowHint}
+            onClick={() => onSettings({ dataWindow: !dataWindow })}
+          >
+            {t.chart.dataWindow}
+          </button>
+        </div>
         <DrawingToolbar
           tool={tool}
           onPick={pickTool}
@@ -534,6 +559,7 @@ export function TradingChart({
 
       <div className="trading-chart-body">
         <div ref={containerRef} className="trading-chart-canvas" />
+        {set && dataWindow && readout && <DataWindow readout={readout} intraday={isIntraday(tf)} />}
         {!set && (
           <div className="trading-chart-overlay">
             <Status loading={data.loading} error={data.error} loadingText={t.chart.loading} />
@@ -541,6 +567,89 @@ export function TradingChart({
         )}
       </div>
     </article>
+  )
+}
+
+type Readout = { bar: Bar; values: { label: string; value: number; color: string; volume: boolean }[] }
+
+/**
+ * The bar `i` and the value of every labelled indicator series at its time: from the crosshair's
+ * data when hovering, else looked up in each series (the last bar when the pointer is away).
+ */
+function readoutAt(
+  bars: Bar[],
+  i: number,
+  extra: ISeriesApi<SeriesType>[],
+  labels: Map<ISeriesApi<SeriesType>, string>,
+  seriesData?: MouseEventParams<Time>['seriesData'],
+): Readout | null {
+  const bar = bars[i]
+  if (!bar) return null
+  const values: Readout['values'] = []
+  for (const s of extra) {
+    const label = labels.get(s)
+    if (!label) continue
+    const point = seriesData ? seriesData.get(s) : s.data().findLast((p) => (p.time as number) <= bar.time)
+    if (!point || !('value' in point) || (!seriesData && (point.time as number) !== bar.time)) continue
+    const { value, color } = point as { value: number; color?: string }
+    const options = s.options() as { color?: string; priceFormat?: { type?: string } }
+    values.push({
+      label,
+      value,
+      color: color || options.color || 'inherit',
+      volume: options.priceFormat?.type === 'volume',
+    })
+  }
+  return { bar, values }
+}
+
+const formatValue = (v: number) =>
+  v.toLocaleString(currentLocale(), { maximumFractionDigits: Math.abs(v) < 10 ? 3 : 2, minimumFractionDigits: 2 })
+
+/** The data window: date, OHLCV and the indicator values, over the top left of the chart. */
+function DataWindow({ readout, intraday }: { readout: Readout; intraday: boolean }) {
+  const { bar, values } = readout
+  const date = new Date(bar.time * 1000).toLocaleString(currentLocale(), {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    ...(intraday ? { hour: '2-digit', minute: '2-digit' } : {}),
+  })
+  const change = bar.open ? (bar.close / bar.open - 1) * 100 : null
+  return (
+    <div className="data-window" aria-live="off">
+      <div className="data-window-bar">
+        <span className="muted">{date}</span>
+        <span>
+          O <b>{formatValue(bar.open)}</b>
+        </span>
+        <span>
+          H <b>{formatValue(bar.high)}</b>
+        </span>
+        <span>
+          L <b>{formatValue(bar.low)}</b>
+        </span>
+        <span>
+          C <b className={trendClass(change)}>{formatValue(bar.close)}</b>
+        </span>
+        {change != null && <span className={trendClass(change)}>{formatPercent(change)}</span>}
+        {bar.volume > 0 && (
+          <span>
+            V <b>{formatCompact(bar.volume)}</b>
+          </span>
+        )}
+      </div>
+      {values.length > 0 && (
+        <div className="data-window-values">
+          {values.map((v) => (
+            <span key={v.label}>
+              <i style={{ background: v.color }} />
+              {v.label} <b>{v.volume ? formatCompact(v.value) : formatValue(v.value)}</b>
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
   )
 }
 

@@ -941,6 +941,8 @@ export const es: Messages = {
     scaleLog: 'Logarítmica',
     scalePercent: 'En %',
     vwapHint: 'Precio medio ponderado por volumen: del día en intradía, de todo el periodo en diario',
+    dataWindow: 'Datos',
+    dataWindowHint: 'Ventana de datos: fecha, apertura, máximo, mínimo, cierre, volumen y valor de cada indicador bajo el cursor',
     ichimokuHint: 'Nube Ichimoku: líneas de conversión (Tenkan) y base (Kijun), nube proyectada hacia delante (SSA, SSB) y cierre desplazado hacia atrás (Chikou)',
     tenkan: 'Tenkan',
     kijun: 'Kijun',

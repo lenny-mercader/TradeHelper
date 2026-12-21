@@ -22,12 +22,20 @@ export type Indicators = {
   pivots: boolean
 }
 
-export type ChartSettings = { type: ChartType; scale: ChartScale; timeframe: Timeframe; indicators: Indicators }
+export type ChartSettings = {
+  type: ChartType
+  scale: ChartScale
+  timeframe: Timeframe
+  indicators: Indicators
+  /** The data window: the bar and indicator values under the cursor (the last bar otherwise). */
+  dataWindow: boolean
+}
 
 export const DEFAULT_SETTINGS: ChartSettings = {
   type: 'candles',
   scale: 'normal',
   timeframe: '1Y',
+  dataWindow: true,
   indicators: {
     volume: true,
     sma: { on: false, period: 50 },

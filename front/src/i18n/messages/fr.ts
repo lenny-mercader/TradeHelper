@@ -944,6 +944,8 @@ export const fr = {
     scaleLog: 'Logarithmique',
     scalePercent: 'En %',
     vwapHint: 'Prix moyen pondéré par les volumes : du jour en intraday, de toute la période en journalier',
+    dataWindow: 'Données',
+    dataWindowHint: 'Fenêtre de données : date, ouverture, plus haut, plus bas, clôture, volume et valeur de chaque indicateur sous le curseur',
     ichimokuHint: 'Nuage Ichimoku : lignes de conversion (Tenkan) et de base (Kijun), nuage projeté vers l’avant (SSA, SSB) et cours décalé vers l’arrière (Chikou)',
     tenkan: 'Tenkan',
     kijun: 'Kijun',

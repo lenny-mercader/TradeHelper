@@ -913,6 +913,8 @@ export const zh: Messages = {
     scaleLog: '对数',
     scalePercent: '百分比',
     vwapHint: '成交量加权平均价：日内图按当天计算，日线图按整个区间计算',
+    dataWindow: '数据',
+    dataWindowHint: '数据窗口：光标处的日期、开盘、最高、最低、收盘、成交量及各指标数值',
     ichimokuHint: '一目均衡表：转换线（Tenkan）和基准线（Kijun）、向前投射的云（SSA、SSB）以及向后平移的收盘价（Chikou）',
     tenkan: 'Tenkan',
     kijun: 'Kijun',

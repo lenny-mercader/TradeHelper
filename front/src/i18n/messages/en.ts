@@ -940,6 +940,8 @@ export const en: Messages = {
     scaleLog: 'Logarithmic',
     scalePercent: 'Percent',
     vwapHint: 'Volume-weighted average price: of the day intraday, of the whole period on daily bars',
+    dataWindow: 'Data',
+    dataWindowHint: 'Data window: date, open, high, low, close, volume and each indicator value under the cursor',
     ichimokuHint: 'Ichimoku cloud: conversion (Tenkan) and base (Kijun) lines, cloud projected forward (SSA, SSB) and the close shifted back (Chikou)',
     tenkan: 'Tenkan',
     kijun: 'Kijun',
