@@ -6734,3 +6734,25 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
     border-bottom: 0;
   }
 }
+
+/* Similar stocks: every row (each its own grid) shares the same columns, the header included, so
+   the column titles sit over their figures. */
+.similar-list li {
+  grid-template-columns: minmax(0, 1fr) 84px 104px 62px;
+}
+
+.similar-list .row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.similar-list li.similar-head {
+  font-size: 0.68rem;
+}
+
+@media (max-width: 767px) {
+  .similar-list li {
+    grid-template-columns: minmax(0, 1fr) 72px 62px;
+  }
+}
