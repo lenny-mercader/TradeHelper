@@ -885,7 +885,8 @@ button.link:hover:not(:disabled) {
     display: block;
     position: fixed;
     inset: 0;
-    z-index: 20;
+    /* Above the site header (30) and the compare bar (25), which hid the list. */
+    z-index: 60;
     background: rgb(0 0 0 / 40%);
   }
 
@@ -8459,5 +8460,29 @@ button.link.book-more {
     padding-inline: 12px;
     font-size: 0.7rem;
     letter-spacing: 0.02em;
+  }
+}
+
+/* Each stock's change over the period, at the end of its line. */
+.selection-list label {
+  grid-template-columns: auto 12px auto minmax(0, 1fr) auto;
+}
+
+.selection-list .change {
+  grid-column: 5;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.perf-chart-plot[aria-busy='true'] {
+  opacity: 0.55;
+  transition: opacity 0.2s ease 0.15s;
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  .follow .perf-layout {
+    grid-template-columns: minmax(0, 1fr) 212px;
   }
 }

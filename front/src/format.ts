@@ -78,6 +78,10 @@ export function formatPercent(n: number | null | undefined) {
   return `${rounded > 0 ? '+' : ''}${percent().format(rounded)}${percentSign()}`
 }
 
+/** Marks of a percentage axis: no needless decimals. */
+export const formatPercentAxis = (n: number) =>
+  `${n > 0 ? '+' : ''}${number().format(n)}${percentSign()}`
+
 export const formatRatio = (n: number | null | undefined) =>
   n == null ? DASH : `${number().format(n)}${percentSign()}`
 

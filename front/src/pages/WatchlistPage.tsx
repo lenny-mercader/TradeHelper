@@ -1,5 +1,5 @@
 import { useAuth } from '@clerk/react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { api, type Period, type Quote } from '../api'
 import { assignSlot, SERIES_SLOTS, seriesColor } from '../chartColors'
@@ -58,8 +58,26 @@ function ChartView({
   const selected = (state.selected ?? symbols.slice(0, DEFAULT_CHECKED)).filter((s) =>
     symbols.includes(s),
   )
+  const key = selected.join(',')
   const slots = resolveSlots(selected, state.slots)
   const colorOf = (symbol: string) => seriesColor(slots[symbol] ?? 0)
+
+  const performance = useApi(
+    key ? `${key}|${state.period}` : null,
+    () => api.performance(selected, state.period),
+    { keepPrevious: true },
+  )
+  // Without the stocks just unticked, whose curves are still in the previous answer.
+  const shown = useMemo(() => {
+    const picked = new Set(key.split(','))
+    return performance.data && {
+      ...performance.data,
+      series: performance.data.series.filter((s) => picked.has(s.symbol)),
+    }
+  }, [performance.data, key])
+  const changes = Object.fromEntries(
+    (shown?.series ?? []).map((s) => [s.symbol, s.values.findLast((v) => v !== null) ?? null]),
+  )
 
   function toggle(symbol: string) {
     if (selected.includes(symbol)) {
@@ -78,6 +96,7 @@ function ChartView({
       selected={selected}
       max={SERIES_SLOTS}
       colorOf={colorOf}
+      changes={changes}
       onToggle={toggle}
     />
   )
@@ -96,6 +115,7 @@ function ChartView({
         </button>
         <PerformanceChart
           symbols={selected}
+          data={{ data: shown, loading: performance.loading, error: performance.error }}
           period={state.period}
           onPeriodChange={(period) => update({ period })}
           colorOf={colorOf}
@@ -229,9 +249,13 @@ export function Watchlist({ userId }: { userId: string }) {
       <div className="toolbar">
         <SearchBox
           placeholder={t.watchlist.add}
-          onSelect={(r) =>
-            run(t.watchlist.adding(r.symbol), () => api.follow(r.symbol).then(() => markFollowed(r.symbol, true)))
-          }
+          onSelect={(r) => {
+            // Back in the list by hand: nothing left to undo.
+            if (removed?.symbol === r.symbol) setRemoved(null)
+            run(t.watchlist.adding(r.symbol), () =>
+              api.follow(r.symbol).then(() => markFollowed(r.symbol, true)),
+            )
+          }}
         />
         {symbols.length > 1 && (
           <Link className="button secondary" to={compareUrl(symbols.slice(0, 10))}>

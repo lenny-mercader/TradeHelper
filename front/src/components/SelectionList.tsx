@@ -1,4 +1,5 @@
 import type { Quote } from '../api'
+import { formatPercent, trendClass } from '../format'
 import { useT } from '../i18n/context'
 
 type Props = {
@@ -6,11 +7,13 @@ type Props = {
   selected: string[]
   max: number
   colorOf: (symbol: string) => string
+  /** Change over the period of each stock shown, in %. */
+  changes: Record<string, number | null>
   onToggle: (symbol: string) => void
 }
 
 /** Checkable list of instruments; doubles as the chart legend (color swatch + name). */
-export function SelectionList({ quotes, selected, max, colorOf, onToggle }: Props) {
+export function SelectionList({ quotes, selected, max, colorOf, changes, onToggle }: Props) {
   const t = useT()
   const full = selected.length >= max
   return (
@@ -41,6 +44,9 @@ export function SelectionList({ quotes, selected, max, colorOf, onToggle }: Prop
                 />
                 <span className="symbol">{q.symbol}</span>
                 <span className="name muted" title={q.name ?? undefined}>{q.name ?? ''}</span>
+                {checked && q.symbol in changes && (
+                  <span className={`change ${trendClass(changes[q.symbol])}`}>{formatPercent(changes[q.symbol])}</span>
+                )}
               </label>
             </li>
           )

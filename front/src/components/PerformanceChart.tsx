@@ -9,9 +9,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { api, type Period } from '../api'
-import { formatDate, formatNumber, formatPercent } from '../format'
-import { useApi } from '../hooks/useApi'
+import type { Performance, Period } from '../api'
+import { percentTicks } from '../chartTicks'
+import { formatDate, formatPercent, formatPercentAxis } from '../format'
 import { coded } from '../i18n/errors'
 import { useT } from '../i18n/context'
 import { Status } from './Status'
@@ -20,6 +20,8 @@ const PERIODS: Period[] = ['1M', '6M', '1Y', '5Y']
 
 type Props = {
   symbols: string[]
+  /** The curves of `symbols`; those of the previous choice while the new ones load. */
+  data: { data?: Performance; loading: boolean; error?: string }
   period: Period
   onPeriodChange: (period: Period) => void
   /** CSS color of each symbol's line (colors follow the symbol, not its position). */
@@ -32,10 +34,8 @@ type Row = { date: string } & Record<string, number | null | string>
  * Cumulative change (EUR, %) of several instruments over a period, on one shared axis.
  * Reusable: the watchlist chart today, the comparator later.
  */
-export function PerformanceChart({ symbols, period, onPeriodChange, colorOf }: Props) {
+export function PerformanceChart({ symbols, data, period, onPeriodChange, colorOf }: Props) {
   const t = useT()
-  const key = symbols.length ? `${symbols.join(',')}|${period}` : null
-  const data = useApi(key, () => api.performance(symbols, period))
   const [hovered, setHovered] = useState<number | null>(null)
 
   // Recharts reads dotted keys as paths ("MC.PA"), so series are keyed by index.
@@ -52,6 +52,10 @@ export function PerformanceChart({ symbols, period, onPeriodChange, colorOf }: P
   }, [data.data])
 
   const series = data.data?.series ?? []
+  const ticks = useMemo(
+    () => percentTicks((data.data?.series ?? []).flatMap((s) => s.values.filter((v) => v !== null))),
+    [data.data],
+  )
   const errors = Object.entries(data.data?.errors ?? {})
 
   return (
@@ -91,7 +95,7 @@ export function PerformanceChart({ symbols, period, onPeriodChange, colorOf }: P
       )}
 
       {rows.length > 0 && (
-        <div className="perf-chart-plot" onMouseLeave={() => setHovered(null)}>
+        <div className="perf-chart-plot" aria-busy={data.loading} onMouseLeave={() => setHovered(null)}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={rows} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
               <CartesianGrid stroke="var(--grid)" vertical={false} />
@@ -103,7 +107,10 @@ export function PerformanceChart({ symbols, period, onPeriodChange, colorOf }: P
                 tickLine={false}
               />
               <YAxis
-                tickFormatter={(v: number) => `${v > 0 ? '+' : ''}${formatNumber(v)} %`}
+                tickFormatter={formatPercentAxis}
+                ticks={ticks}
+                domain={[ticks[0], ticks[ticks.length - 1]]}
+                interval={0}
                 width={64}
                 stroke="var(--muted)"
                 tickLine={false}
