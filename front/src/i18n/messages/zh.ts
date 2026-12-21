@@ -358,7 +358,6 @@ export const zh: Messages = {
   stock: {
     advancedChart: '高级图表',
     advancedChartHint: '指数均线、MACD、ATR、VWAP、绘图工具，以及与其他股票叠加',
-    openTradingView: 'TradingView ↗',
     newsTitle: '新闻',
     newsSource: '来自 Yahoo Finance 的英文标题，点击打开发布方网站。',
     notFoundTitle: '找不到股票',

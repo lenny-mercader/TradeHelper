@@ -368,7 +368,6 @@ export const ru: Messages = {
   stock: {
     advancedChart: 'Расширенный график',
     advancedChartHint: 'Экспоненциальная средняя, MACD, ATR, VWAP, инструменты рисования и наложение других акций',
-    openTradingView: 'TradingView ↗',
     newsTitle: 'Новости',
     newsSource: 'Заголовки Yahoo Finance на английском. Открывают сайт издателя.',
     notFoundTitle: 'Акция не найдена',

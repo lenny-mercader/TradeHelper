@@ -365,7 +365,6 @@ export const en: Messages = {
   stock: {
     advancedChart: 'Advanced chart',
     advancedChartHint: 'Exponential average, MACD, ATR, VWAP, drawing tools and overlay with other stocks',
-    openTradingView: 'TradingView ↗',
     newsTitle: 'News',
     newsSource: 'Headlines from Yahoo Finance. They open the publisher’s site.',
     notFoundTitle: 'Stock not found',

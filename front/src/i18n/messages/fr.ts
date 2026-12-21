@@ -367,7 +367,6 @@ export const fr = {
   stock: {
     advancedChart: 'Graphique avancé',
     advancedChartHint: 'Moyenne exponentielle, MACD, ATR, VWAP, outils de dessin et superposition avec d’autres actions',
-    openTradingView: 'TradingView ↗',
     newsTitle: 'Actualités',
     newsSource: 'Titres de Yahoo Finance, en anglais. Ouvrent le site de l’éditeur.',
     notFoundTitle: 'Action introuvable',
