@@ -339,8 +339,10 @@ main {
 input[type='text'],
 input[type='search'],
 input[type='number'],
+input[type='date'],
 input:not([type]),
 select {
+  padding: 6px 10px;
   font: inherit;
   color: var(--text);
   background: var(--surface);
@@ -3534,7 +3536,9 @@ button.news-chip:hover:not(:disabled) {
   }
 }
 
-@media (min-width: 768px) and (max-width: 1100px) {
+/* The links, the mode switch, the search and the account need about 1440px on one row: below that
+   the links get their own row instead of pushing the search and the account off screen. */
+@media (min-width: 768px) and (max-width: 1439px) {
   .topbar {
     flex-wrap: wrap;
   }
@@ -4200,8 +4204,20 @@ button.chart-add-button {
 }
 
 .compare-tray-chips button.link {
-  min-width: 24px;
+  min-width: 28px;
   justify-content: center;
+}
+
+/* Remove, clear and fold: easy to hit, as tall as the tray's main button. */
+.compare-tray-chips button.link,
+.compare-tray-actions button.link {
+  min-height: 32px;
+  border-radius: 999px;
+}
+
+.compare-tray-chips button.link:hover,
+.compare-tray-actions button.link:hover {
+  background: var(--accent-soft);
 }
 .page-eyebrow { display: block; margin-bottom: 6px; color: var(--accent); }
 
@@ -4505,8 +4521,16 @@ main > p,
     width: 100%;
   }
 
-  .stock-header .actions button {
+  .stock-header .actions > * {
     min-height: 44px;
+    padding-inline: 10px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  /* An odd last button takes the whole row instead of sitting alone in half of it. */
+  .stock-header .actions > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 
   /* Period picker: one full-width row of equal segments, 44 px tall, nothing hidden off-screen
@@ -5434,6 +5458,12 @@ body:has(.compare-tray) main {
   width: 9rem;
 }
 
+/* Fields as tall as the form's buttons, on one line with them. */
+.form-grid input:not([type='checkbox']),
+.form-grid select {
+  min-height: 38px;
+}
+
 .file-button {
   display: inline-block;
   cursor: pointer;
@@ -5596,5 +5626,32 @@ button.link.account-delete {
 @media (max-width: 767px) {
   .tray-benchmark .muted {
     display: none;
+  }
+
+  /* On a phone the index picker gets its own row: the chips and the main button keep theirs whole. */
+  .compare-tray:has(.tray-benchmark) {
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+
+  .tray-benchmark {
+    flex: 1 0 100%;
+  }
+
+  .tray-benchmark select {
+    flex: 1;
+  }
+
+  .compare-tray .nav-divider {
+    display: none;
+  }
+
+  .compare-tray-chips {
+    flex: 1 1 auto;
+  }
+
+  .compare-tray .button {
+    padding-inline: 14px;
+    white-space: nowrap;
   }
 }
