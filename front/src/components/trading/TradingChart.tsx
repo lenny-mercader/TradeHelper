@@ -1,4 +1,5 @@
 import {
+  AreaSeries,
   BarSeries,
   CandlestickSeries,
   ColorType,
@@ -10,6 +11,7 @@ import {
   LineSeries,
   type LogicalRange,
   type MouseEventParams,
+  PriceScaleMode,
   type SeriesType,
   type Time,
   type UTCTimestamp,
@@ -21,8 +23,8 @@ import { useApi } from '../../hooks/useApi'
 import { usePolling } from '../../hooks/usePolling'
 import { type BarSet, isIntraday, loadBars, TIMEFRAMES } from '../../trading/bars'
 import { DrawingLayer, TimeAxis } from '../../trading/drawings'
-import { atr, bollinger, ema, macd, rsi, type Series, sma, vwap } from '../../trading/indicators'
-import { type ChartSettings, type ChartType, type Indicators } from '../../trading/settings'
+import { atr, bollinger, ema, heikinAshi, macd, rsi, type Series, sma, vwap } from '../../trading/indicators'
+import { type ChartScale, type ChartSettings, type ChartType, type Indicators } from '../../trading/settings'
 import { Status } from '../Status'
 import type { DrawHub, SyncHub } from './sync'
 import { useT } from '../../i18n/context'
@@ -180,6 +182,16 @@ export function TradingChart({
     if (settings.type === 'line') {
       main = chart.addSeries(LineSeries, { color: colors.accent, lineWidth: 2, priceFormat })
       main.setData(ohlc.map((b) => ({ time: b.time, value: b.close })))
+    } else if (settings.type === 'area') {
+      main = chart.addSeries(AreaSeries, {
+        lineColor: colors.accent,
+        // The theme's accent is a #rrggbb colour: an alpha suffix fades it (the canvas has no color-mix).
+        topColor: /^#[0-9a-f]{6}$/i.test(colors.accent) ? `${colors.accent}59` : colors.accent,
+        bottomColor: /^#[0-9a-f]{6}$/i.test(colors.accent) ? `${colors.accent}00` : 'transparent',
+        lineWidth: 2,
+        priceFormat,
+      })
+      main.setData(ohlc.map((b) => ({ time: b.time, value: b.close })))
     } else {
       const style = {
         upColor: colors.up,
@@ -190,7 +202,7 @@ export function TradingChart({
         priceFormat,
       }
       main = chart.addSeries(settings.type === 'bars' ? BarSeries : CandlestickSeries, style)
-      main.setData(ohlc)
+      main.setData(settings.type === 'heikin' ? heikinAshi(ohlc) : ohlc)
     }
     mainRef.current = main
     const extra: ISeriesApi<SeriesType>[] = []
@@ -276,6 +288,20 @@ export function TradingChart({
     if (range && sameData) chart.timeScale().setVisibleLogicalRange(range)
     else chart.timeScale().fitContent()
   }, [set, settings.type, settings.indicators, colors, layer, tf])
+
+  // Price axis of the main pane: plain, logarithmic or % from the first visible bar.
+  const scale: ChartScale = settings.scale ?? 'normal'
+  useEffect(() => {
+    const mode = { normal: PriceScaleMode.Normal, log: PriceScaleMode.Logarithmic, percent: PriceScaleMode.Percentage }[
+      scale
+    ]
+    const chart = chartRef.current
+    if (!chart) return
+    // Only the price pane: RSI, MACD and ATR keep their own values (rebuilt panes can inherit the mode).
+    chart.panes().forEach((_, i) =>
+      chart.priceScale('right', i).applyOptions({ mode: i === 0 ? mode : PriceScaleMode.Normal }),
+    )
+  }, [scale, set, settings.type, settings.indicators])
 
   // New data (another time frame, a refresh): show it whole.
   useEffect(() => {
@@ -390,8 +416,20 @@ export function TradingChart({
           aria-label={t.chart.chartType}
         >
           <option value="candles">{t.chart.candles}</option>
+          <option value="heikin">{t.chart.heikin}</option>
           <option value="bars">{t.chart.bars}</option>
           <option value="line">{t.chart.line}</option>
+          <option value="area">{t.chart.area}</option>
+        </select>
+        <select
+          value={scale}
+          onChange={(e) => onSettings({ scale: e.target.value as ChartScale })}
+          aria-label={t.chart.scale}
+          title={t.chart.scaleHint}
+        >
+          <option value="normal">{t.chart.scaleNormal}</option>
+          <option value="log">{t.chart.scaleLog}</option>
+          <option value="percent">{t.chart.scalePercent}</option>
         </select>
         <IndicatorMenu value={settings.indicators} onChange={(indicators) => onSettings({ indicators })} />
         <DrawingToolbar

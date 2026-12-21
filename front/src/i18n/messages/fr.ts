@@ -936,6 +936,13 @@ export const fr = {
     addChart: 'Ajouter une action à afficher',
   },
   chart: {
+    heikin: 'Heikin Ashi',
+    area: 'Aire',
+    scale: 'Échelle',
+    scaleHint: 'Échelle des prix : normale, logarithmique (une même variation en % a la même hauteur) ou en % depuis la première bougie visible',
+    scaleNormal: 'Normale',
+    scaleLog: 'Logarithmique',
+    scalePercent: 'En %',
     vwapHint: 'Prix moyen pondéré par les volumes : du jour en intraday, de toute la période en journalier',
     periodChange: (change: string) => `${change} sur la période`,
     shrink: 'Réduire',

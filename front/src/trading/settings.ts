@@ -1,7 +1,10 @@
 import type { Timeframe } from './bars'
 
 /** Per stock in the trading grid, saved in this browser (see ChartGrid). */
-export type ChartType = 'candles' | 'bars' | 'line'
+export type ChartType = 'candles' | 'heikin' | 'bars' | 'line' | 'area'
+
+/** Price axis: plain prices, a logarithmic scale (equal % moves look equal) or % from the first visible bar. */
+export type ChartScale = 'normal' | 'log' | 'percent'
 
 export type Indicators = {
   volume: boolean
@@ -14,10 +17,11 @@ export type Indicators = {
   vwap: boolean
 }
 
-export type ChartSettings = { type: ChartType; timeframe: Timeframe; indicators: Indicators }
+export type ChartSettings = { type: ChartType; scale: ChartScale; timeframe: Timeframe; indicators: Indicators }
 
 export const DEFAULT_SETTINGS: ChartSettings = {
   type: 'candles',
+  scale: 'normal',
   timeframe: '1Y',
   indicators: {
     volume: true,

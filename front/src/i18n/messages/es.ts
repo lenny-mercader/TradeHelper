@@ -933,6 +933,13 @@ export const es: Messages = {
     addChart: 'Añadir una acción al gráfico',
   },
   chart: {
+    heikin: 'Heikin Ashi',
+    area: 'Área',
+    scale: 'Escala',
+    scaleHint: 'Escala de precios: normal, logarítmica (una misma variación en % tiene la misma altura) o en % desde la primera vela visible',
+    scaleNormal: 'Normal',
+    scaleLog: 'Logarítmica',
+    scalePercent: 'En %',
     vwapHint: 'Precio medio ponderado por volumen: del día en intradía, de todo el periodo en diario',
     periodChange: (change: string) => `${change} en el periodo`,
     shrink: 'Reducir',

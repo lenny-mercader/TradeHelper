@@ -155,3 +155,18 @@ export function vwap(
 /** The stock page's indicators (pro mode, candlesticks). */
 export type IndicatorId = 'sma20' | 'sma50' | 'bollinger' | 'rsi'
 export const INDICATORS: IndicatorId[] = ['sma20', 'sma50', 'bollinger', 'rsi']
+
+/**
+ * Heikin Ashi candles: each one averages the bar with the previous candle, which smooths the
+ * noise so trends read as runs of one colour. Time and volume are kept.
+ */
+export function heikinAshi<B extends { open: number; high: number; low: number; close: number }>(bars: B[]): B[] {
+  const out: B[] = []
+  for (const b of bars) {
+    const close = (b.open + b.high + b.low + b.close) / 4
+    const prev = out[out.length - 1]
+    const open = prev ? (prev.open + prev.close) / 2 : (b.open + b.close) / 2
+    out.push({ ...b, open, close, high: Math.max(b.high, open, close), low: Math.min(b.low, open, close) })
+  }
+  return out
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { atr, bollinger, ema, macd, rsi, sma, vwap } from './indicators'
+import { atr, bollinger, ema, heikinAshi, macd, rsi, sma, vwap } from './indicators'
 
 const close = (series: (number | null)[], digits = 4) =>
   series.map((v) => (v === null ? null : Number(v.toFixed(digits))))
@@ -90,5 +90,19 @@ describe('vwap', () => {
     const bars = [bar(0, 10, 1), bar(86400, 20, 1)]
     expect(vwap(bars, true)).toEqual([10, 20])
     expect(vwap(bars, false)).toEqual([10, 15])
+  })
+})
+
+describe('heikinAshi', () => {
+  it('averages each bar with the previous candle', () => {
+    const ha = heikinAshi([
+      { time: 1, open: 10, high: 14, low: 8, close: 12 },
+      { time: 2, open: 12, high: 16, low: 11, close: 15 },
+    ])
+    expect(ha[0]).toEqual({ time: 1, open: 11, high: 14, low: 8, close: 11 })
+    expect(ha[1].open).toBe(11) // (11 + 11) / 2
+    expect(ha[1].close).toBe(13.5) // (12 + 16 + 11 + 15) / 4
+    expect(ha[1].high).toBe(16)
+    expect(ha[1].low).toBe(11)
   })
 })

@@ -932,6 +932,13 @@ export const en: Messages = {
     addChart: 'Add a stock to chart',
   },
   chart: {
+    heikin: 'Heikin Ashi',
+    area: 'Area',
+    scale: 'Scale',
+    scaleHint: 'Price scale: normal, logarithmic (the same % move has the same height) or % from the first visible bar',
+    scaleNormal: 'Normal',
+    scaleLog: 'Logarithmic',
+    scalePercent: 'Percent',
     vwapHint: 'Volume-weighted average price: of the day intraday, of the whole period on daily bars',
     periodChange: (change: string) => `${change} over the period`,
     shrink: 'Shrink',

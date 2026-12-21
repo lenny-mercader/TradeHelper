@@ -905,6 +905,13 @@ export const zh: Messages = {
     addChart: '添加要显示的股票',
   },
   chart: {
+    heikin: '平均K线',
+    area: '面积图',
+    scale: '刻度',
+    scaleHint: '价格刻度：普通、对数（相同百分比变动高度相同）或相对首根可见K线的百分比',
+    scaleNormal: '普通',
+    scaleLog: '对数',
+    scalePercent: '百分比',
     vwapHint: '成交量加权平均价：日内图按当天计算，日线图按整个区间计算',
     periodChange: (change: string) => `时段内 ${change}`,
     shrink: '缩小',
