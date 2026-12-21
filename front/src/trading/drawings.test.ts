@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type Drawing, type Fraction, type Point, transposeDrawing } from './drawings'
+import { type Drawing, type Fraction, type Point, pointsOf, transposeDrawing } from './drawings'
 
 /**
  * Two fake charts with different scales, mapping their plot area linearly:
@@ -45,5 +45,15 @@ describe('transposeDrawing', () => {
     const line: Drawing = { id: 'a', tool: 'hline', points: [{ time: 500, price: 150 }] }
     expect(transposeDrawing(line, () => null, target.fromFraction, 'b')).toBeNull()
     expect(transposeDrawing(line, source.toFraction, () => null, 'b')).toBeNull()
+  })
+})
+
+describe('pointsOf', () => {
+  it('counts the clicks that place each tool', () => {
+    expect(pointsOf('hline')).toBe(1)
+    expect(pointsOf('vline')).toBe(1)
+    expect(pointsOf('measure')).toBe(2)
+    expect(pointsOf('ray')).toBe(2)
+    expect(pointsOf('channel')).toBe(3)
   })
 })

@@ -91,9 +91,9 @@ export function OverlayChart({ symbols, timeframe: tf, onTimeframe, onRemove, dr
     () =>
       new DrawingLayer(
         { line: colors.accent, fill: 'rgba(120, 150, 255, 0.12)', text: colors.text, fib: colors.series },
-        { priceLabels: false },
+        { priceLabels: false, barsLabel: t.draw.bars },
       ),
-    [colors],
+    [colors, t],
   )
   const [legend, setLegend] = useState<Record<string, number | null>>({})
 

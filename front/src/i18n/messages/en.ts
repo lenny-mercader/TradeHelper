@@ -971,6 +971,12 @@ export const en: Messages = {
   draw: {
     tools: {
       trend: 'Trend line',
+      ray: 'Ray',
+      extended: 'Extended line',
+      vline: 'Vertical line',
+      arrow: 'Arrow',
+      channel: 'Parallel channel',
+      measure: 'Measure (price change, % and number of bars)',
       hline: 'Horizontal line',
       rect: 'Rectangle',
       fib: 'Fibonacci retracement',
@@ -982,6 +988,9 @@ export const en: Messages = {
     eraser: (touch: boolean) => `${touch ? 'Tap' : 'Click'} a drawing to erase it.`,
     pen: (tool: string, touch: boolean) =>
       `${tool}: ${touch ? 'keep your finger down' : 'hold the mouse button'} and draw (the chart stays still while the pencil is active).`,
+    threePoints: (tool: string, touch: boolean) =>
+      `${tool}: ${touch ? 'tap' : 'click'} the two points of the base line, then a third one for the channel width.`,
+    bars: (n: number) => `${n} bar${n === 1 ? '' : 's'}`,
     twoPoints: (tool: string, touch: boolean) =>
       `${tool}: ${touch ? 'tap' : 'click'} the starting point, then the end point.`,
     onePoint: (tool: string, touch: boolean) => `${tool}: ${touch ? 'tap' : 'click'} where you want it.`,

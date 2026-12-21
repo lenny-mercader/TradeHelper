@@ -971,6 +971,12 @@ export const ru: Messages = {
   draw: {
     tools: {
       trend: 'Линия тренда',
+      ray: 'Луч',
+      extended: 'Продлённая линия',
+      vline: 'Вертикальная линия',
+      arrow: 'Стрелка',
+      channel: 'Параллельный канал',
+      measure: 'Измерение (изменение цены, % и число свечей)',
       hline: 'Горизонтальная линия',
       rect: 'Прямоугольник',
       fib: 'Уровни Фибоначчи',
@@ -982,6 +988,9 @@ export const ru: Messages = {
     eraser: (touch: boolean) => `${touch ? 'Коснитесь' : 'Нажмите на'} рисунок, чтобы стереть его.`,
     pen: (tool: string, touch: boolean) =>
       `${tool}: ${touch ? 'не отрывайте палец' : 'удерживайте кнопку мыши'} и рисуйте (график не двигается, пока карандаш активен).`,
+    threePoints: (tool: string, touch: boolean) =>
+      `${tool}: ${touch ? 'коснитесь' : 'нажмите на'} две точки базовой линии, затем третью — для ширины канала.`,
+    bars: (n: number) => `свечей: ${n}`,
     twoPoints: (tool: string, touch: boolean) =>
       `${tool}: ${touch ? 'коснитесь' : 'нажмите на'} начальную точку, затем конечную.`,
     onePoint: (tool: string, touch: boolean) => `${tool}: ${touch ? 'коснитесь' : 'нажмите'} нужного места.`,

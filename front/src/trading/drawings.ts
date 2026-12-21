@@ -13,10 +13,28 @@ import type {
 } from 'lightweight-charts'
 import { type Bar, barSpacing } from './bars'
 
-export type DrawingTool = 'trend' | 'hline' | 'rect' | 'fib' | 'text' | 'pen'
+export type DrawingTool =
+  | 'trend'
+  | 'ray'
+  | 'extended'
+  | 'hline'
+  | 'vline'
+  | 'arrow'
+  | 'channel'
+  | 'rect'
+  | 'fib'
+  | 'measure'
+  | 'text'
+  | 'pen'
 
-/** Tools placed with two clicks (the others with one). */
-export const TWO_POINTS: DrawingTool[] = ['trend', 'rect', 'fib']
+/** Tools placed with two clicks. */
+export const TWO_POINTS: DrawingTool[] = ['trend', 'ray', 'extended', 'arrow', 'rect', 'fib', 'measure']
+
+/** Tools placed with three clicks: the parallel channel (its base line, then its width). */
+export const THREE_POINTS: DrawingTool[] = ['channel']
+
+/** How many clicks place a drawing of this tool (the pen draws while the button is held). */
+export const pointsOf = (tool: DrawingTool) => (THREE_POINTS.includes(tool) ? 3 : TWO_POINTS.includes(tool) ? 2 : 1)
 
 /** A point on the chart: a time (seconds, as in bars.ts) and a price in the stock's currency. */
 export type Point = { time: number; price: number }
@@ -79,7 +97,7 @@ export function saveDrawings(symbol: string, drawings: Drawing[]) {
 
 export const FIB_LEVELS = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1]
 
-export type DrawingColors = { line: string; fill: string; text: string; fib: string[] }
+export type DrawingColors = { line: string; fill: string; text: string; fib: string[]; up?: string; down?: string }
 
 /**
  * Maps times to the chart's logical (bar index) axis and back, including between bars and
@@ -128,6 +146,15 @@ export class TimeAxis {
 
 type XY = { x: number; y: number }
 
+/** Where the line from a through b leaves the plot area (x = 0 or x = width); far down/up if vertical. */
+function edge(a: XY, b: XY, width: number): XY {
+  const dx = b.x - a.x
+  const dy = b.y - a.y
+  if (Math.abs(dx) < 1e-6) return { x: a.x, y: dy >= 0 ? 1e5 : -1e5 }
+  const t = ((dx > 0 ? width : 0) - a.x) / dx
+  return { x: a.x + t * dx, y: a.y + t * dy }
+}
+
 function distanceToSegment(p: XY, a: XY, b: XY): number {
   const dx = b.x - a.x
   const dy = b.y - a.y
@@ -152,12 +179,21 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
   private colors: DrawingColors
   private readonly views: IPrimitivePaneView[]
 
-  /** Prices in labels (horizontal line, Fibonacci): off where the axis is not a price (overlay in %). */
+  /** Prices in labels (horizontal line, Fibonacci, measure): off where the axis is not a price (overlay in %). */
   private priceLabels: boolean
+  /** "12 bars", in the page's language (measure tool). */
+  private barsLabel: (n: number) => string
 
-  constructor(colors: DrawingColors, { priceLabels = true }: { priceLabels?: boolean } = {}) {
+  constructor(
+    colors: DrawingColors,
+    {
+      priceLabels = true,
+      barsLabel = (n: number) => String(n),
+    }: { priceLabels?: boolean; barsLabel?: (n: number) => string } = {},
+  ) {
     this.colors = colors
     this.priceLabels = priceLabels
+    this.barsLabel = barsLabel
     this.views = [{ zOrder: () => 'top', renderer: () => this.renderer() }]
   }
 
@@ -264,6 +300,21 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     switch (d.tool) {
       case 'hline':
         return Math.abs(p.y - a.y) <= HIT_TOLERANCE
+      case 'vline':
+        return Math.abs(p.x - a.x) <= HIT_TOLERANCE
+      case 'ray':
+      case 'extended': {
+        const width = this.chart?.paneSize(0).width ?? 0
+        const from = d.tool === 'ray' ? a : edge(b, a, width)
+        return distanceToSegment(p, from, edge(a, b, width)) <= HIT_TOLERANCE
+      }
+      case 'arrow':
+        return distanceToSegment(p, a, b) <= HIT_TOLERANCE
+      case 'channel': {
+        const lines = this.channelLines(d)
+        return !!lines && lines.some(([u, v]) => distanceToSegment(p, u, v) <= HIT_TOLERANCE)
+      }
+      case 'measure':
       case 'trend':
         return distanceToSegment(p, a, b) <= HIT_TOLERANCE
       case 'pen': {
@@ -288,13 +339,36 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     return {
       draw: (target: CanvasRenderingTarget2D) => {
         target.useMediaCoordinateSpace(({ context: ctx, mediaSize }) => {
-          for (const d of items) this.paint(ctx, mediaSize.width, d, d === this.preview)
+          for (const d of items) this.paint(ctx, mediaSize.width, mediaSize.height, d, d === this.preview)
         })
       },
     }
   }
 
-  private paint(ctx: CanvasRenderingContext2D, width: number, d: Drawing, isPreview: boolean) {
+  /** The base line of a channel and its parallel through the third point (pixels); only the base while placing. */
+  private channelLines(d: Drawing): [XY, XY][] | null {
+    const [p0, p1, p2] = d.points
+    const a = this.xy(p0)
+    const b = this.xy(p1)
+    if (!a || !b) return null
+    if (!p2) return [[a, b]]
+    // Offset in price at the third point's time, so the channel stays anchored to prices when zooming.
+    const l0 = this.axis.toLogical(p0.time)
+    const l1 = this.axis.toLogical(p1.time)
+    const l2 = this.axis.toLogical(p2.time)
+    const onBase = l1 === l0 ? p0.price : p0.price + ((p1.price - p0.price) * (l2 - l0)) / (l1 - l0)
+    const offset = p2.price - onBase
+    const c = this.xy({ time: p0.time, price: p0.price + offset })
+    const e = this.xy({ time: p1.time, price: p1.price + offset })
+    return c && e
+      ? [
+          [a, b],
+          [c, e],
+        ]
+      : [[a, b]]
+  }
+
+  private paint(ctx: CanvasRenderingContext2D, width: number, height: number, d: Drawing, isPreview: boolean) {
     const pts = d.points.map((q) => this.xy(q))
     if (pts.some((q) => q === null)) return
     const [a, b] = pts as XY[]
@@ -308,6 +382,91 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
     if (isPreview && d.tool !== 'pen') ctx.setLineDash([5, 4])
 
     switch (d.tool) {
+      case 'ray':
+      case 'extended': {
+        const from = d.tool === 'ray' ? a : edge(b, a, width)
+        const to = edge(a, b, width)
+        ctx.beginPath()
+        ctx.moveTo(from.x, from.y)
+        ctx.lineTo(to.x, to.y)
+        ctx.stroke()
+        this.handles(ctx, [a, b], line)
+        break
+      }
+      case 'vline':
+        ctx.beginPath()
+        ctx.moveTo(a.x, 0)
+        ctx.lineTo(a.x, height)
+        ctx.stroke()
+        break
+      case 'arrow': {
+        const angle = Math.atan2(b.y - a.y, b.x - a.x)
+        ctx.lineWidth = 2
+        ctx.beginPath()
+        ctx.moveTo(a.x, a.y)
+        ctx.lineTo(b.x, b.y)
+        for (const side of [-1, 1]) {
+          ctx.moveTo(b.x, b.y)
+          ctx.lineTo(b.x - 11 * Math.cos(angle + side * 0.45), b.y - 11 * Math.sin(angle + side * 0.45))
+        }
+        ctx.stroke()
+        break
+      }
+      case 'channel': {
+        const lines = this.channelLines(d)
+        if (!lines) break
+        if (lines.length === 2) {
+          const [[p, q], [r, s]] = lines
+          ctx.fillStyle = d.color ?? c.fill
+          if (d.color) ctx.globalAlpha = 0.12
+          ctx.beginPath()
+          ctx.moveTo(p.x, p.y)
+          ctx.lineTo(q.x, q.y)
+          ctx.lineTo(s.x, s.y)
+          ctx.lineTo(r.x, r.y)
+          ctx.closePath()
+          ctx.fill()
+          ctx.globalAlpha = 1
+        }
+        for (const [u, v] of lines) {
+          ctx.beginPath()
+          ctx.moveTo(u.x, u.y)
+          ctx.lineTo(v.x, v.y)
+          ctx.stroke()
+        }
+        break
+      }
+      case 'measure': {
+        const [p0, p1] = d.points
+        const change = p1.price - p0.price
+        const color = d.color ?? (change >= 0 ? (c.up ?? '#26a69a') : (c.down ?? '#ef5350'))
+        const bars = Math.round(Math.abs(this.axis.toLogical(p1.time) - this.axis.toLogical(p0.time)))
+        const left = Math.min(a.x, b.x)
+        const top = Math.min(a.y, b.y)
+        const boxHeight = Math.abs(b.y - a.y)
+        ctx.fillStyle = color
+        ctx.globalAlpha = 0.15
+        ctx.fillRect(left, top, Math.abs(b.x - a.x), boxHeight)
+        ctx.globalAlpha = 1
+        ctx.strokeStyle = color
+        ctx.beginPath()
+        ctx.moveTo(a.x, a.y)
+        ctx.lineTo(b.x, b.y)
+        ctx.stroke()
+        const sign = change >= 0 ? '+' : '−'
+        const pct = p0.price ? (Math.abs(change) / Math.abs(p0.price)) * 100 : 0
+        const label = this.priceLabels
+          ? `${sign}${formatPrice(Math.abs(change))} (${sign}${pct.toFixed(2)} %) · ${this.barsLabel(bars)}`
+          : `${sign}${Math.abs(change).toFixed(2)} · ${this.barsLabel(bars)}`
+        ctx.font = '12px system-ui, sans-serif'
+        const w = ctx.measureText(label).width + 10
+        // Above the box for a rise, below it for a fall.
+        const y = change >= 0 ? top - 22 : top + boxHeight + 4
+        ctx.fillRect((a.x + b.x) / 2 - w / 2, y, w, 18)
+        ctx.fillStyle = '#fff'
+        ctx.fillText(label, (a.x + b.x) / 2 - w / 2 + 5, y + 13)
+        break
+      }
       case 'pen': {
         const xy = pts as XY[]
         ctx.lineWidth = 2

@@ -972,6 +972,12 @@ export const es: Messages = {
   draw: {
     tools: {
       trend: 'Línea de tendencia',
+      ray: 'Semirrecta',
+      extended: 'Línea extendida',
+      vline: 'Línea vertical',
+      arrow: 'Flecha',
+      channel: 'Canal paralelo',
+      measure: 'Medición (variación de precio, % y número de velas)',
       hline: 'Línea horizontal',
       rect: 'Rectángulo',
       fib: 'Retroceso de Fibonacci',
@@ -983,6 +989,9 @@ export const es: Messages = {
     eraser: (touch: boolean) => `${touch ? 'Toque' : 'Haga clic en'} un dibujo para borrarlo.`,
     pen: (tool: string, touch: boolean) =>
       `${tool}: ${touch ? 'mantenga el dedo pulsado' : 'mantenga pulsado el clic'} y dibuje (el gráfico no se mueve mientras el lápiz está activo).`,
+    threePoints: (tool: string, touch: boolean) =>
+      `${tool}: ${touch ? 'toque' : 'haga clic en'} los dos puntos de la línea base y luego en un tercero para el ancho del canal.`,
+    bars: (n: number) => `${n} vela${n === 1 ? '' : 's'}`,
     twoPoints: (tool: string, touch: boolean) =>
       `${tool}: ${touch ? 'toque' : 'haga clic en'} el punto de partida y luego en el de llegada.`,
     onePoint: (tool: string, touch: boolean) => `${tool}: ${touch ? 'toque' : 'haga clic'} donde quiera.`,

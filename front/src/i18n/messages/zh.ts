@@ -944,6 +944,12 @@ export const zh: Messages = {
   draw: {
     tools: {
       trend: '趋势线',
+      ray: '射线',
+      extended: '延长线',
+      vline: '垂直线',
+      arrow: '箭头',
+      channel: '平行通道',
+      measure: '测量（价格变化、百分比和K线数）',
       hline: '水平线',
       rect: '矩形',
       fib: '斐波那契回撤',
@@ -955,6 +961,9 @@ export const zh: Messages = {
     eraser: (touch: boolean) => `${touch ? '轻触' : '点击'}画图即可擦除。`,
     pen: (tool: string, touch: boolean) =>
       `${tool}：${touch ? '按住手指' : '按住鼠标'}即可画图（画笔启用时图表不会移动）。`,
+    threePoints: (tool: string, touch: boolean) =>
+      `${tool}：${touch ? '轻触' : '点击'}基准线的两个点，再点第三个点确定通道宽度。`,
+    bars: (n: number) => `${n} 根K线`,
     twoPoints: (tool: string, touch: boolean) => `${tool}：${touch ? '轻触' : '点击'}起点，然后点击终点。`,
     onePoint: (tool: string, touch: boolean) => `${tool}：${touch ? '轻触' : '点击'}要放置的位置。`,
     escape: ' 按 Esc 取消。',

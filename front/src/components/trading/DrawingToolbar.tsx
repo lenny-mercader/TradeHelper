@@ -1,14 +1,20 @@
 import { useMediaQuery } from '../../hooks/useMediaQuery'
 import { useT } from '../../i18n/context'
-import { type DrawingTool, TWO_POINTS } from '../../trading/drawings'
+import { type DrawingTool, pointsOf } from '../../trading/drawings'
 import type { Tool } from './useDrawingTools'
 
 const TOOL_ICON: Record<DrawingTool, string> = {
   pen: '✎',
   trend: '╱',
+  ray: '↗',
+  extended: '⤢',
   hline: '―',
+  vline: '│',
+  arrow: '➔',
+  channel: '⫽',
   rect: '▭',
   fib: 'Fib',
+  measure: '⇕',
   text: 'T',
 }
 
@@ -29,7 +35,7 @@ export function DrawingToolbar({
   const t = useT()
   return (
     <div className="segmented draw-tools" role="group" aria-label={t.draw.toolsLabel}>
-      {(['pen', 'trend', 'hline', 'rect', 'fib', 'text'] as DrawingTool[]).map((id) => (
+      {(Object.keys(TOOL_ICON) as DrawingTool[]).map((id) => (
         <button key={id} type="button" title={t.draw.tools[id]} aria-pressed={tool === id} onClick={() => onPick(id)}>
           {TOOL_ICON[id]}
         </button>
@@ -66,9 +72,11 @@ export function DrawingHint({ tool }: { tool: Tool | null }) {
         ? t.draw.eraser(touch)
         : tool === 'pen'
           ? t.draw.pen(t.draw.tools[tool], touch)
-          : TWO_POINTS.includes(tool)
-            ? t.draw.twoPoints(t.draw.tools[tool], touch)
-            : t.draw.onePoint(t.draw.tools[tool], touch)}
+          : pointsOf(tool) === 3
+            ? t.draw.threePoints(t.draw.tools[tool], touch)
+            : pointsOf(tool) === 2
+              ? t.draw.twoPoints(t.draw.tools[tool], touch)
+              : t.draw.onePoint(t.draw.tools[tool], touch)}
       {!touch && t.draw.escape}
     </p>
   )

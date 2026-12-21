@@ -975,6 +975,12 @@ export const fr = {
   draw: {
     tools: {
       trend: 'Ligne de tendance',
+      ray: 'Demi-droite',
+      extended: 'Droite prolongée',
+      vline: 'Ligne verticale',
+      arrow: 'Flèche',
+      channel: 'Canal parallèle',
+      measure: 'Mesure (écart de prix, % et nombre de bougies)',
       hline: 'Ligne horizontale',
       rect: 'Rectangle',
       fib: 'Retracement de Fibonacci',
@@ -986,6 +992,9 @@ export const fr = {
     eraser: (touch: boolean) => `${touch ? 'Touchez' : 'Cliquez sur'} un dessin pour l’effacer.`,
     pen: (tool: string, touch: boolean) =>
       `${tool} : ${touch ? 'gardez le doigt appuyé' : 'maintenez le clic'} et dessinez (le graphique ne se déplace plus tant que le crayon est actif).`,
+    threePoints: (tool: string, touch: boolean) =>
+      `${tool} : ${touch ? 'touchez' : 'cliquez sur'} les deux points de la ligne de base, puis un troisième pour la largeur du canal.`,
+    bars: (n: number) => `${n} bougie${n > 1 ? 's' : ''}`,
     twoPoints: (tool: string, touch: boolean) =>
       `${tool} : ${touch ? 'touchez' : 'cliquez sur'} le point de départ, puis le point d’arrivée.`,
     onePoint: (tool: string, touch: boolean) => `${tool} : ${touch ? 'touchez' : 'cliquez'} à l’endroit voulu.`,

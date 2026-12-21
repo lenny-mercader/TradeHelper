@@ -8,9 +8,9 @@ import {
   type DrawingTool,
   newId,
   type Point,
+  pointsOf,
   readDrawings,
   saveDrawings,
-  TWO_POINTS,
 } from '../../trading/drawings'
 
 export type Tool = DrawingTool | 'eraser'
@@ -52,7 +52,8 @@ export function useDrawingTools({
   const [drawings, setDrawings] = useState<Drawing[]>(() => readDrawings(storageKey))
   const drawingsRef = useRef(drawings)
   const [tool, setTool] = useState<Tool | null>(null)
-  const pendingRef = useRef<Point | null>(null)
+  /** Points already placed of the drawing in progress (two- and three-click tools). */
+  const pendingRef = useRef<Point[] | null>(null)
   // Latest callbacks, read by the chart event handlers without resubscribing them.
   const optionsRef = useRef({ color, grouped, onCreate, onErase })
   useEffect(() => {
@@ -110,27 +111,29 @@ export function useDrawingTools({
       }
       const point = layer.pointAt(x, y)
       if (!point) return
-      if (!TWO_POINTS.includes(tool)) {
+      const needed = pointsOf(tool)
+      if (needed === 1) {
         const text = tool === 'text' ? window.prompt(MESSAGES[currentLocale()].chart.textPrompt)?.trim() : undefined
         if (tool === 'text' && !text) return
         commitRef.current({ tool, points: [point], text })
         return
       }
-      const first = pendingRef.current
-      if (!first) {
-        pendingRef.current = point
-        layer.setPreview({ id: 'preview', tool, points: [point, point], color: optionsRef.current.color ?? undefined })
+      const placed = [...(pendingRef.current ?? []), point]
+      if (placed.length < needed) {
+        pendingRef.current = placed
+        // The point under the pointer stands in for the next one until it is clicked.
+        layer.setPreview({ id: 'preview', tool, points: [...placed, point], color: optionsRef.current.color ?? undefined })
         return
       }
       pendingRef.current = null
       layer.setPreview(null)
-      commitRef.current({ tool, points: [first, point] })
+      commitRef.current({ tool, points: placed })
     }
     const move = (param: MouseEventParams<Time>) => {
-      const first = pendingRef.current
-      if (!first || !tool || tool === 'eraser' || tool === 'pen' || !param.point) return
+      const placed = pendingRef.current
+      if (!placed || !tool || tool === 'eraser' || tool === 'pen' || !param.point) return
       const point = layer.pointAt(param.point.x, param.point.y)
-      if (point) layer.setPreview({ id: 'preview', tool, points: [first, point], color: optionsRef.current.color ?? undefined })
+      if (point) layer.setPreview({ id: 'preview', tool, points: [...placed, point], color: optionsRef.current.color ?? undefined })
     }
     el.addEventListener('pointerdown', down, true)
     el.addEventListener('click', click, true)

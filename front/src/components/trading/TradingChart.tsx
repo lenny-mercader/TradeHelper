@@ -102,13 +102,18 @@ export function TradingChart({
   const colors = useMemo(() => readColors(), [])
   const layer = useMemo(
     () =>
-      new DrawingLayer({
-        line: colors.accent,
-        fill: 'rgba(120, 150, 255, 0.12)',
-        text: colors.text,
-        fib: colors.series,
-      }),
-    [colors],
+      new DrawingLayer(
+        {
+          line: colors.accent,
+          fill: 'rgba(120, 150, 255, 0.12)',
+          text: colors.text,
+          fib: colors.series,
+          up: colors.up,
+          down: colors.down,
+        },
+        { barsLabel: t.draw.bars },
+      ),
+    [colors, t],
   )
   const axisRef = useRef(new TimeAxis([]))
   const [hover, setHover] = useState<{ close: number; change: number | null } | null>(null)
