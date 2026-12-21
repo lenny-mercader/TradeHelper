@@ -7983,3 +7983,50 @@ button.link.book-more {
     padding-inline: 9px;
   }
 }
+
+/* The gain and its label, one under the other, beside the value. */
+.book-gains {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.book-gains > .small {
+  padding-left: 10px;
+}
+
+/* Labels, figures and notes share their lines across a row, however long a label is. */
+.book .book-stats:not(.book-totals) > div {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 5px;
+  padding-inline: 14px;
+}
+
+.book .book-stats:not(.book-totals) > div > :first-child {
+  align-self: end;
+}
+
+@media (max-width: 767px) {
+  .book-gains {
+    display: contents;
+  }
+
+  .book-gains > .small {
+    padding-left: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  .book .book-totals > div {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 5px;
+  }
+
+  .book .book-totals > div > :first-child {
+    align-self: end;
+  }
+}

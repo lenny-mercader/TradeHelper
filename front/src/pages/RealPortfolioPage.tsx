@@ -145,13 +145,16 @@ export function RealPortfolio({ userId }: { userId: string }) {
               <div className="book-quote">
                 <p className="book-value">
                   <strong>{formatEur(s.value)}</strong>
-                  <span className={`book-gain ${trendClass(s.unrealized)}`}>
-                    {s.unrealized > 0 && '+'}
-                    {formatEur(s.unrealized)}
-                    {s.cost > 0 && ` · ${formatPercent((s.unrealized / s.cost) * 100)}`}
+                  {/* The label goes with the gain, not with the value. */}
+                  <span className="book-gains">
+                    <span className={`book-gain ${trendClass(s.unrealized)}`}>
+                      {s.unrealized > 0 && '+'}
+                      {formatEur(s.unrealized)}
+                      {s.cost > 0 && ` · ${formatPercent((s.unrealized / s.cost) * 100)}`}
+                    </span>
+                    <span className="muted small">{t.real.unrealized}</span>
                   </span>
                 </p>
-                <p className="muted small">{t.real.unrealized}</p>
               </div>
             )}
           </div>
@@ -384,8 +387,11 @@ function Positions({ s, pro }: { s: RealSummary; pro: boolean }) {
                     <div className="book-stock">
                       <CompareToggle symbol={p.symbol} />
                       <div>
-                        <Link to={`/stock/${encodeURIComponent(p.symbol)}`}>{p.symbol}</Link>
-                        {p.name && <div className="muted small book-stock-name">{p.name}</div>}
+                        {/* Simple mode: the company first, its code below. */}
+                        <Link className="book-stock-name" to={`/stock/${encodeURIComponent(p.symbol)}`}>
+                          {pro ? p.symbol : (p.name ?? p.symbol)}
+                        </Link>
+                        {p.name && <div className="muted small book-stock-name">{pro ? p.name : p.symbol}</div>}
                         {s.plans[p.symbol] && <PlanLine plan={s.plans[p.symbol]} price={p.close_local ?? p.close} />}
                       </div>
                     </div>
@@ -694,83 +700,83 @@ function Journal({ s, folded }: { s: RealSummary; folded: boolean }) {
       action={<ExportButton onClick={exportCsv} />}
     >
       <div className="book-journal">
-      <div>
-      <Figures cells={3 + (j.average_gain != null ? 1 : 0) + (j.average_loss != null ? 1 : 0) + (j.stops > 0 ? 1 : 0)}>
         <div>
-          <span className="muted">
-            <Term id="winRate">{t.portfolio.journalWinRate}</Term>
-          </span>
-          <strong>{formatRatio(j.win_rate)}</strong>
-          <span className="muted small">{t.real.journalSales(j.wins, j.trades)}</span>
+          <Figures cells={3 + (j.average_gain != null ? 1 : 0) + (j.average_loss != null ? 1 : 0) + (j.stops > 0 ? 1 : 0)}>
+            <div>
+              <span className="muted">
+                <Term id="winRate">{t.portfolio.journalWinRate}</Term>
+              </span>
+              <strong>{formatRatio(j.win_rate)}</strong>
+              <span className="muted small">{t.real.journalSales(j.wins, j.trades)}</span>
+            </div>
+            {/* No percentage to average (a free share sold, say): no empty cell. */}
+            {j.average_gain != null && (
+              <div>
+                <span className="muted">{t.portfolio.journalAvgGain}</span>
+                <strong className={trendClass(j.average_gain)}>{formatPercent(j.average_gain)}</strong>
+              </div>
+            )}
+            {j.average_loss != null && (
+              <div>
+                <span className="muted">{t.portfolio.journalAvgLoss}</span>
+                <strong className={trendClass(j.average_loss)}>{formatPercent(j.average_loss)}</strong>
+              </div>
+            )}
+            <div title={t.real.payoffHint}>
+              <span className="muted">{t.real.payoff}</span>
+              <strong className={j.payoff != null ? (j.payoff >= 1 ? 'up' : 'down') : undefined}>
+                {j.payoff != null ? formatNumber(Math.round(j.payoff * 100) / 100) : '—'}
+              </strong>
+            </div>
+            <div>
+              <span className="muted">{t.real.worst}</span>
+              <strong className={trendClass(j.worst)}>{formatEur(j.worst)}</strong>
+            </div>
+            {j.stops > 0 && (
+              <div>
+                <span className="muted">{t.real.stopsKept}</span>
+                <strong className={j.stops_kept === j.stops ? 'up' : 'down'}>
+                  {j.stops_kept} / {j.stops}
+                </strong>
+              </div>
+            )}
+          </Figures>
+          <p className="muted small">
+            {t.real.payoff} : {t.real.payoffHint}.
+          </p>
         </div>
-        {/* No percentage to average (a free share sold, say): no empty cell. */}
-        {j.average_gain != null && (
-          <div>
-            <span className="muted">{t.portfolio.journalAvgGain}</span>
-            <strong className={trendClass(j.average_gain)}>{formatPercent(j.average_gain)}</strong>
-          </div>
-        )}
-        {j.average_loss != null && (
-          <div>
-            <span className="muted">{t.portfolio.journalAvgLoss}</span>
-            <strong className={trendClass(j.average_loss)}>{formatPercent(j.average_loss)}</strong>
-          </div>
-        )}
-        <div title={t.real.payoffHint}>
-          <span className="muted">{t.real.payoff}</span>
-          <strong className={j.payoff != null ? (j.payoff >= 1 ? 'up' : 'down') : undefined}>
-            {j.payoff != null ? formatNumber(Math.round(j.payoff * 100) / 100) : '—'}
-          </strong>
-        </div>
-        <div>
-          <span className="muted">{t.real.worst}</span>
-          <strong className={trendClass(j.worst)}>{formatEur(j.worst)}</strong>
-        </div>
-        {j.stops > 0 && (
-          <div>
-            <span className="muted">{t.real.stopsKept}</span>
-            <strong className={j.stops_kept === j.stops ? 'up' : 'down'}>
-              {j.stops_kept} / {j.stops}
-            </strong>
-          </div>
-        )}
-      </Figures>
-      <p className="muted small">
-        {t.real.payoff} : {t.real.payoffHint}.
-      </p>
-      </div>
-      <div className="table-wrap">
-        <table className="data book-dense">
-          <thead>
-            <tr>
-              <th className="left">{t.real.date}</th>
-              <th className="left">{t.portfolio.colStock}</th>
-              <th>{t.portfolio.colPnl}</th>
-              <th>%</th>
-              {/* No sale had a planned stop: a column of dashes says nothing. */}
-              {planned && <th className="hide-mobile">{t.real.stopColumn}</th>}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((c, i) => (
-              <tr key={`${c.symbol}-${c.day}-${i}`}>
-                <td className="left">{formatDate(c.day)}</td>
-                <td className="left">
-                  <Link to={`/stock/${encodeURIComponent(c.symbol)}`}>{c.symbol}</Link>
-                </td>
-                <td className={trendClass(c.gain)}>{formatEur(c.gain)}</td>
-                <td className={trendClass(c.percent)}>{formatPercent(c.percent)}</td>
-                {planned && (
-                  <td className="hide-mobile">
-                    {c.stop_kept == null ? '—' : c.stop_kept ? t.real.stopKeptYes : t.real.stopKeptNo}
-                  </td>
-                )}
+        <div className="table-wrap">
+          <table className="data book-dense">
+            <thead>
+              <tr>
+                <th className="left">{t.real.date}</th>
+                <th className="left">{t.portfolio.colStock}</th>
+                <th>{t.portfolio.colPnl}</th>
+                <th>%</th>
+                {/* No sale had a planned stop: a column of dashes says nothing. */}
+                {planned && <th className="hide-mobile">{t.real.stopColumn}</th>}
               </tr>
-            ))}
-          </tbody>
-        </table>
-        {more}
-      </div>
+            </thead>
+            <tbody>
+              {rows.map((c, i) => (
+                <tr key={`${c.symbol}-${c.day}-${i}`}>
+                  <td className="left">{formatDate(c.day)}</td>
+                  <td className="left">
+                    <Link to={`/stock/${encodeURIComponent(c.symbol)}`}>{c.symbol}</Link>
+                  </td>
+                  <td className={trendClass(c.gain)}>{formatEur(c.gain)}</td>
+                  <td className={trendClass(c.percent)}>{formatPercent(c.percent)}</td>
+                  {planned && (
+                    <td className="hide-mobile">
+                      {c.stop_kept == null ? '—' : c.stop_kept ? t.real.stopKeptYes : t.real.stopKeptNo}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {more}
+        </div>
       </div>
     </Section>
   )
