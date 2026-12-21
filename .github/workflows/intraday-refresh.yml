@@ -9,6 +9,8 @@ on:
     - cron: "*/20 7-21 * * 1-5"
   workflow_dispatch:
 
+# Started by cron-job.org at the exact times (GitHub's own schedule is a late, patchy backup):
+# a second start waits for the first to finish instead of running alongside it.
 concurrency:
   group: intraday-refresh
   cancel-in-progress: false

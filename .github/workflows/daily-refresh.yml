@@ -14,6 +14,12 @@ on:
     - cron: "23 1,5,9,13,22 * * *"
   workflow_dispatch:
 
+# Started by cron-job.org at the exact times (GitHub's own schedule is a late, patchy backup):
+# a second start waits for the first to finish instead of running alongside it.
+concurrency:
+  group: daily-refresh
+  cancel-in-progress: false
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
