@@ -364,6 +364,9 @@ export const es: Messages = {
     cryptoDay: (date: string) => `Día ${date} (UTC)`,
   },
   stock: {
+    range52: 'En 52 semanas',
+    range52At: (pct: number) => `al ${pct} % del rango`,
+    targetNote: (price: string) => `objetivo medio ${price}`,
     actionsLabel: 'Actuar sobre esta acción',
     advancedChart: 'Gráfico avanzado',
     advancedChartHint: 'Media exponencial, MACD, ATR, VWAP, herramientas de dibujo y superposición con otras acciones',

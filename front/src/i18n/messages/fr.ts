@@ -365,6 +365,9 @@ export const fr = {
     cryptoDay: (date: string) => `Journée du ${date} (UTC)`,
   },
   stock: {
+    range52: 'Sur 52 semaines',
+    range52At: (pct: number) => `à ${pct} % de la fourchette`,
+    targetNote: (price: string) => `objectif moyen ${price}`,
     actionsLabel: 'Agir sur cette action',
     advancedChart: 'Graphique avancé',
     advancedChartHint: 'Moyenne exponentielle, MACD, ATR, VWAP, outils de dessin et superposition avec d’autres actions',

@@ -356,6 +356,9 @@ export const zh: Messages = {
     cryptoDay: (date: string) => `${date}（UTC）`,
   },
   stock: {
+    range52: '52 周区间',
+    range52At: (pct: number) => `位于区间的 ${pct}%`,
+    targetNote: (price: string) => `平均目标价 ${price}`,
     actionsLabel: '对此股票的操作',
     advancedChart: '高级图表',
     advancedChartHint: '指数均线、MACD、ATR、VWAP、绘图工具，以及与其他股票叠加',

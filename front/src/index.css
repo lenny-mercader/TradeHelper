@@ -5932,3 +5932,417 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
     color: var(--down);
   }
 }
+
+/* ==== Stock page hero ==== */
+.stock-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'id actions'
+    'quote range';
+  align-items: end;
+  gap: 18px 40px;
+  padding-bottom: 26px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--grid);
+}
+
+.stock-hero-id {
+  grid-area: id;
+  align-self: start;
+  min-width: 0;
+}
+
+.stock-hero-id .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--accent);
+}
+
+.stock-hero-id .eyebrow::before {
+  content: '';
+  width: 22px;
+  height: 1px;
+  background: currentColor;
+}
+
+.stock-hero-id h1 {
+  margin: 8px 0 10px;
+}
+
+.stock-hero-actions {
+  grid-area: actions;
+  align-self: start;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.stock-hero-quote {
+  grid-area: quote;
+}
+
+.stock-hero .stock-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0 0 6px;
+}
+
+.stock-hero .stock-price .stock-price-value {
+  font-family: var(--font-serif);
+  font-size: clamp(2.6rem, 3vw + 1rem, 3.6rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* The day's change as a tinted pill: the colour carries the direction, the sign the number. */
+.stock-hero .stock-price .stock-change {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.stock-hero .stock-price-when {
+  margin: 0;
+}
+
+/* 52-week range: a hairline track, filled up to today's price, with a brass mark. */
+.range-bar {
+  grid-area: range;
+  width: min(100%, 380px);
+  justify-self: end;
+}
+
+.range-bar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.range-bar-track {
+  position: relative;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--grid);
+}
+
+.range-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.range-bar-mark {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--accent);
+  transform: translate(-50%, -50%);
+}
+
+.range-bar-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Key figures under the hero: the ledger; denser in advanced mode, where there are more. */
+.stock-figures {
+  margin: 22px 0 6px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+.stock-figures.dense {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+
+.stock-figures.dense strong {
+  font-size: 1.3rem;
+}
+
+/* Advanced mode: every fundamental at once, in titled blocks. */
+.profile-sections-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0;
+  margin: -4px -6px 0;
+}
+
+.profile-section {
+  padding: 4px 6px 18px;
+}
+
+.profile-section h3 {
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--grid);
+  color: var(--accent);
+}
+
+.profile-section .profile-grid {
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+}
+
+.profile-section-wide {
+  margin-top: 6px;
+}
+
+@media (max-width: 767px) {
+  .stock-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'id' 'quote' 'range' 'actions';
+    gap: 16px;
+  }
+
+  .range-bar {
+    width: 100%;
+    justify-self: stretch;
+  }
+
+  .stock-hero-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .stock-hero-actions > * {
+    min-height: 44px;
+    padding-inline: 10px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .stock-hero-actions > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+
+.profile-section .profile-grid {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Fundamentals in advanced mode: each block reads as a ledger, label left, figure right. */
+.profile-sections-grid {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  column-gap: 32px;
+  margin: 0;
+}
+
+.profile-section {
+  padding: 0 0 22px;
+}
+
+.profile-section .profile-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.profile-section .profile-field {
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 9px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--grid) 60%, transparent);
+}
+
+.profile-section .profile-field:last-child {
+  border-bottom: 0;
+}
+
+.profile-section .profile-field > .eyebrow {
+  font-size: 0.82rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+}
+
+.profile-section .profile-field strong {
+  text-align: right;
+  font-size: 0.95rem;
+}
+
+.profile-section .profile-asof {
+  margin: 10px 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+/* The company block keeps its description, with its facts on several columns. */
+.profile-section-wide .profile-grid {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  column-gap: 32px;
+}
+
+.profile-section-wide .profile-field:last-child {
+  border-bottom: 1px solid color-mix(in srgb, var(--grid) 60%, transparent);
+}
+
+/* Two columns as soon as the panel allows: valuation, the longest block, alone on the left. */
+.profile-sections {
+  container-type: inline-size;
+}
+
+@container (min-width: 560px) {
+  .profile-sections-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .profile-sections-grid > .profile-section:first-child {
+    grid-row: span 3;
+  }
+}
+
+/* Stock page: the ways to act form one ticket, a single card with hairlines between the tools. */
+.split-side.stock-ticket {
+  gap: 0;
+  margin: 20px 0;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
+}
+
+.stock-ticket-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 16px 22px 14px;
+  color: var(--accent);
+  border-bottom: 1px solid var(--grid);
+}
+
+.stock-ticket-title::before {
+  content: '';
+  width: 22px;
+  height: 1px;
+  background: currentColor;
+}
+
+.split-side.stock-ticket > .panel {
+  margin: 0;
+  padding: 18px 22px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--grid);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.split-side.stock-ticket > .panel:last-child {
+  border-bottom: 0;
+}
+
+@media (min-width: 1100px) {
+  .split-side.stock-ticket {
+    padding-top: 0;
+  }
+
+  .split-side.stock-ticket .panel {
+    margin: 0;
+  }
+}
+
+.stock-ticket h2.stock-ticket-title {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+}
+
+/* "Paper money" under the order title, as a quiet tag rather than a word squeezed after it. */
+.stock-ticket .order-panel h2 .small-caps {
+  display: block;
+  margin: 4px 0 0;
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  color: var(--accent);
+}
+
+.stock-ticket .page-head {
+  align-items: center;
+  margin-bottom: 0;
+}
+
+.stock-ticket .panel > .page-head + * {
+  margin-top: 12px;
+}
+
+/* Stock news as a feed: each headline a row, in the text colour, its age under it. */
+.stock-news ul {
+  margin: 4px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.stock-news li + li {
+  border-top: 1px solid color-mix(in srgb, var(--grid) 70%, transparent);
+}
+
+.stock-news li a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  padding: 12px 0;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.stock-news-title {
+  line-height: 1.45;
+  transition: color 0.15s ease;
+}
+
+.stock-news-when {
+  grid-row: 2;
+  margin-top: 3px;
+}
+
+.stock-news-arrow {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  color: var(--muted);
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+.stock-news li a:hover .stock-news-title,
+.stock-news li a:hover .stock-news-arrow {
+  color: var(--accent);
+}
+
+.stock-news li a:hover .stock-news-arrow {
+  transform: translate(2px, -2px);
+}
+
+@media (max-width: 767px) {
+  .stock-figures strong,
+  .stock-figures.dense strong {
+    font-size: 1.15rem;
+    overflow-wrap: anywhere;
+  }
+
+  .stock-figures > div {
+    min-width: 0;
+  }
+}

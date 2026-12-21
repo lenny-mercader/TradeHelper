@@ -160,6 +160,46 @@ function MarketTab({ p }: { p: InstrumentProfile }) {
   )
 }
 
+/**
+ * Advanced mode: every tab at once, as titled blocks of one grid (valuation, analysts, dividend,
+ * market, then the company profile across the whole width).
+ */
+export function ProfileSections({ profile, currency }: Props) {
+  const t = useT()
+  return (
+    <section className="panel profile-sections" aria-label={t.profile.tabsLabel}>
+      <Status loading={profile.loading} error={profile.error} />
+      {profile.data && (
+        <>
+          <div className="profile-sections-grid">
+            <div className="profile-section">
+              <h3 className="eyebrow">{t.profile.tabs.valuation}</h3>
+              <ValuationTab p={profile.data} currency={currency} />
+            </div>
+            <div className="profile-section">
+              <h3 className="eyebrow">{t.profile.tabs.analysts}</h3>
+              <AnalystsTab p={profile.data} currency={currency} />
+            </div>
+            <div className="profile-section">
+              <h3 className="eyebrow">{t.profile.tabs.dividend}</h3>
+              <DividendTab p={profile.data} currency={currency} />
+            </div>
+            <div className="profile-section">
+              <h3 className="eyebrow">{t.profile.tabs.market}</h3>
+              <MarketTab p={profile.data} />
+            </div>
+          </div>
+          <div className="profile-section profile-section-wide">
+            <h3 className="eyebrow">{t.profile.tabs.profile}</h3>
+            <ProfileTab p={profile.data} />
+          </div>
+          <p className="muted profile-footnote">{t.profile.footnote(profile.data.vix != null)}</p>
+        </>
+      )}
+    </section>
+  )
+}
+
 type Props = {
   /** Loaded by the stock page, which also needs the sector for similar stocks. */
   profile: { data?: InstrumentProfile; error?: string; loading: boolean }

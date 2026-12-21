@@ -1,12 +1,12 @@
 import { SignInButton, useAuth } from '@clerk/react'
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { api, type LiveQuote, type Quote } from '../api'
+import { api, type InstrumentProfile, type LiveQuote, type Quote } from '../api'
 import { CRYPTO_MARKET, countryLabel } from '../countryGroups'
 import { AlertPanel } from '../components/AlertPanel'
 import { OrderForm } from '../components/OrderForm'
 import { PriceChart } from '../components/PriceChart'
-import { ProfileTabs } from '../components/ProfileTabs'
+import { ProfileSections, ProfileTabs } from '../components/ProfileTabs'
 import { CompareToggle, FollowToggle } from '../components/QuickActions'
 import { SimilarStocks } from '../components/SimilarStocks'
 import { PositionSizer } from '../components/PositionSizer'
@@ -15,15 +15,18 @@ import { MarketBadge } from '../components/SessionInfo'
 import { Status } from '../components/Status'
 import { Term } from '../components/Term'
 import {
+  formatCompactLocal,
   formatDate,
   formatEur,
   formatLocal,
   formatPercent,
   formatRelativeDate,
   formatTime,
+  formatRatio,
   formatVolume,
   trendClass,
 } from '../format'
+import { useProMode } from '../hooks/useProMode'
 import { useApi } from '../hooks/useApi'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { usePolling } from '../hooks/usePolling'
@@ -38,6 +41,7 @@ export function StockPage() {
   const t = useT()
   const symbol = (useParams().symbol ?? '').toUpperCase()
   const compare = useCompareList()
+  const pro = useProMode()
   const { isLoaded, userId } = useAuth()
   // Keyed by user too: `followed` depends on who is signed in. Wait for Clerk to avoid a double load.
   const quote = useApi(isLoaded ? `${symbol}:${userId ?? 'anonymous'}` : null, () =>
@@ -88,8 +92,9 @@ export function StockPage() {
       />
       {q && (
         <>
-          <div className="stock-header">
-            <div className="stock-title">
+          {/* Hero: who it is, where the price stands (today and over a year), what can be done. */}
+          <section className="stock-hero">
+            <div className="stock-hero-id">
               <span className="eyebrow">
                 {q.symbol}
                 {q.exchange ? ` · ${q.exchange}` : ''}
@@ -118,23 +123,9 @@ export function StockPage() {
                   ))}
                 </p>
               )}
-              <p className="stock-price">
-                <span>{formatEur(q.close)}</span>
-                <span className={trendClass(q.change_percent)}>{formatPercent(q.change_percent)}</span>
-                <span className="muted small stock-price-when">
-                  <MarketBadge status={status} />
-                  {status && <span aria-hidden="true"> · </span>}
-                  {lq?.recent ? (
-                    <>
-                      {t.session.live(formatDate(lq.session_date))} · {t.session.delayed(formatTime(lq.as_of))}
-                    </>
-                  ) : (
-                    t.session.closeOf(formatDate(lq ? lq.session_date : q.date))
-                  )}
-                </span>
-              </p>
             </div>
-            <div className="actions">
+
+            <div className="actions stock-hero-actions">
               <FollowToggle symbol={q.symbol} variant="full" />
               <CompareToggle symbol={q.symbol} variant="full" />
               <Link
@@ -151,61 +142,72 @@ export function StockPage() {
                 {t.stock.advancedChart}
               </Link>
             </div>
-          </div>
 
+            <div className="stock-hero-quote">
+              <p className="stock-price">
+                <span className="stock-price-value">{formatEur(q.close)}</span>
+                <span className={`stock-change ${trendClass(q.change_percent)}`}>{formatPercent(q.change_percent)}</span>
+              </p>
+              <p className="muted small stock-price-when">
+                <MarketBadge status={status} />
+                {status && <span aria-hidden="true"> · </span>}
+                {lq?.recent ? (
+                  <>
+                    {t.session.live(formatDate(lq.session_date))} · {t.session.delayed(formatTime(lq.as_of))}
+                  </>
+                ) : (
+                  t.session.closeOf(formatDate(lq ? lq.session_date : q.date))
+                )}
+              </p>
+            </div>
+
+            {profile.data?.week52_low != null && profile.data.week52_high != null && q.close_local != null && (
+              <RangeBar
+                low={profile.data.week52_low}
+                high={profile.data.week52_high}
+                value={q.close_local}
+                currency={q.currency}
+              />
+            )}
+          </section>
+
+          <KeyFigures q={q} profile={profile.data} pro={pro} />
+          {lq && <p className="muted small live-note">{t.stock.liveNote}</p>}
 
           {/* Wide screens: the chart and the reading on the left, the ways to act (orders, sizing,
               alert) in a column on the right. Narrow ones: one column, in this order. */}
           <div className="split-layout">
-          <div className="split-main">
-          <Status loading={history.loading} error={history.error} />
-          {history.data && (
-            <PriceChart symbol={q.symbol} currency={q.currency} history={history.data} live={lq} />
-          )}
-
-          {/* Chart first (above the fold), then the session figures. */}
-          <div className="stats">
-            {/* Repeats the price above for a stock quoted in euros (D6). */}
-            {q.currency !== 'EUR' && (
-              <div>
-                <span className="muted">{t.stock.priceIn(q.currency ?? t.stock.localCurrency)}</span>
-                <strong>{formatLocal(q.close_local, q.currency)}</strong>
-              </div>
-            )}
-            <div>
-              <span className="muted"><Term id="volume">{t.stock.volume}</Term></span>
-              <strong>{formatVolume(q.volume)}</strong>
+            <div className="split-main">
+              <Status loading={history.loading} error={history.error} />
+              {history.data && (
+                <PriceChart symbol={q.symbol} currency={q.currency} history={history.data} live={lq} />
+              )}
             </div>
-            <div>
-              <span className="muted"><Term id="session">{t.stock.session}</Term></span>
-              <strong>{formatDate(q.date)}</strong>
+
+            <aside className="split-side stock-ticket" aria-labelledby="stock-ticket-title">
+              <h2 id="stock-ticket-title" className="eyebrow stock-ticket-title">{t.stock.actionsLabel}</h2>
+              <TradePanel quote={q} />
+              <RealOrderPanel quote={q} />
+              <PositionSizer quote={q} />
+              <AlertPanel quote={q} />
+            </aside>
+
+            <div className="split-more">
+              {/* Advanced: every figure at once. Simple: one tab at a time. */}
+              {pro ? (
+                <ProfileSections profile={profile} currency={q.currency} />
+              ) : (
+                <ProfileTabs profile={profile} currency={q.currency} />
+              )}
+
+              <StockNews symbol={q.symbol} />
+
+              <SimilarStocks
+                symbol={q.symbol}
+                sector={profile.data?.sector ?? null}
+                country={profile.data?.country ?? null}
+              />
             </div>
-          </div>
-          {lq && (
-            <p className="muted small live-note">
-              {t.stock.liveNote}
-            </p>
-          )}
-          </div>
-
-          <aside className="split-side" aria-label={t.stock.actionsLabel}>
-            <TradePanel quote={q} />
-            <RealOrderPanel quote={q} />
-            <PositionSizer quote={q} />
-            <AlertPanel quote={q} />
-          </aside>
-
-          <div className="split-more">
-            <ProfileTabs profile={profile} currency={q.currency} />
-
-            <StockNews symbol={q.symbol} />
-
-            <SimilarStocks
-              symbol={q.symbol}
-              sector={profile.data?.sector ?? null}
-              country={profile.data?.country ?? null}
-            />
-          </div>
           </div>
         </>
       )}
@@ -225,9 +227,10 @@ function StockNews({ symbol }: { symbol: string }) {
         {news.data.map((a) => (
           <li key={a.url}>
             <a href={a.url} target="_blank" rel="noopener noreferrer">
-              {a.title}
+              <span className="stock-news-title">{a.title}</span>
+              {a.published_at && <span className="muted small stock-news-when">{formatRelativeDate(a.published_at)}</span>}
+              <span className="stock-news-arrow" aria-hidden="true">↗</span>
             </a>
-            {a.published_at && <span className="muted small"> · {formatRelativeDate(a.published_at)}</span>}
           </li>
         ))}
       </ul>
@@ -297,4 +300,79 @@ function withLive(quote: Quote, live: LiveQuote): Quote {
     // The stored volume belongs to the stored session: not shown under a later one.
     volume: live.volume ?? (live.session_date === quote.date ? quote.volume : null),
   }
+}
+
+/** Where today's price sits between the lowest and the highest of the last 52 weeks. */
+function RangeBar({ low, high, value, currency }: { low: number; high: number; value: number; currency: string | null }) {
+  const t = useT()
+  const span = high - low
+  const at = span > 0 ? Math.min(1, Math.max(0, (value - low) / span)) : 0.5
+  return (
+    <div className="range-bar" role="img" aria-label={`${t.profile.low52} ${formatLocal(low, currency)}, ${t.profile.high52} ${formatLocal(high, currency)}`}>
+      <div className="range-bar-head">
+        <span className="eyebrow">
+          <Term id="range52">{t.stock.range52}</Term>
+        </span>
+        <span className="muted small">{t.stock.range52At(Math.round(at * 100))}</span>
+      </div>
+      <div className="range-bar-track">
+        <span className="range-bar-fill" style={{ width: `${at * 100}%` }} />
+        <span className="range-bar-mark" style={{ left: `${at * 100}%` }} />
+      </div>
+      <div className="range-bar-ends small">
+        <span>{formatLocal(low, currency)}</span>
+        <span>{formatLocal(high, currency)}</span>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The figures under the hero. Simple mode: a few landmarks anyone can read (size, dividend,
+ * analysts' view). Advanced mode: the session's trading figures and the headline ratios.
+ */
+function KeyFigures({ q, profile, pro }: { q: Quote; profile?: InstrumentProfile; pro: boolean }) {
+  const t = useT()
+  const cur = q.currency
+  const cells: { key: string; label: ReactNode; value: string; note?: string }[] = []
+  if (cur !== 'EUR') {
+    cells.push({ key: 'local', label: t.stock.priceIn(cur ?? t.stock.localCurrency), value: formatLocal(q.close_local, cur) })
+  }
+  if (pro) {
+    cells.push({ key: 'volume', label: <Term id="volume">{t.stock.volume}</Term>, value: formatVolume(q.volume) })
+    if (profile?.average_volume != null) {
+      cells.push({ key: 'avgvol', label: <Term id="volume">{t.profile.avgVolume}</Term>, value: formatVolume(profile.average_volume) })
+    }
+  }
+  if (profile?.market_cap != null) {
+    cells.push({ key: 'cap', label: <Term id="marketCap">{t.profile.marketCap}</Term>, value: formatCompactLocal(profile.market_cap, cur) })
+  }
+  if (pro && profile?.trailing_pe != null) {
+    cells.push({ key: 'pe', label: <Term id="pe">{t.profile.pe}</Term>, value: profile.trailing_pe.toLocaleString(undefined, { maximumFractionDigits: 1 }) })
+  }
+  if (profile?.dividend_yield != null) {
+    cells.push({ key: 'div', label: <Term id="dividendYield">{t.profile.dividendYield}</Term>, value: formatRatio(profile.dividend_yield) })
+  }
+  if (profile?.recommendation) {
+    cells.push({
+      key: 'analysts',
+      label: t.profile.recommendationLabel,
+      value: t.profile.recommendation[profile.recommendation] ?? profile.recommendation,
+      note: profile.target_mean_price != null ? t.stock.targetNote(formatLocal(profile.target_mean_price, cur)) : undefined,
+    })
+  }
+  if (!pro) {
+    cells.push({ key: 'volume', label: <Term id="volume">{t.stock.volume}</Term>, value: formatVolume(q.volume) })
+  }
+  return (
+    <div className={`stats stock-figures${pro ? ' dense' : ''}`}>
+      {cells.map((c) => (
+        <div key={c.key}>
+          <span className="muted">{c.label}</span>
+          <strong>{c.value}</strong>
+          {c.note && <span className="muted small">{c.note}</span>}
+        </div>
+      ))}
+    </div>
+  )
 }
