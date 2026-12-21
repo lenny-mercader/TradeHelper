@@ -22,7 +22,7 @@ import { formatCompact, formatLocal, formatPercent, trendClass } from '../../for
 import { currentLocale } from '../../i18n/locale'
 import { useApi } from '../../hooks/useApi'
 import { usePolling } from '../../hooks/usePolling'
-import { type Bar, barSpacing, type BarSet, isIntraday, loadBars, TIMEFRAMES } from '../../trading/bars'
+import { type Bar, barSpacing, type BarSet, isIntradayStep, loadBars, STEPS, stepFor, TIMEFRAMES } from '../../trading/bars'
 import { DrawingLayer, TimeAxis } from '../../trading/drawings'
 import {
   atr,
@@ -104,12 +104,14 @@ export function TradingChart({
 }: Props) {
   const t = useT()
   const tf = settings.timeframe
+  const barStep = stepFor(tf, settings.steps?.[tf])
+  const intraday = isIntradayStep(barStep)
   // Today's bars follow the session: refetched every 2 minutes (the server caches as long).
   const tick = usePolling(120_000, tf === '1D')
-  const data = useApi(`${symbol}:${tf}:${tf === '1D' ? tick : 0}`, () => loadBars(symbol, tf), {
+  const data = useApi(`${symbol}:${tf}:${barStep}:${tf === '1D' ? tick : 0}`, () => loadBars(symbol, tf, barStep), {
     keepPrevious: true,
   })
-  const set = data.data && data.data.symbol === symbol && data.data.timeframe === tf ? data.data : null
+  const set = data.data && data.data.symbol === symbol && data.data.timeframe === tf && data.data.step === barStep ? data.data : null
 
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
@@ -278,7 +280,7 @@ export function TradingChart({
       overlay(b.lower, colors.series[4], 'BB−')
     }
     // Only with volumes (none on some indices): VWAP of each day intraday, of the whole chart daily.
-    if (ind.vwap && bars.some((b) => b.volume > 0)) overlay(vwap(bars, isIntraday(tf)), colors.series[2], 'VWAP')
+    if (ind.vwap && bars.some((b) => b.volume > 0)) overlay(vwap(bars, intraday), colors.series[2], 'VWAP')
     if (ind.ichimoku?.on) {
       const ich = ichimoku(bars, ind.ichimoku.tenkan, ind.ichimoku.kijun, ind.ichimoku.senkou)
       // The leading spans go past the last bar: future times one bar apart, as the drawings' axis does.
@@ -383,13 +385,13 @@ export function TradingChart({
     labelsRef.current = labels
     setReadout(readoutAt(bars, bars.length - 1, extra, labels))
 
-    chart.timeScale().applyOptions({ timeVisible: isIntraday(tf), secondsVisible: false })
+    chart.timeScale().applyOptions({ timeVisible: intraday, secondsVisible: false })
     axisRef.current = new TimeAxis(bars)
     layer.setAxis(axisRef.current)
     main.attachPrimitive(layer)
     if (range && sameData) chart.timeScale().setVisibleLogicalRange(range)
     else chart.timeScale().fitContent()
-  }, [set, settings.type, settings.indicators, colors, layer, tf])
+  }, [set, settings.type, settings.indicators, colors, layer, intraday])
 
   // Price axis of the main pane: plain, logarithmic or % from the first visible bar.
   const scale: ChartScale = settings.scale ?? 'normal'
@@ -507,11 +509,23 @@ export function TradingChart({
             <button
               key={id}
               type="button"
-              title={t.ranges.candles[id]}
+              title={t.ranges.title[id]}
               aria-pressed={id === tf}
               onClick={() => onSettings({ timeframe: id })}
             >
               {t.ranges.short[id]}
+            </button>
+          ))}
+        </div>
+        <div className="segmented trading-steps" role="group" aria-label={t.priceChart.stepLabel}>
+          {STEPS[tf].map(({ step: s }) => (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={s === barStep}
+              onClick={() => onSettings({ steps: { ...settings.steps, [tf]: s } })}
+            >
+              {t.priceChart.steps[s]}
             </button>
           ))}
         </div>
@@ -559,7 +573,7 @@ export function TradingChart({
 
       <div className="trading-chart-body">
         <div ref={containerRef} className="trading-chart-canvas" />
-        {set && dataWindow && readout && <DataWindow readout={readout} intraday={isIntraday(tf)} />}
+        {set && dataWindow && readout && <DataWindow readout={readout} intraday={intraday} />}
         {!set && (
           <div className="trading-chart-overlay">
             <Status loading={data.loading} error={data.error} loadingText={t.chart.loading} />

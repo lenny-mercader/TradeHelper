@@ -1,12 +1,73 @@
-import { api } from '../api'
+import { api, type ChartRange } from '../api'
 
-/** Chart time frames of the trading view: the range shown and the duration of each bar. */
-export type Timeframe = '1D' | '5D' | '1M' | '6M' | '1Y' | '5Y' | 'MAX'
+/** Chart periods, the same on a stock's page and in the comparator. */
+export type Timeframe = '1D' | '5D' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '5Y' | 'MAX'
 
-/** Labels and tooltips: t.ranges.short and t.ranges.candles. */
-export const TIMEFRAMES: Timeframe[] = ['1D', '5D', '1M', '6M', '1Y', '5Y', 'MAX']
+/** Labels and tooltips: t.ranges.short and t.ranges.title. */
+export const TIMEFRAMES: Timeframe[] = ['1D', '5D', '1M', '3M', '6M', 'YTD', '1Y', '5Y', 'MAX']
 
-export const isIntraday = (tf: Timeframe) => tf === '1D' || tf === '5D' || tf === '1M'
+/** Length of one bar (candle, or point of the line). */
+export type Step = '1m' | '5m' | '15m' | '60m' | '1d' | '1wk' | '1mo'
+type StepOption = { step: Step; remote: ChartRange | null } // null: the stored daily history
+
+const long = (r: Timeframe): StepOption[] => [
+  { step: '60m', remote: `${r}_60m` },
+  { step: '1d', remote: null },
+  { step: '1wk', remote: `${r}_1wk` },
+]
+/** The bar lengths offered on each period (the chart API's ranges, see services/chart). */
+export const STEPS: Record<Timeframe, StepOption[]> = {
+  '1D': [
+    { step: '1m', remote: '1D_1m' },
+    { step: '5m', remote: '1D' },
+    { step: '15m', remote: '1D_15m' },
+  ],
+  '5D': [
+    { step: '1m', remote: '5D_1m' },
+    { step: '5m', remote: '5D_5m' },
+    { step: '15m', remote: '5D' },
+    { step: '60m', remote: '5D_60m' },
+  ],
+  '1M': [
+    { step: '15m', remote: '1M_15m' },
+    { step: '60m', remote: '1M' },
+    { step: '1d', remote: null },
+  ],
+  '3M': long('3M'),
+  '6M': long('6M'),
+  YTD: long('YTD'),
+  '1Y': long('1Y'),
+  '5Y': [
+    { step: '1d', remote: null },
+    { step: '1wk', remote: '5Y_1wk' },
+    { step: '1mo', remote: '5Y_1mo' },
+  ],
+  MAX: [
+    { step: '1wk', remote: 'MAX' },
+    { step: '1mo', remote: 'MAX_1mo' },
+  ],
+}
+/** The bar length a period starts on (on a stock's page). */
+export const DEFAULT_STEP: Record<Timeframe, Step> = {
+  '1D': '5m',
+  '5D': '15m',
+  '1M': '1d',
+  '3M': '1d',
+  '6M': '1d',
+  YTD: '1d',
+  '1Y': '1d',
+  '5Y': '1d',
+  MAX: '1wk',
+}
+/** The comparator's charts start on hourly bars over a month. */
+export const TRADING_DEFAULT_STEP: Record<Timeframe, Step> = { ...DEFAULT_STEP, '1M': '60m' }
+
+export const INTRADAY_STEPS: Step[] = ['1m', '5m', '15m', '60m']
+export const isIntradayStep = (step: Step) => INTRADAY_STEPS.includes(step)
+
+/** The chosen bar length if the period offers it, the period's default otherwise. */
+export const stepFor = (tf: Timeframe, step: Step | undefined): Step =>
+  step && STEPS[tf].some((o) => o.step === step) ? step : TRADING_DEFAULT_STEP[tf]
 
 /**
  * One bar in the stock's own currency. `time` is in seconds, already shifted for display:
@@ -22,7 +83,7 @@ export type Bar = {
   volume: number
 }
 
-export type BarSet = { symbol: string; timeframe: Timeframe; currency: string | null; bars: Bar[] }
+export type BarSet = { symbol: string; timeframe: Timeframe; step: Step; currency: string | null; bars: Bar[] }
 
 const DAY = 86_400
 
@@ -45,21 +106,26 @@ export function weekTime(iso: string) {
 
 function dailyStart(tf: Timeframe, lastTime: number): number {
   const d = new Date(lastTime * 1000)
-  if (tf === '6M') d.setUTCMonth(d.getUTCMonth() - 6)
+  if (tf === '1M') d.setUTCMonth(d.getUTCMonth() - 1)
+  else if (tf === '3M') d.setUTCMonth(d.getUTCMonth() - 3)
+  else if (tf === '6M') d.setUTCMonth(d.getUTCMonth() - 6)
+  else if (tf === 'YTD') return Date.UTC(d.getUTCFullYear(), 0, 1) / 1000
   else if (tf === '1Y') d.setUTCFullYear(d.getUTCFullYear() - 1)
   else return 0 // 5Y: the whole stored history
   return d.getTime() / 1000
 }
 
-/** Loads the bars of one stock and time frame (the stock is opened server-side first). */
-export async function loadBars(symbol: string, tf: Timeframe): Promise<BarSet> {
+/** Loads the bars of one stock, period and bar length (the stock is opened server-side first). */
+export async function loadBars(symbol: string, tf: Timeframe, step: Step = TRADING_DEFAULT_STEP[tf]): Promise<BarSet> {
   const quote = await api.instrument(symbol)
-  if (tf === '1D' || tf === '5D' || tf === '1M' || tf === 'MAX') {
-    const chart = await api.chart(symbol, tf)
-    const stamp = tf === 'MAX' ? weekTime : localTime
+  const remote = STEPS[tf].find((o) => o.step === step)?.remote ?? null
+  if (remote) {
+    const chart = await api.chart(symbol, remote)
+    const stamp = isIntradayStep(step) ? localTime : weekTime
     return {
       symbol: quote.symbol,
       timeframe: tf,
+      step,
       currency: chart.currency,
       bars: dedupe(
         chart.points.map((p) => ({
@@ -86,6 +152,7 @@ export async function loadBars(symbol: string, tf: Timeframe): Promise<BarSet> {
   return {
     symbol: quote.symbol,
     timeframe: tf,
+    step,
     currency: quote.currency,
     bars: bars.filter((b) => b.time >= start),
   }

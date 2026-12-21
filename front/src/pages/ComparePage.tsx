@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { api, type CompareRow } from '../api'
 import { Hint } from '../components/Hint'
 import { SearchBox } from '../components/SearchBox'
@@ -62,9 +62,16 @@ export function ComparePage() {
     .slice(0, MAX)
   const symbols = fromUrl.length ? fromUrl : compare.symbols
   const urlKey = fromUrl.join(',')
+  // A close-up of one stock, opened full screen from its page (?full=1): it leaves the
+  // selection as it was, and closing it goes back to that page.
+  const focus = params.get('full') === '1' && fromUrl.length === 1
+  const navigate = useNavigate()
+  const location = useLocation()
+  const leaveFocus = () =>
+    location.key !== 'default' ? navigate(-1) : navigate(`/stock/${encodeURIComponent(fromUrl[0])}`, { replace: true })
   // Opening a link makes it the current selection, so the other pages show the same one.
   useEffect(() => {
-    if (urlKey && urlKey !== compare.symbols.join(',')) compare.set(urlKey.split(','))
+    if (!focus && urlKey && urlKey !== compare.symbols.join(',')) compare.set(urlKey.split(','))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlKey])
   const key = symbols.join(',')
@@ -106,7 +113,7 @@ export function ComparePage() {
           {tabs}
         </div>
         <Suspense fallback={<p className="muted">{t.compare.loadingCharts}</p>}>
-          <ChartGrid symbols={symbols} onChange={setSymbols} />
+          <ChartGrid symbols={symbols} onChange={setSymbols} focus={focus} onLeave={leaveFocus} />
         </Suspense>
       </>
     )

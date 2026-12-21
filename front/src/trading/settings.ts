@@ -1,4 +1,4 @@
-import type { Timeframe } from './bars'
+import type { Step, Timeframe } from './bars'
 
 /** Per stock in the trading grid, saved in this browser (see ChartGrid). */
 export type ChartType = 'candles' | 'heikin' | 'bars' | 'line' | 'area'
@@ -26,6 +26,8 @@ export type ChartSettings = {
   type: ChartType
   scale: ChartScale
   timeframe: Timeframe
+  /** Bar length chosen per period (the period's default when missing). */
+  steps?: Partial<Record<Timeframe, Step>>
   indicators: Indicators
   /** The data window: the bar and indicator values under the cursor (the last bar otherwise). */
   dataWindow: boolean

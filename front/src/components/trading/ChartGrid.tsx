@@ -52,20 +52,23 @@ const DEFAULT_GRID: GridState = {
 type Props = {
   symbols: string[]
   onChange: (symbols: string[]) => void
+  /** A close-up of the first stock: full screen from the start, and leaving it calls onLeave. */
+  focus?: boolean
+  onLeave?: () => void
 }
 
 /**
  * Up to 6 trading charts side by side (or all on one chart, in %), with an "add" tile, full
  * screen, synchronization and drawing options.
  */
-export function ChartGrid({ symbols, onChange }: Props) {
+export function ChartGrid({ symbols, onChange, focus = false, onLeave }: Props) {
   const t = useT()
   const [state, update] = useStoredState<GridState>('th:chart-grid', DEFAULT_GRID)
-  const [expanded, setExpanded] = useState<string | null>(null)
+  const [expanded, setExpanded] = useState<string | null>(focus ? (symbols[0] ?? null) : null)
   const [adding, setAdding] = useState(false)
   // 'native': the browser's full screen; 'window': the grid covers the page (when the browser
   // refuses, e.g. inside a frame or an embedded preview).
-  const [fullscreen, setFullscreen] = useState<'native' | 'window' | null>(null)
+  const [fullscreen, setFullscreen] = useState<'native' | 'window' | null>(focus ? 'window' : null)
   const rootRef = useRef<HTMLDivElement>(null)
   const touch = useMediaQuery('(pointer: coarse)')
   const hub = useMemo(() => new SyncHub(), [])
@@ -82,6 +85,12 @@ export function ChartGrid({ symbols, onChange }: Props) {
     document.addEventListener('fullscreenchange', onChangeFs)
     return () => document.removeEventListener('fullscreenchange', onChangeFs)
   }, [])
+
+  // Leaving the close-up's full screen closes it.
+  useEffect(() => {
+    if (focus && fullscreen === null) onLeave?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus, fullscreen])
 
   // Esc leaves the in-window full screen (the browser handles it for the native one).
   useEffect(() => {
@@ -100,9 +109,10 @@ export function ChartGrid({ symbols, onChange }: Props) {
 
   function patchSettings(symbol: string, patch: Partial<ChartSettings>) {
     const next = { ...state.settings, [symbol]: { ...settingsOf(symbol), ...patch } }
-    // Synchronized charts share their time frame, or their dates could not line up.
-    if (state.sync && patch.timeframe) {
-      for (const s of shown) next[s] = { ...settingsOf(s), ...next[s], timeframe: patch.timeframe }
+    // Synchronized charts share their period and bar length, or their dates could not line up.
+    if (state.sync && (patch.timeframe || patch.steps)) {
+      const { timeframe, steps } = next[symbol]
+      for (const s of shown) next[s] = { ...settingsOf(s), ...next[s], timeframe, steps }
     }
     update({ settings: next })
   }
@@ -110,9 +120,9 @@ export function ChartGrid({ symbols, onChange }: Props) {
   function toggleSync() {
     const sync = !state.sync
     if (sync && shown.length) {
-      const timeframe = settingsOf(shown[0]).timeframe
+      const { timeframe, steps } = settingsOf(shown[0])
       const next = { ...state.settings }
-      for (const s of shown) next[s] = { ...settingsOf(s), timeframe }
+      for (const s of shown) next[s] = { ...settingsOf(s), timeframe, steps }
       update({ sync, settings: next })
     } else {
       update({ sync })
@@ -151,6 +161,7 @@ export function ChartGrid({ symbols, onChange }: Props) {
 
 
   const remove = (symbol: string) => {
+    if (focus) return onLeave?.()
     if (expanded === symbol) setExpanded(null)
     onChange(symbols.filter((s) => s !== symbol))
   }
@@ -223,7 +234,7 @@ export function ChartGrid({ symbols, onChange }: Props) {
         </p>
       )}
 
-      {state.overlay ? (
+      {state.overlay && !focus ? (
         <div className="chart-grid chart-grid-one">
           <OverlayChart
             symbols={shown}

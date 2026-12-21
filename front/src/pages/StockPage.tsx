@@ -30,7 +30,7 @@ import { useProMode } from '../hooks/useProMode'
 import { useApi } from '../hooks/useApi'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { usePolling } from '../hooks/usePolling'
-import { COMPARE_MAX, compareUrl, useCompareList } from '../hooks/useCompareList'
+import { compareUrl } from '../hooks/useCompareList'
 import { markFollowed } from '../hooks/useFollowed'
 import { catalogUrl } from '../links'
 import { sectorLabel } from '../sectors'
@@ -40,7 +40,6 @@ import { marketOfCurrency, marketStatus } from '../marketHours'
 export function StockPage() {
   const t = useT()
   const symbol = (useParams().symbol ?? '').toUpperCase()
-  const compare = useCompareList()
   const pro = useProMode()
   const { isLoaded, userId } = useAuth()
   // Keyed by user too: `followed` depends on who is signed in. Wait for Clerk to avoid a double load.
@@ -151,13 +150,8 @@ export function StockPage() {
               <CompareToggle symbol={q.symbol} variant="full" />
               <Link
                 className="button secondary"
-                // The current selection, with this stock first: charts side by side or overlaid.
-                to={compareUrl(
-                  compare.symbols.includes(q.symbol)
-                    ? compare.symbols
-                    : [q.symbol, ...compare.symbols].slice(0, COMPARE_MAX),
-                  'charts',
-                )}
+                // This stock alone, full screen, with every tool of the comparator's charts.
+                to={`${compareUrl([q.symbol], 'charts')}&full=1`}
                 title={t.stock.advancedChartHint}
               >
                 {t.stock.advancedChart}

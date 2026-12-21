@@ -10,7 +10,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { api, type ChartRange, type HistoryPoint, type LiveQuote } from '../api'
+import { api, type HistoryPoint, type LiveQuote } from '../api'
 import { formatDate, formatEur, formatLocal, formatPercent, formatTime, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
 import { usePolling } from '../hooks/usePolling'
@@ -19,69 +19,25 @@ import { useT } from '../i18n/context'
 import { intlTag } from '../i18n/locale'
 import { Status } from './Status'
 
-import { type Bar, dateTime, dedupe, localTime, weekTime } from '../trading/bars'
+import {
+  type Bar,
+  dateTime,
+  DEFAULT_STEP,
+  dedupe,
+  INTRADAY_STEPS,
+  localTime,
+  type Step,
+  STEPS,
+  type Timeframe,
+  TIMEFRAMES,
+  weekTime,
+} from '../trading/bars'
 import { CandleChart } from './CandleChart'
 import { INDICATORS, type IndicatorId } from '../trading/indicators'
 import { setDefaultView, storedRange, storedView as savedView } from '../hooks/useSettings'
 
-type RangeId = '1D' | '5D' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '5Y' | 'MAX'
-
-const RANGES: RangeId[] = ['1D', '5D', '1M', '3M', '6M', 'YTD', '1Y', '5Y', 'MAX']
-
-/** Length of one bar (candle, or point of the line). */
-type Step = '1m' | '5m' | '15m' | '60m' | '1d' | '1wk' | '1mo'
-type StepOption = { step: Step; remote: ChartRange | null } // null: the stored daily history
-
-const long = (r: RangeId): StepOption[] => [
-  { step: '60m', remote: `${r}_60m` },
-  { step: '1d', remote: null },
-  { step: '1wk', remote: `${r}_1wk` },
-]
-/** The bar lengths pro mode offers on each period (the chart API's ranges, see services/chart). */
-const STEPS: Record<RangeId, StepOption[]> = {
-  '1D': [
-    { step: '1m', remote: '1D_1m' },
-    { step: '5m', remote: '1D' },
-    { step: '15m', remote: '1D_15m' },
-  ],
-  '5D': [
-    { step: '1m', remote: '5D_1m' },
-    { step: '5m', remote: '5D_5m' },
-    { step: '15m', remote: '5D' },
-    { step: '60m', remote: '5D_60m' },
-  ],
-  '1M': [
-    { step: '15m', remote: '1M_15m' },
-    { step: '60m', remote: '1M' },
-    { step: '1d', remote: null },
-  ],
-  '3M': long('3M'),
-  '6M': long('6M'),
-  YTD: long('YTD'),
-  '1Y': long('1Y'),
-  '5Y': [
-    { step: '1d', remote: null },
-    { step: '1wk', remote: '5Y_1wk' },
-    { step: '1mo', remote: '5Y_1mo' },
-  ],
-  MAX: [
-    { step: '1wk', remote: 'MAX' },
-    { step: '1mo', remote: 'MAX_1mo' },
-  ],
-}
-/** The bar length outside pro mode (and its starting point). */
-const DEFAULT_STEP: Record<RangeId, Step> = {
-  '1D': '5m',
-  '5D': '15m',
-  '1M': '1d',
-  '3M': '1d',
-  '6M': '1d',
-  YTD: '1d',
-  '1Y': '1d',
-  '5Y': '1d',
-  MAX: '1wk',
-}
-const INTRADAY_STEPS: Step[] = ['1m', '5m', '15m', '60m']
+type RangeId = Timeframe
+const RANGES = TIMEFRAMES
 
 /** Axis and tooltip dates in the site's language (built per render: the language can change). */
 function dateFormats(tag: string) {

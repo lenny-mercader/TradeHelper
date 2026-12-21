@@ -15,7 +15,7 @@ import { Link } from 'react-router'
 import { formatPercent, trendClass } from '../../format'
 import { useApi } from '../../hooks/useApi'
 import { usePolling } from '../../hooks/usePolling'
-import { type BarSet, isIntraday, loadBars, type Timeframe, TIMEFRAMES } from '../../trading/bars'
+import { type BarSet, isIntradayStep, loadBars, type Timeframe, TIMEFRAMES, TRADING_DEFAULT_STEP } from '../../trading/bars'
 import { DrawingLayer, TimeAxis } from '../../trading/drawings'
 import { Status } from '../Status'
 import type { DrawHub } from './sync'
@@ -166,7 +166,7 @@ export function OverlayChart({ symbols, timeframe: tf, onTimeframe, onRemove, dr
       layer.setAxis(new TimeAxis(first.set.bars))
       first.series.attachPrimitive(layer)
     }
-    chart.timeScale().applyOptions({ timeVisible: isIntraday(tf), secondsVisible: false })
+    chart.timeScale().applyOptions({ timeVisible: isIntradayStep(TRADING_DEFAULT_STEP[tf]), secondsVisible: false })
     chart.timeScale().fitContent()
     // colorOf only reads the constant palette.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -225,7 +225,7 @@ export function OverlayChart({ symbols, timeframe: tf, onTimeframe, onRemove, dr
       <div className="trading-toolbar">
         <div className="segmented" role="group" aria-label={t.chart.timeframe}>
           {TIMEFRAMES.map((id) => (
-            <button key={id} type="button" title={t.ranges.candles[id]} aria-pressed={id === tf} onClick={() => onTimeframe(id)}>
+            <button key={id} type="button" title={t.ranges.title[id]} aria-pressed={id === tf} onClick={() => onTimeframe(id)}>
               {t.ranges.short[id]}
             </button>
           ))}
