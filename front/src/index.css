@@ -8030,3 +8030,76 @@ button.link.book-more {
     align-self: end;
   }
 }
+
+/* Longer languages (Spanish, Russian): headers and kinds of operation wrap rather than widen the table. */
+@media (max-width: 1099px) {
+  .book .data th,
+  .book .data th.book-nowrap {
+    white-space: normal;
+    overflow-wrap: break-word;
+    hyphens: auto;
+  }
+
+  .book .book-dense td.left:nth-child(2) {
+    white-space: normal;
+  }
+}
+
+@media (min-width: 768px) {
+  :root[lang='fr'] .book .data th.book-nowrap {
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 767px) {
+  .book .data th {
+    font-size: 0.64rem;
+    letter-spacing: 0.03em;
+  }
+
+  .book .book-stats > div {
+    min-width: 0;
+  }
+
+  .book .book-stats > div > span:first-child {
+    overflow-wrap: anywhere;
+    hyphens: auto;
+    letter-spacing: 0.04em;
+  }
+
+  .book .book-totals[style*='3'] > div {
+    padding-inline: 10px;
+  }
+}
+
+/* Operation form: three fields a row (never one left alone out of six), the note over the full width. */
+@media (min-width: 768px) {
+  .book-forms .real-trade-form > div.form-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.book-forms .trade-note,
+.book-forms .trade-note textarea {
+  width: 100%;
+  max-width: none;
+}
+
+@media (max-width: 767px) {
+  .book .data th,
+  .book .data td,
+  .book .data.book-positions td {
+    padding-inline: 6px;
+  }
+
+  .book .book-fold-body .data th,
+  .book .book-fold-body .data td {
+    padding-inline: 5px;
+  }
+}
+
+@media (max-width: 767px) {
+  .book-headline .book-gains .book-gain {
+    margin-right: 0;
+  }
+}
