@@ -1,5 +1,5 @@
 import { useAuth } from '@clerk/react'
-import { useState, type FormEvent } from 'react'
+import { type CSSProperties, type FormEvent, type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import { realApi, type AccountKind, type RealAccount, type ImportResult, type RealSummary, type RealTrade, type TaxYear, type PortfolioRisk, BENCHMARKS, type TradePlan } from '../api'
 import { PortfolioChart } from '../components/PortfolioChart'
@@ -14,56 +14,78 @@ import { useApi } from '../hooks/useApi'
 import { useBenchmark } from '../hooks/useBenchmark'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { usePolling } from '../hooks/usePolling'
+import { useProMode } from '../hooks/useProMode'
 import { useT } from '../i18n/context'
 
 const KINDS: AccountKind[] = ['pea', 'cto', 'crypto']
-
+/** Rows shown before "Show all" in the long tables. */
+const FIRST_ROWS = 8
 
 /** The user's real accounts: what they traded at their broker, recorded here. */
 export function RealPortfolioPage() {
   const t = useT()
   useDocumentTitle(t.real.title)
   const { isLoaded, isSignedIn, userId } = useAuth()
-  const [version, setVersion] = useState(0)
-  const reload = () => setVersion((v) => v + 1)
-  // null: all the real accounts together.
-  const [selected, setSelected] = useState<number | null>(null)
-  const tick = usePolling(180_000, isLoaded && isSignedIn === true)
-  const base = isLoaded && isSignedIn ? `${userId}:${version}` : null
-  const accounts = useApi(base, () => realApi.accounts(), { keepPrevious: true })
-  const key = base ? `${base}:${selected}` : null
-  const summary = useApi(key ? `${key}:${tick}` : null, () => realApi.summary(selected), { keepPrevious: true })
-  const trades = useApi(key, () => realApi.trades(selected), { keepPrevious: true })
-  const tax = useApi(base, () => realApi.tax(), { keepPrevious: true })
-  const [benchmark] = useBenchmark() // picked in the compare bar at the bottom
-  const history = useApi(key ? `${key}:${benchmark}:history` : null, () => realApi.history(selected, benchmark), {
-    keepPrevious: true,
-  })
-  const risk = useApi(key ? `${key}:${benchmark}` : null, () => realApi.risk(selected, benchmark), { keepPrevious: true })
 
   if (!isLoaded) return null
-  const intro = (
-    <>
-      <header className="page-intro">
-        <span className="eyebrow">{t.real.eyebrow}</span>
-        <h1>{t.real.title}</h1>
-      </header>
-      <p className="muted">
-        {t.real.intro} {t.real.simulatorMoved} <Link to="/simulator">{t.site.nav.simulator}</Link>.
-      </p>
-    </>
-  )
   if (!isSignedIn) {
     return (
       <>
-        {intro}
+        <header className="page-intro">
+          <span className="eyebrow">{t.real.eyebrow}</span>
+          <h1>{t.real.title}</h1>
+        </header>
+        <Intro />
         <SignInPrompt title={t.real.pitchTitle} message={t.real.pitch} points={t.real.pitchPoints} />
       </>
     )
   }
+  return <RealPortfolio userId={userId} />
+}
+
+/** What the page is for, and where the paper portfolio went. */
+function Intro({ className = 'muted' }: { className?: string }) {
+  const t = useT()
+  return (
+    <p className={className}>
+      {t.real.intro} {t.real.simulatorMoved} <Link to="/simulator">{t.site.nav.simulator}</Link>.
+    </p>
+  )
+}
+
+/**
+ * The signed-in page: the value and the curve first, then the positions. Advanced mode lays out
+ * every section; simple mode folds the ones after the positions, each with its headline figure.
+ */
+export function RealPortfolio({ userId }: { userId: string }) {
+  const t = useT()
+  const pro = useProMode()
+  const [version, setVersion] = useState(0)
+  const reload = () => setVersion((v) => v + 1)
+  // null: all the real accounts together.
+  const [selected, setSelected] = useState<number | null>(null)
+  // The form opened from the head: recording an operation, or adding an account.
+  const [open, setOpen] = useState<'trade' | 'account' | null>(null)
+  const toggle = (what: 'trade' | 'account') => setOpen((o) => (o === what ? null : what))
+  const tick = usePolling(180_000, true)
+  const base = `${userId}:${version}`
+  const accounts = useApi(base, () => realApi.accounts(), { keepPrevious: true })
+  const key = `${base}:${selected}`
+  const summary = useApi(`${key}:${tick}`, () => realApi.summary(selected), { keepPrevious: true })
+  const trades = useApi(key, () => realApi.trades(selected), { keepPrevious: true })
+  const tax = useApi(base, () => realApi.tax(), { keepPrevious: true })
+  const [benchmark] = useBenchmark() // picked in the compare bar at the bottom
+  const history = useApi(`${key}:${benchmark}:history`, () => realApi.history(selected, benchmark), {
+    keepPrevious: true,
+  })
+  const risk = useApi(`${key}:${benchmark}`, () => realApi.risk(selected, benchmark), { keepPrevious: true })
 
   const list = accounts.data ?? []
   const current = list.find((a) => a.id === selected) ?? null
+  // The broker's file goes into one account: the one viewed, or the only one there is.
+  const importInto = current ?? (list.length === 1 ? list[0] : null)
+  const s = list.length > 0 ? summary.data : null
+  const hasCurve = history.data != null && history.data.dates.length >= 2
 
   async function remove() {
     if (!current || !window.confirm(t.real.deleteConfirm(current.name))) return
@@ -73,184 +95,351 @@ export function RealPortfolioPage() {
   }
 
   return (
-    <>
-      {intro}
-      <Status loading={accounts.loading && !accounts.data} error={accounts.error} />
-      {accounts.data && list.length === 0 && <p className="panel">{t.real.noAccount}</p>}
-      {list.length > 0 && (
-        <div className="account-bar">
-        <div className="segmented account-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected={selected == null} onClick={() => setSelected(null)}>
-            {t.real.all}
-          </button>
-          {list.map((a) => (
-            <button
-              type="button"
-              key={a.id}
-              role="tab"
-              aria-selected={selected === a.id}
-              onClick={() => setSelected(a.id)}
-            >
-              {a.name} <span className="muted small">{t.real.kinds[a.kind]}</span>
-            </button>
-          ))}
+    <div className="book">
+      <header className="book-head">
+        <div className="book-id">
+          {pro && <span className="eyebrow page-eyebrow">{t.real.eyebrow}</span>}
+          <div className="book-headline">
+            <h1>{t.real.title}</h1>
+            {s && (
+              <div className="book-quote">
+                <p className="book-value">
+                  <strong>{formatEur(s.value)}</strong>
+                  <span className={`book-gain ${trendClass(s.unrealized)}`}>
+                    {s.unrealized > 0 && '+'}
+                    {formatEur(s.unrealized)}
+                    {s.cost > 0 && ` · ${formatPercent((s.unrealized / s.cost) * 100)}`}
+                  </span>
+                </p>
+                <p className="muted small">{t.real.unrealized}</p>
+              </div>
+            )}
+          </div>
         </div>
-        {/* The account being viewed can be deleted right here (its trades go with it). */}
-        {current && (
-          <button type="button" className="link account-delete" onClick={remove}>
-            {t.real.deleteAccount(current.name)}
+        {list.length > 0 && (
+          <button
+            type="button"
+            className={`book-record${open === 'trade' ? ' secondary' : ''}`}
+            aria-expanded={open === 'trade'}
+            onClick={() => toggle('trade')}
+          >
+            {open === 'trade' ? t.real.close : `+ ${t.real.addTrade}`}
           </button>
         )}
-        </div>
+      </header>
+
+      <Status loading={accounts.loading && !accounts.data} error={accounts.error} />
+      {accounts.data && list.length === 0 && (
+        <section className="book-start">
+          <Intro />
+          <p>{t.real.noAccount}</p>
+          <NewAccount onCreated={(id) => (setSelected(id), setOpen('trade'), reload())} />
+        </section>
       )}
 
       {list.length > 0 && (
         <>
-          <Status loading={summary.loading && !summary.data} error={summary.error} />
-          {summary.data && <Totals s={summary.data} risk={risk.data} />}
-          {/* Wide screens: recording an operation (form, import) in a column beside the reading. */}
-          <div className="split-layout">
-            <div className="split-main">
-              {history.data && history.data.dates.length >= 2 && (
-                <>
-                  <h2 className="section-title">{t.real.historyTitle}</h2>
-                  <div className="panel">
-                    <PortfolioChart history={history.data} benchmarkLabel={t.real.historyIndex} />
-                  </div>
-                </>
-              )}
-              <h2 className="section-title">{t.real.positions}</h2>
-              {summary.data && <Positions s={summary.data} />}
-
-              {summary.data && summary.data.positions.length > 0 && (
-                <>
-                  <h2 className="section-title">{t.real.riskTitle}</h2>
-                  <Status loading={risk.loading && !risk.data} error={risk.error} />
-                  {risk.data && <RiskPanel r={risk.data} />}
-                </>
-              )}
+          <div className="account-bar">
+            <div className="segmented account-tabs" role="group" aria-label={t.real.account}>
+              <button type="button" aria-pressed={selected == null} onClick={() => setSelected(null)}>
+                {t.real.all}
+              </button>
+              {list.map((a) => (
+                <button type="button" key={a.id} aria-pressed={selected === a.id} onClick={() => setSelected(a.id)}>
+                  {a.name}
+                  {/* The kind only when the name does not already say it. */}
+                  {!a.name.toLowerCase().includes(t.real.kinds[a.kind].toLowerCase()) && (
+                    <span className="muted small"> {t.real.kinds[a.kind]}</span>
+                  )}
+                </button>
+              ))}
             </div>
+            <button type="button" className="link book-add" aria-expanded={open === 'account'} onClick={() => toggle('account')}>
+              <span aria-hidden="true">{open === 'account' ? '×' : '+'}</span>{' '}
+              <span className="book-add-label">{open === 'account' ? t.real.close : t.real.newAccount}</span>
+            </button>
+            {/* The account being viewed can be deleted right here (its trades go with it). */}
+            {current && (
+              <button type="button" className="link account-delete" onClick={remove} title={t.real.deleteAccount(current.name)}>
+                {t.real.deleteThis}
+              </button>
+            )}
+          </div>
 
-            <aside className="split-side" aria-label={t.real.addTrade}>
-              <h2 className="section-title">{t.real.addTrade}</h2>
-              <RealTradeForm accounts={list} defaultAccount={selected ?? list[0].id} onSaved={reload} />
+          {open === 'account' && (
+            <NewAccount onCreated={(id) => (setSelected(id), setOpen(null), reload())} />
+          )}
+          {open === 'trade' && (
+            <section className="book-forms" aria-label={t.real.addTrade}>
+              <div>
+                <h2 className="section-title">{t.real.addTrade}</h2>
+                <RealTradeForm
+                  key={selected ?? 'all'}
+                  accounts={list}
+                  defaultAccount={selected ?? list[0].id}
+                  onSaved={reload}
+                />
+              </div>
+              {importInto && (
+                <div>
+                  <Import key={importInto.id} account={importInto} onDone={reload} />
+                </div>
+              )}
+            </section>
+          )}
 
-              {current && <Import account={current} onDone={reload} />}
-            </aside>
+          <Status loading={summary.loading && !summary.data} error={summary.error} />
+          <div className={`book-first${hasCurve ? '' : ' no-curve'}`}>
+            {hasCurve && history.data && (
+              <section className="panel book-curve">
+                <h2 className="sr-only">{t.real.historyTitle}</h2>
+                <PortfolioChart history={history.data} benchmarkLabel={t.real.historyIndex} compact />
+              </section>
+            )}
+            {s && <Totals s={s} risk={pro ? risk.data : null} />}
+          </div>
 
-            <div className="split-more">
-              <h2 className="section-title">{t.real.journalTitle}</h2>
-              {summary.data && <Journal s={summary.data} />}
+          {s && <Positions s={s} pro={pro} />}
 
-              <h2 className="section-title">{t.real.taxTitle}</h2>
+          <div className={pro ? undefined : 'book-folds'}>
+            {s && s.positions.length > 0 && (
+              <Section
+                title={t.real.riskTitle}
+                folded={!pro}
+                note={risk.data?.volatility != null && `${t.real.riskVolatility} ${formatRatio(risk.data.volatility)}`}
+              >
+                <Status loading={risk.loading && !risk.data} error={risk.error} />
+                {risk.data && <RiskPanel r={risk.data} withReturn={!pro} />}
+              </Section>
+            )}
+            {s && <Journal s={s} folded={!pro} />}
+            <Section title={t.real.taxTitle} folded={!pro} note={tax.data?.[0] && String(tax.data[0].year)}>
               <Status loading={tax.loading && !tax.data} error={tax.error} />
               {tax.data && <TaxSummary rows={tax.data} />}
-
-              <h2 className="section-title">{t.real.history}</h2>
-              <Status loading={trades.loading && !trades.data} error={trades.error} />
-              {trades.data && <Trades trades={trades.data} accounts={list} onChange={reload} />}
-            </div>
+            </Section>
+            <Trades
+              trades={trades.data}
+              status={<Status loading={trades.loading && !trades.data} error={trades.error} />}
+              accounts={list}
+              onChange={reload}
+              folded={!pro}
+            />
           </div>
+          <Intro className="muted small book-foot" />
         </>
       )}
-
-      <h2 className="section-title">{t.real.newAccount}</h2>
-      <NewAccount onCreated={(id) => (setSelected(id), reload())} />
-    </>
+    </div>
   )
 }
 
-function Totals({ s, risk }: { s: RealSummary; risk?: PortfolioRisk }) {
-  const t = useT()
-  const items: [string, number, boolean][] = [
-    [t.real.value, s.value, false],
-    [t.real.unrealized, s.unrealized, true],
-    [t.real.realized, s.realized, true],
-    [t.real.dividends, s.dividends, true],
-    [t.real.fees, s.fees, false],
-  ]
-  return (
-    <div className="stats">
-      {items.map(([label, n, trend]) => (
-        <div key={label}>
-          <span className="muted">{label}</span>
-          <strong className={trend ? trendClass(n) : undefined}>{formatEur(n)}</strong>
+/** A titled part of the page; folded (simple mode), one line with its headline figure. */
+function Section({
+  title,
+  note,
+  action,
+  folded,
+  children,
+}: {
+  title: string
+  note?: ReactNode
+  action?: ReactNode
+  folded: boolean
+  children: ReactNode
+}) {
+  if (folded) {
+    return (
+      <details className="book-fold">
+        <summary>
+          <h2>{title}</h2>
+          {note && <span className="muted small">{note}</span>}
+        </summary>
+        <div className="book-fold-body">
+          {children}
+          {action}
         </div>
-      ))}
-      {/* The current positions over the last year, against the index picked above. */}
-      {risk && risk.annual_return != null && (
-        <div title={t.real.riskReturnHint}>
-          <span className="muted">{t.real.riskReturn}</span>
-          <strong className={trendClass(risk.annual_return)}>{formatPercent(risk.annual_return)}</strong>
-          <span className="muted small">
-            {t.real.riskVersus(BENCHMARKS[risk.benchmark], formatPercent(risk.market.annual_return))}
-          </span>
+      </details>
+    )
+  }
+  return (
+    <section className="book-section">
+      <div className="book-section-head">
+        <h2>{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+/** Key figures on one row, cells of equal width (`cells` of them: no hole on the last line). */
+function Figures({ cells, className = '', children }: { cells: number; className?: string; children: ReactNode }) {
+  return (
+    <div className={`stats book-stats ${className}`} style={{ '--cells': cells } as CSSProperties}>
+      {children}
+    </div>
+  )
+}
+
+/** The rows of a long table: the first ones, then all of them on demand. */
+function useFirstRows<T>(rows: T[]) {
+  const t = useT()
+  const [all, setAll] = useState(false)
+  const more = rows.length > FIRST_ROWS && (
+    <button type="button" className="link book-more" aria-expanded={all} onClick={() => setAll((a) => !a)}>
+      {all ? t.real.showLess : t.real.showAll(rows.length)}
+    </button>
+  )
+  return { rows: all ? rows : rows.slice(0, FIRST_ROWS), more }
+}
+
+/** What the head does not already say: the value and the unrealized gain are up there. */
+function Totals({ s, risk }: { s: RealSummary; risk?: PortfolioRisk | null }) {
+  const t = useT()
+  const withReturn = risk != null && risk.annual_return != null
+  return (
+    <Figures cells={withReturn ? 4 : 3} className="book-totals">
+      <div>
+        <span className="muted">{t.real.realized}</span>
+        <strong className={trendClass(s.realized)}>{formatEur(s.realized)}</strong>
+      </div>
+      <div>
+        <span className="muted">{t.real.dividends}</span>
+        <strong className={trendClass(s.dividends)}>{formatEur(s.dividends)}</strong>
+      </div>
+      <div>
+        <span className="muted">{t.real.fees}</span>
+        <strong>{formatEur(s.fees)}</strong>
+      </div>
+      {withReturn && <AnnualReturn r={risk} />}
+    </Figures>
+  )
+}
+
+/** The current positions over the last year, against the index picked in the compare bar. */
+function AnnualReturn({ r }: { r: PortfolioRisk }) {
+  const t = useT()
+  return (
+    <div title={t.real.riskReturnHint}>
+      <span className="muted">{t.real.riskReturn}</span>
+      <strong className={trendClass(r.annual_return)}>{formatPercent(r.annual_return)}</strong>
+      <span className="muted small">{t.real.riskVersus(BENCHMARKS[r.benchmark], formatPercent(r.market.annual_return))}</span>
+    </div>
+  )
+}
+
+function Positions({ s, pro }: { s: RealSummary; pro: boolean }) {
+  const t = useT()
+  return (
+    <section className="book-section">
+      <div className="book-section-head">
+        <h2>{t.real.positions}</h2>
+      </div>
+      {s.positions.length === 0 ? (
+        <p className="muted">{t.real.noPosition}</p>
+      ) : (
+        <div className="table-wrap">
+          <table className="data book-positions">
+            <thead>
+              <tr>
+                <th className="left">{t.portfolio.colStock}</th>
+                {pro && <th className="hide-mobile">{t.portfolio.colQuantity}</th>}
+                {pro && (
+                  <th className="hide-mobile">
+                    <Term id="costBasis">{t.portfolio.colCost}</Term>
+                  </th>
+                )}
+                {pro && <th className="hide-mobile">{t.portfolio.colLast}</th>}
+                <th>{t.portfolio.colValue}</th>
+                <th>
+                  <Term id="pnl">{t.portfolio.colPnl}</Term>
+                </th>
+                {pro && (
+                  <th className="hide-mobile">
+                    <Term id="weight">{t.portfolio.colWeight}</Term>
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {s.positions.map((p) => (
+                <tr key={p.symbol}>
+                  <td className="left">
+                    <div className="book-stock">
+                      <CompareToggle symbol={p.symbol} />
+                      <div>
+                        <Link to={`/stock/${encodeURIComponent(p.symbol)}`}>{p.symbol}</Link>
+                        {p.name && <div className="muted small book-stock-name">{p.name}</div>}
+                        {s.plans[p.symbol] && <PlanLine plan={s.plans[p.symbol]} price={p.close_local ?? p.close} />}
+                      </div>
+                    </div>
+                  </td>
+                  {pro && <td className="hide-mobile">{formatQuantity(p.quantity)}</td>}
+                  {pro && <td className="hide-mobile">{formatEur(p.average_cost)}</td>}
+                  {pro && (
+                    <td className="hide-mobile">
+                      {formatEur(p.close)}
+                      {p.currency !== 'EUR' && <div className="muted small">{formatLocal(p.close_local, p.currency)}</div>}
+                    </td>
+                  )}
+                  <td>
+                    {formatEur(p.value)}
+                    {/* Without the detailed columns: how many, at which price. */}
+                    <div className={`muted small${pro ? ' mobile-only' : ''}`}>
+                      {formatQuantity(p.quantity)} × {formatEur(p.close)}
+                    </div>
+                  </td>
+                  <td className={trendClass(p.pnl)}>
+                    {formatEur(p.pnl)}
+                    <div className="small">{formatPercent(p.pnl_percent)}</div>
+                  </td>
+                  {pro && (
+                    <td className="hide-mobile">
+                      {formatRatio(p.weight)}
+                      <span className="book-weight" aria-hidden="true">
+                        <span style={{ width: `${Math.min(100, Math.max(0, p.weight ?? 0))}%` }} />
+                      </span>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
-    </div>
+    </section>
   )
 }
 
-function Positions({ s }: { s: RealSummary }) {
+function ExportButton({ onClick }: { onClick: () => void }) {
   const t = useT()
-  if (s.positions.length === 0) return <p className="muted">{t.real.noPosition}</p>
   return (
-    <div className="table-wrap">
-      <table className="data">
-        <thead>
-          <tr>
-            <th className="left">{t.portfolio.colStock}</th>
-            <th>{t.portfolio.colQuantity}</th>
-            <th className="hide-mobile">
-              <Term id="costBasis">{t.portfolio.colCost}</Term>
-            </th>
-            <th className="hide-mobile">{t.portfolio.colLast}</th>
-            <th>{t.portfolio.colValue}</th>
-            <th>
-              <Term id="pnl">{t.portfolio.colPnl}</Term>
-            </th>
-            <th className="hide-mobile">
-              <Term id="weight">{t.portfolio.colWeight}</Term>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {s.positions.map((p) => (
-            <tr key={p.symbol}>
-              <td className="left">
-                <CompareToggle symbol={p.symbol} />{' '}
-                <Link to={`/stock/${encodeURIComponent(p.symbol)}`}>{p.symbol}</Link>{' '}
-                <span className="muted">{p.name ?? ''}</span>
-                {s.plans[p.symbol] && <PlanLine plan={s.plans[p.symbol]} price={p.close_local ?? p.close} />}
-              </td>
-              <td>{formatQuantity(p.quantity)}</td>
-              <td className="hide-mobile">{formatEur(p.average_cost)}</td>
-              <td className="hide-mobile">
-                {formatEur(p.close)}
-                {p.currency !== 'EUR' && <div className="muted small">{formatLocal(p.close_local, p.currency)}</div>}
-              </td>
-              <td>{formatEur(p.value)}</td>
-              <td className={trendClass(p.pnl)}>
-                {formatEur(p.pnl)}
-                <div className="small">{formatPercent(p.pnl_percent)}</div>
-              </td>
-              <td className="hide-mobile">{formatRatio(p.weight)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <button type="button" className="secondary book-export" onClick={onClick}>
+      {t.real.exportCsv}
+    </button>
   )
 }
 
-function Trades({ trades, accounts, onChange }: { trades: RealTrade[]; accounts: RealAccount[]; onChange: () => void }) {
+function Trades({
+  trades,
+  status,
+  accounts,
+  onChange,
+  folded,
+}: {
+  trades: RealTrade[] | null | undefined
+  status: ReactNode
+  accounts: RealAccount[]
+  onChange: () => void
+  folded: boolean
+}) {
   const t = useT()
-  if (trades.length === 0) return <p className="muted">{t.real.noTrade}</p>
+  const list = trades ?? []
+  const { rows, more } = useFirstRows(list)
   function exportCsv() {
     const names = new Map(accounts.map((a) => [a.id, a.name]))
     downloadCsv('tradehelper-operations.csv', [
       [t.real.date, t.real.account, t.real.operation, t.portfolio.colStock, t.real.quantity, t.real.priceShort, t.real.currency, t.real.amount, t.real.fee, t.real.tax, t.real.noteLabel],
-      ...trades.map((tr) => [
+      ...list.map((tr) => [
         tr.traded_at.slice(0, 10),
         names.get(tr.account_id) ?? '',
         t.real.tradeKinds[tr.kind],
@@ -271,48 +460,60 @@ function Trades({ trades, accounts, onChange }: { trades: RealTrade[]; accounts:
     onChange()
   }
   return (
-    <>
-      <div className="table-wrap">
-      <table className="data">
-        <thead>
-          <tr>
-            <th className="left">{t.real.date}</th>
-            <th className="left">{t.real.operation}</th>
-            <th>{t.real.quantity}</th>
-            <th className="hide-mobile">{t.real.priceShort}</th>
-            <th>{t.real.amount}</th>
-            <th className="hide-mobile">{t.real.fee}</th>
-            <th aria-label={t.real.delete} />
-          </tr>
-        </thead>
-        <tbody>
-          {trades.map((tr) => (
-            <tr key={tr.id}>
-              <td className="left">{formatDate(tr.traded_at.slice(0, 10))}</td>
-              <td className="left">
-                {t.real.tradeKinds[tr.kind]}{' '}
-                <Link to={`/stock/${encodeURIComponent(tr.symbol)}`}>{tr.symbol}</Link>
-              </td>
-              <td>{tr.quantity ? formatQuantity(tr.quantity) : '—'}</td>
-              <td className="hide-mobile">{tr.price != null ? formatLocal(tr.price, tr.price_currency) : '—'}</td>
-              <td>{formatEur(tr.kind === 'buy' ? -tr.amount : tr.amount)}</td>
-              <td className="hide-mobile">{tr.fee + tr.tax ? formatEur(tr.fee + tr.tax) : '—'}</td>
-              <td>
-                <button type="button" className="link" onClick={() => remove(tr.id)} title={t.real.delete}>
-                  ✕
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      </div>
-      <p>
-        <button type="button" className="secondary" onClick={exportCsv}>
-          {t.real.exportCsv}
-        </button>
-      </p>
-    </>
+    <Section
+      title={t.real.history}
+      folded={folded}
+      note={list.length > 0 && String(list.length)}
+      action={list.length > 0 && <ExportButton onClick={exportCsv} />}
+    >
+      {status}
+      {trades && list.length === 0 && <p className="muted">{t.real.noTrade}</p>}
+      {list.length > 0 && (
+        <div className="table-wrap">
+          <table className="data book-dense">
+            <thead>
+              <tr>
+                <th className="left">{t.real.date}</th>
+                <th className="left">{t.real.operation}</th>
+                <th className="hide-mobile">{t.real.quantity}</th>
+                <th className="hide-mobile">{t.real.priceShort}</th>
+                <th>{t.real.amount}</th>
+                <th className="hide-mobile">{t.real.fee}</th>
+                <th aria-label={t.real.delete} />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((tr) => (
+                <tr key={tr.id}>
+                  <td className="left">{formatDate(tr.traded_at.slice(0, 10))}</td>
+                  <td className="left">
+                    {t.real.tradeKinds[tr.kind]}{' '}
+                    <Link to={`/stock/${encodeURIComponent(tr.symbol)}`}>{tr.symbol}</Link>
+                    {tr.quantity > 0 && <div className="muted small mobile-only">× {formatQuantity(tr.quantity)}</div>}
+                  </td>
+                  <td className="hide-mobile">{tr.quantity ? formatQuantity(tr.quantity) : '—'}</td>
+                  <td className="hide-mobile">{tr.price != null ? formatLocal(tr.price, tr.price_currency) : '—'}</td>
+                  <td>{formatEur(tr.kind === 'buy' ? -tr.amount : tr.amount)}</td>
+                  <td className="hide-mobile">{tr.fee + tr.tax ? formatEur(tr.fee + tr.tax) : '—'}</td>
+                  <td className="book-remove">
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={() => remove(tr.id)}
+                      title={t.real.delete}
+                      aria-label={`${t.real.delete} : ${t.real.tradeKinds[tr.kind]} ${tr.symbol}`}
+                    >
+                      ✕
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {more}
+        </div>
+      )}
+    </Section>
   )
 }
 
@@ -436,10 +637,10 @@ function PlanLine({ plan, price }: { plan: TradePlan; price: number | null }) {
 }
 
 /** The scoreboard of the sales in the account(s), and the latest ones. */
-function Journal({ s }: { s: RealSummary }) {
+function Journal({ s, folded }: { s: RealSummary; folded: boolean }) {
   const t = useT()
   const j = s.journal
-  if (j.trades === 0) return <p className="muted">{t.real.journalEmpty}</p>
+  const { rows, more } = useFirstRows(s.closed)
   function exportCsv() {
     downloadCsv('tradehelper-journal.csv', [
       [t.real.date, t.portfolio.colStock, t.portfolio.colPnl, '%', t.real.stopColumn],
@@ -452,9 +653,22 @@ function Journal({ s }: { s: RealSummary }) {
       ]),
     ])
   }
+  if (j.trades === 0) {
+    return (
+      <Section title={t.real.journalTitle} folded={folded}>
+        <p className="muted">{t.real.journalEmpty}</p>
+      </Section>
+    )
+  }
+  const planned = s.closed.some((c) => c.stop_kept != null)
   return (
-    <>
-      <div className="stats">
+    <Section
+      title={t.real.journalTitle}
+      folded={folded}
+      note={t.real.journalSales(j.wins, j.trades)}
+      action={<ExportButton onClick={exportCsv} />}
+    >
+      <Figures cells={j.stops > 0 ? 6 : 5}>
         <div>
           <span className="muted">
             <Term id="winRate">{t.portfolio.journalWinRate}</Term>
@@ -470,12 +684,11 @@ function Journal({ s }: { s: RealSummary }) {
           <span className="muted">{t.portfolio.journalAvgLoss}</span>
           <strong className={trendClass(j.average_loss)}>{formatPercent(j.average_loss)}</strong>
         </div>
-        <div>
+        <div title={t.real.payoffHint}>
           <span className="muted">{t.real.payoff}</span>
           <strong className={j.payoff != null ? (j.payoff >= 1 ? 'up' : 'down') : undefined}>
             {j.payoff != null ? formatNumber(Math.round(j.payoff * 100) / 100) : '—'}
           </strong>
-          <span className="muted small">{t.real.payoffHint}</span>
         </div>
         <div>
           <span className="muted">{t.real.worst}</span>
@@ -489,42 +702,43 @@ function Journal({ s }: { s: RealSummary }) {
             </strong>
           </div>
         )}
-      </div>
+      </Figures>
+      <p className="muted small">
+        {t.real.payoff} : {t.real.payoffHint}.
+      </p>
       <div className="table-wrap">
-        <table className="data">
+        <table className="data book-dense">
           <thead>
             <tr>
               <th className="left">{t.real.date}</th>
               <th className="left">{t.portfolio.colStock}</th>
               <th>{t.portfolio.colPnl}</th>
-              <th className="hide-mobile">{t.real.stopColumn}</th>
+              <th>%</th>
+              {/* No sale had a planned stop: a column of dashes says nothing. */}
+              {planned && <th className="hide-mobile">{t.real.stopColumn}</th>}
             </tr>
           </thead>
           <tbody>
-            {s.closed.slice(0, 20).map((c, i) => (
+            {rows.map((c, i) => (
               <tr key={`${c.symbol}-${c.day}-${i}`}>
                 <td className="left">{formatDate(c.day)}</td>
                 <td className="left">
                   <Link to={`/stock/${encodeURIComponent(c.symbol)}`}>{c.symbol}</Link>
                 </td>
-                <td className={trendClass(c.gain)}>
-                  {formatEur(c.gain)}
-                  <div className="small">{formatPercent(c.percent)}</div>
-                </td>
-                <td className="hide-mobile">
-                  {c.stop_kept == null ? '—' : c.stop_kept ? t.real.stopKeptYes : t.real.stopKeptNo}
-                </td>
+                <td className={trendClass(c.gain)}>{formatEur(c.gain)}</td>
+                <td className={trendClass(c.percent)}>{formatPercent(c.percent)}</td>
+                {planned && (
+                  <td className="hide-mobile">
+                    {c.stop_kept == null ? '—' : c.stop_kept ? t.real.stopKeptYes : t.real.stopKeptNo}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
         </table>
+        {more}
       </div>
-      <p>
-        <button type="button" className="secondary" onClick={exportCsv}>
-          {t.real.exportCsv}
-        </button>
-      </p>
-    </>
+    </Section>
   )
 }
 
@@ -535,7 +749,7 @@ function TaxSummary({ rows }: { rows: TaxYear[] }) {
   return (
     <>
       <div className="table-wrap">
-        <table className="data">
+        <table className="data book-dense book-tax">
           <thead>
             <tr>
               <th className="left">{t.real.taxYear}</th>
@@ -553,7 +767,7 @@ function TaxSummary({ rows }: { rows: TaxYear[] }) {
                 <td className="left">{r.year}</td>
                 <td className="left">
                   {t.real.kinds[r.kind]}
-                  <span className="muted small"> · {t.real.taxSales(r.sales)}</span>
+                  <div className="muted small">{t.real.taxSales(r.sales)}</div>
                 </td>
                 <td className={`hide-mobile ${trendClass(r.gains)}`}>{formatEur(r.gains)}</td>
                 <td className={`hide-mobile ${trendClass(r.losses)}`}>{formatEur(r.losses)}</td>
@@ -573,25 +787,23 @@ function TaxSummary({ rows }: { rows: TaxYear[] }) {
 }
 
 /** Volatility, beta, Sharpe and drawdown of the current positions, with currencies and the
- * positions that move together. The index is picked above the totals. */
-function RiskPanel({ r }: { r: PortfolioRisk }) {
+ * positions that move together. The index is picked in the compare bar. */
+function RiskPanel({ r, withReturn }: { r: PortfolioRisk; withReturn: boolean }) {
   const t = useT()
   const ratio = (n: number | null | undefined) => (n == null ? '—' : formatNumber(Math.round(n * 100) / 100))
   const share = (n: number | null | undefined) => formatPercent(n).replace('+', '') // a size, not a change
   const currencies = Object.entries(r.currencies).sort((a, b) => b[1] - a[1])
   const name = BENCHMARKS[r.benchmark] // the figures shown are for this one, even while another loads
   // The benchmark's figure over the same sessions, under the portfolio's.
-  const versus = (text: string) => (
-    <span className="muted small">
-      {t.real.riskVersus(name, text)}
-    </span>
-  )
+  const versus = (text: string) => <span className="muted small">{t.real.riskVersus(name, text)}</span>
+  const showReturn = withReturn && r.annual_return != null
   return (
     <>
       {r.volatility == null ? (
         <p className="muted">{t.real.riskTooShort}</p>
       ) : (
-        <div className="stats">
+        <Figures cells={showReturn ? 5 : 4}>
+          {showReturn && <AnnualReturn r={r} />}
           <div>
             <span className="muted">{t.real.riskVolatility}</span>
             <strong>{share(r.volatility)}</strong>
@@ -612,21 +824,23 @@ function RiskPanel({ r }: { r: PortfolioRisk }) {
             <strong className={trendClass(r.max_drawdown)}>{formatPercent(r.max_drawdown)}</strong>
             {versus(formatPercent(r.market.max_drawdown))}
           </div>
-        </div>
+        </Figures>
       )}
-      <p>
-        <span className="muted">{t.real.riskCurrencies} </span>
-        {currencies.map(([c, n]) => `${c} ${share(n)}`).join(' · ')}
-      </p>
-      {r.pairs.length > 0 && (
+      <div className="book-lines">
         <p>
-          <span className="muted">{t.real.riskPairs} </span>
-          {r.pairs
-            .slice(0, 3)
-            .map((p) => `${p.a} / ${p.b} ${ratio(p.correlation)}`)
-            .join(' · ')}
+          <span className="muted">{t.real.riskCurrencies} </span>
+          {currencies.map(([c, n]) => `${c} ${share(n)}`).join(' · ')}
         </p>
-      )}
+        {r.pairs.length > 0 && (
+          <p>
+            <span className="muted">{t.real.riskPairs} </span>
+            {r.pairs
+              .slice(0, 3)
+              .map((p) => `${p.a} / ${p.b} ${ratio(p.correlation)}`)
+              .join(' · ')}
+          </p>
+        )}
+      </div>
       <p className="muted small">{t.real.riskNote(r.sessions)}</p>
     </>
   )

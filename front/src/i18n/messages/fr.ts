@@ -456,6 +456,9 @@ export const fr = {
     fractionRule: 'Indiquez une quantité supérieure à 0, avec 8 décimales au plus (0,0005 par exemple).',
   },
   real: {
+    close: 'Fermer',
+    showAll: (n: number) => `Tout afficher (${n})`,
+    showLess: 'Réduire',
     historyTitle: 'Évolution',
     historyIndex: (name: string) => `${name} (mêmes achats et ventes)`,
     riskTitle: 'Risque',
@@ -553,6 +556,7 @@ export const fr = {
     accountName: 'Nom',
     namePlaceholder: 'ex. PEA Bourso',
     create: 'Créer le compte',
+    deleteThis: 'Supprimer ce compte',
     deleteAccount: (name: string) => `Supprimer le compte « ${name} »`,
     deleteConfirm: (name: string) => `Supprimer « ${name} » et toutes ses opérations ? C’est définitif.`,
     importTitle: (name: string) => `Importer dans « ${name} »`,

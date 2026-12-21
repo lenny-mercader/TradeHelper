@@ -455,6 +455,9 @@ export const es: Messages = {
     fractionRule: 'Indique una cantidad mayor que 0, con 8 decimales como máximo (0,0005 por ejemplo).',
   },
   real: {
+    close: 'Cerrar',
+    showAll: (n: number) => `Mostrar todo (${n})`,
+    showLess: 'Mostrar menos',
     historyTitle: 'Evolución',
     historyIndex: (name: string) => `${name} (mismas compras y ventas)`,
     riskTitle: 'Riesgo',
@@ -552,6 +555,7 @@ export const es: Messages = {
     accountName: 'Nombre',
     namePlaceholder: 'p. ej. Mi PEA',
     create: 'Crear la cuenta',
+    deleteThis: 'Eliminar esta cuenta',
     deleteAccount: (name: string) => `Eliminar la cuenta «${name}»`,
     deleteConfirm: (name: string) => `¿Eliminar «${name}» y todas sus operaciones? Es definitivo.`,
     importTitle: (name: string) => `Importar en «${name}»`,

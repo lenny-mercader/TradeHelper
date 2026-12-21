@@ -454,6 +454,9 @@ export const en: Messages = {
     fractionRule: 'Enter a quantity above 0, with at most 8 decimals (0.0005 for example).',
   },
   real: {
+    close: 'Close',
+    showAll: (n: number) => `Show all (${n})`,
+    showLess: 'Show less',
     historyTitle: 'Over time',
     historyIndex: (name: string) => `${name} (same buys and sales)`,
     riskTitle: 'Risk',
@@ -551,6 +554,7 @@ export const en: Messages = {
     accountName: 'Name',
     namePlaceholder: 'e.g. My PEA',
     create: 'Create the account',
+    deleteThis: 'Delete this account',
     deleteAccount: (name: string) => `Delete the account “${name}”`,
     deleteConfirm: (name: string) => `Delete “${name}” and all its trades? This can’t be undone.`,
     importTitle: (name: string) => `Import into “${name}”`,

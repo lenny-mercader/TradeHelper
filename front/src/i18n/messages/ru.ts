@@ -457,6 +457,9 @@ export const ru: Messages = {
     fractionRule: 'Укажите количество больше 0, не более 8 знаков после запятой (например, 0,0005).',
   },
   real: {
+    close: 'Закрыть',
+    showAll: (n: number) => `Показать все (${n})`,
+    showLess: 'Свернуть',
     historyTitle: 'Динамика',
     historyIndex: (name: string) => `${name} (те же покупки и продажи)`,
     riskTitle: 'Риск',
@@ -554,6 +557,7 @@ export const ru: Messages = {
     accountName: 'Название',
     namePlaceholder: 'напр. Мой PEA',
     create: 'Создать счёт',
+    deleteThis: 'Удалить этот счёт',
     deleteAccount: (name: string) => `Удалить счёт «${name}»`,
     deleteConfirm: (name: string) => `Удалить «${name}» и все его сделки? Это необратимо.`,
     importTitle: (name: string) => `Импорт в «${name}»`,

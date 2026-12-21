@@ -23,10 +23,12 @@ type Props = {
   initialCash?: number
   /** Legend of the index line; by default "<index> (same starting capital)". */
   benchmarkLabel?: (index: string) => string
+  /** Small axis labels, and the index line's latest value beside its name (the portfolio's own is in the page's head). */
+  compact?: boolean
 }
 
 /** Portfolio value per day, next to the same money put in the chosen index. */
-export function PortfolioChart({ history, initialCash, benchmarkLabel }: Props) {
+export function PortfolioChart({ history, initialCash, benchmarkLabel, compact }: Props) {
   const t = useT()
   const index = BENCHMARKS[history.benchmark_key ?? 'sp500']
   const rows = useMemo(
@@ -38,6 +40,8 @@ export function PortfolioChart({ history, initialCash, benchmarkLabel }: Props) 
       })),
     [history],
   )
+
+  const latest = history.benchmark.findLast((v) => v != null)
 
   if (rows.length < 2) {
     return (
@@ -53,6 +57,7 @@ export function PortfolioChart({ history, initialCash, benchmarkLabel }: Props) 
         </span>
         <span>
           <span className="swatch" style={{ background: BENCHMARK_COLOR }} /> {(benchmarkLabel ?? t.portfolioChart.benchmark)(index)}
+          {compact && latest != null && <strong> {formatEur(latest)}</strong>}
         </span>
       </div>
       <div className="perf-chart-plot">
@@ -68,7 +73,7 @@ export function PortfolioChart({ history, initialCash, benchmarkLabel }: Props) 
             />
             <YAxis
               tickFormatter={(v: number) => formatEur(v)}
-              width={96}
+              width={compact ? 80 : 96}
               stroke="var(--muted)"
               tickLine={false}
               axisLine={false}

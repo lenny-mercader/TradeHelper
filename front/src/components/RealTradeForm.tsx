@@ -95,9 +95,9 @@ export function RealTradeForm({
               {q.symbol} <span className="muted">{q.name ?? ''}</span>
             </h3>
           )}
-          <div className="segmented">
+          <div className="segmented trade-kinds" role="group" aria-label={t.real.operation}>
             {TRADE_KINDS.map((k) => (
-              <button type="button" key={k} className={kind === k ? 'active' : ''} onClick={() => setKind(k)}>
+              <button type="button" key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
                 {t.real.tradeKinds[k]}
               </button>
             ))}

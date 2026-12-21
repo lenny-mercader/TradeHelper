@@ -443,6 +443,9 @@ export const zh: Messages = {
     fractionRule: '请输入大于 0 的数量，最多 8 位小数（例如 0.0005）。',
   },
   real: {
+    close: '关闭',
+    showAll: (n: number) => `显示全部（${n}）`,
+    showLess: '收起',
     historyTitle: '走势',
     historyIndex: (name: string) => `${name}（相同买卖）`,
     riskTitle: '风险',
@@ -540,6 +543,7 @@ export const zh: Messages = {
     accountName: '名称',
     namePlaceholder: '例如 我的 PEA',
     create: '创建账户',
+    deleteThis: '删除此账户',
     deleteAccount: (name: string) => `删除账户「${name}」`,
     deleteConfirm: (name: string) => `删除「${name}」及其所有交易？此操作不可撤销。`,
     importTitle: (name: string) => `导入到「${name}」`,

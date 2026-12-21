@@ -7253,3 +7253,633 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
   grid-row: 2;
   justify-self: end;
 }
+
+/* ==== Portfolio (real accounts): value and curve first, positions, then the detailed sections ==== */
+.book-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 32px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--grid);
+}
+
+.book-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 28px;
+}
+
+.book-headline h1 {
+  margin: 0;
+}
+
+.book-id .eyebrow {
+  margin-bottom: 8px;
+}
+
+.book-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.book-value > strong {
+  font-family: var(--font-serif);
+  font-size: clamp(2.2rem, 2.4vw + 1rem, 3rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* The gain as a tinted pill, like a stock's change on its page. */
+.book-gain {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.book .book-record,
+.book .book-export {
+  min-height: 0;
+  padding: 8px 14px;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.book .book-export {
+  padding: 6px 12px;
+}
+
+.book .account-bar {
+  gap: 8px 18px;
+  margin: 14px 0;
+}
+
+.book .account-tabs {
+  margin: 0;
+}
+
+.book .account-tabs button[aria-pressed='true'] {
+  background: var(--tab-selected);
+}
+
+.book .account-bar .link {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.book .account-bar .account-delete {
+  margin-left: auto;
+}
+
+/* The forms open under the head, side by side when there is room. */
+.book-forms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.book-forms > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.book-forms .section-title {
+  margin: 4px 0 10px;
+  font-size: 1.2rem;
+}
+
+.book-forms .panel {
+  flex: 1;
+  margin: 0;
+}
+
+.book-start {
+  margin-top: 20px;
+}
+
+/* The curve, whole on the first screen above the compare bar. */
+.book-curve.panel {
+  min-width: 0;
+  margin: 0;
+  padding: 16px 20px 12px;
+}
+
+.book-curve .chart-legend {
+  gap: 4px 18px;
+  font-size: 0.8rem;
+}
+
+.book-curve .perf-chart-plot {
+  height: clamp(220px, calc(100vh - 430px), 560px);
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.book .book-stats {
+  grid-template-columns: repeat(var(--cells), minmax(0, 1fr));
+  margin: 14px 0;
+}
+
+.book .book-stats > div {
+  padding: 14px 18px 16px;
+}
+
+.book .book-stats strong {
+  font-size: 1.3rem;
+}
+
+.book-section {
+  margin-top: 36px;
+}
+
+.book-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+}
+
+.book-section-head h2 {
+  margin: 0;
+}
+
+.book .table-wrap {
+  margin: 0;
+}
+
+.book .book-stats + .table-wrap,
+.book .muted.small + .table-wrap {
+  margin-top: 12px;
+}
+
+.book .data th {
+  font-size: 0.7rem;
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+.book .book-dense td {
+  padding-block: 9px;
+}
+
+.book-positions td:first-child {
+  width: 34%;
+}
+
+.book-stock {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.book-stock > div {
+  min-width: 0;
+}
+
+.book-stock-name {
+  white-space: normal;
+}
+
+.book-weight {
+  display: block;
+  width: 56px;
+  height: 3px;
+  margin: 6px 0 0 auto;
+  overflow: hidden;
+  background: var(--grid);
+  border-radius: 999px;
+}
+
+.book-weight > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.book .data .book-remove {
+  width: 1%;
+  padding-left: 4px;
+}
+
+.book-remove .link {
+  color: var(--muted);
+}
+
+.book-remove .link:hover {
+  color: var(--down);
+}
+
+button.link.book-more {
+  display: block;
+  width: 100%;
+  padding: 11px;
+  font-size: 0.8rem;
+  text-align: center;
+  border-top: 1px solid var(--grid);
+}
+
+.book-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 32px;
+}
+
+.book-lines p {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.book-foot {
+  margin-top: 36px;
+}
+
+/* Simple mode: the detailed sections as one list of lines, each opened on demand. */
+.book-folds {
+  margin-top: 28px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
+}
+
+.book-fold + .book-fold {
+  border-top: 1px solid var(--grid);
+}
+
+.book-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 14px 20px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.book-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.book-fold > summary h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.book-fold > summary .small {
+  margin-left: auto;
+  text-align: right;
+}
+
+.book-fold > summary::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+
+.book-fold > summary h2:last-child {
+  margin-right: auto;
+}
+
+.book-fold[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+.book-fold > summary:hover {
+  background: var(--hover);
+}
+
+.book-fold-body {
+  padding: 0 20px 20px;
+}
+
+.book-fold-body .book-stats {
+  margin-top: 4px;
+}
+
+.book-fold-body > .book-export {
+  margin-top: 14px;
+}
+
+/* Wide screens, advanced mode: the figures stand in a column beside the curve. */
+@media (min-width: 1100px) {
+  :root[data-mode='pro'] .book-first:not(.no-curve) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 250px;
+    gap: 16px;
+  }
+
+  :root[data-mode='pro'] .book-first:not(.no-curve) > .book-totals {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: 1fr;
+    margin: 0;
+  }
+
+  :root[data-mode='pro'] .book-first:not(.no-curve) > .book-totals > div {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 767px) {
+  .book-head {
+    padding-bottom: 12px;
+  }
+
+  .book-headline h1 {
+    font-size: 1.9rem;
+  }
+
+  .book-value > strong {
+    font-size: 1.9rem;
+  }
+
+  .book .book-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .book .book-stats > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .book .book-totals[style*='3'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .book .book-totals[style*='3'] > :last-child {
+    grid-column: auto;
+  }
+
+  .book .book-totals[style*='3'] > div {
+    padding: 12px;
+  }
+
+  .book .book-totals[style*='3'] strong {
+    font-size: 1.05rem;
+  }
+
+  .book .data th,
+  .book .data td {
+    padding-inline: 12px;
+  }
+
+  .book-curve.panel {
+    padding: 14px 12px 8px;
+  }
+
+  .book-fold > summary {
+    padding: 13px 16px;
+  }
+
+  .book-fold-body {
+    padding: 0 14px 16px;
+  }
+}
+
+.book-quote .small {
+  margin: 2px 0 0;
+}
+
+.book-stock .quick-action {
+  flex: none;
+}
+
+.book-curve .recharts-text {
+  font-size: 0.75rem;
+}
+
+.book-curve .perf-chart-plot {
+  height: clamp(220px, calc(100vh - 455px), 560px);
+}
+
+:root[data-mode='pro'] .book-curve .perf-chart-plot {
+  height: clamp(220px, calc(100vh - 480px), 560px);
+}
+
+@media (min-width: 768px) {
+  .book .data.book-positions th,
+  .book .data.book-positions td {
+    padding-inline: 12px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .book-curve .perf-chart-plot {
+    height: clamp(240px, calc(100vh - 440px), 600px);
+  }
+}
+
+@media (max-width: 767px) {
+  .book-curve .perf-chart-plot {
+    height: clamp(180px, calc(100vh - 600px), 400px);
+  }
+
+  :root[data-mode='pro'] .book-curve .perf-chart-plot {
+    height: clamp(180px, calc(100vh - 625px), 400px);
+  }
+}
+
+@media (min-width: 1100px) {
+  .book-curve .perf-chart-plot,
+  :root[data-mode='pro'] .book-curve .perf-chart-plot {
+    height: clamp(240px, calc(100vh - 462px), 600px);
+  }
+
+  :root[data-mode='pro'] .book-curve .perf-chart-plot {
+    height: clamp(240px, calc(100vh - 504px), 600px);
+  }
+}
+
+@media (max-width: 767px) {
+  /* The name and the value on one line, the gain and what it is on the next. */
+  .book-headline {
+    gap: 2px 14px;
+  }
+
+  .book-quote,
+  .book-value {
+    display: contents;
+  }
+
+  .book-headline .book-gain {
+    order: 1;
+    margin-right: -4px;
+    font-size: 0.8rem;
+  }
+
+  .book-headline .small {
+    order: 2;
+    flex: 1;
+  }
+
+  .book-headline .book-gain::before {
+    content: none;
+  }
+
+  /* One row of accounts, scrolled sideways, with "add" as a plus at its end. */
+  .book .account-bar {
+    gap: 6px 8px;
+    margin: 12px 0;
+  }
+
+  .book .account-tabs {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    max-width: calc(100% - 46px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .book .account-tabs button {
+    flex: none;
+    min-height: 34px;
+    padding: 6px 11px;
+    font-size: 0.68rem;
+  }
+
+  .book .account-bar .book-add {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    min-height: 36px;
+    font-size: 1.1rem;
+    border: 1px solid var(--grid);
+    border-radius: 999px;
+  }
+
+  .book-add-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  .book .book-record {
+    min-height: 34px;
+  }
+
+  .book-curve .perf-chart-plot {
+    height: clamp(180px, calc(100vh - 620px), 400px);
+  }
+
+  :root[data-mode='pro'] .book-curve .perf-chart-plot {
+    height: clamp(180px, calc(100vh - 645px), 400px);
+  }
+
+  /* Tables keep to the screen: tighter cells, words wrap, figures do not. */
+  .book .data th,
+  .book .data td,
+  .book .data.book-positions td {
+    padding-inline: 8px;
+  }
+
+  .book .data td {
+    font-size: 0.85rem;
+  }
+
+  .book .data td.left {
+    white-space: normal;
+  }
+
+  .book .data td .small {
+    font-size: 0.74rem;
+  }
+
+  .book-positions td:first-child {
+    width: auto;
+  }
+
+  .book-stock {
+    gap: 8px;
+  }
+
+  .book-stock .quick-action {
+    width: 30px;
+    min-width: 0;
+    height: 30px;
+    min-height: 0;
+  }
+
+  .book-fold-body {
+    padding: 0 10px 14px;
+  }
+}
+
+.book .book-dense td:first-child {
+  white-space: nowrap;
+}
+
+.book-forms .panel > p:first-child {
+  margin-top: 0;
+}
+
+/* The operation form gets the room, the file import a narrower column of its own height. */
+@media (min-width: 768px) {
+  .book-forms {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .book-forms > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.book-forms .form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+}
+
+.book-forms .form-grid :is(input, select):not([type='checkbox']) {
+  width: 100%;
+  min-width: 0;
+}
+
+.book-forms .panel {
+  padding: 18px 20px;
+}
+
+@media (max-width: 767px) {
+  /* Four kinds of operation: two by two rather than wrapped inside a pill. */
+  .trade-kinds {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-radius: var(--radius);
+  }
+}
+
+.trade-note textarea {
+  color: var(--text);
+  font: inherit;
+  background: transparent;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius-sm);
+}
+
+@media (min-width: 1100px) {
+  :root[data-mode='pro'] .book .book-first:not(.no-curve) > .book-totals > div {
+    padding-block: 8px;
+    gap: 4px;
+  }
+}
