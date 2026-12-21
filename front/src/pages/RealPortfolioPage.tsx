@@ -81,9 +81,9 @@ export function RealPortfolio({ userId }: { userId: string }) {
   const risk = useApi(`${key}:${benchmark}`, () => realApi.risk(selected, benchmark), { keepPrevious: true })
 
   const list = accounts.data ?? []
-  const current = list.find((a) => a.id === selected) ?? null
-  // The broker's file goes into one account: the one viewed, or the only one there is.
-  const importInto = current ?? (list.length === 1 ? list[0] : null)
+  // With a single account, "all" and that account are the same thing: no tabs, it is the current one.
+  const single = list.length === 1
+  const current = list.find((a) => a.id === selected) ?? (single ? list[0] : null)
   const s = list.length > 0 ? summary.data : null
   const hasCurve = history.data != null && history.data.dates.length >= 2
 
@@ -94,8 +94,48 @@ export function RealPortfolio({ userId }: { userId: string }) {
     reload()
   }
 
+  // Which account is shown, adding one, deleting it: above the curve, or at the foot of the page when
+  // there is only one to show.
+  const accountBar = (
+    <>
+      <div className="account-bar">
+        {single ? (
+          <strong className="book-account">{list[0].name}</strong>
+        ) : (
+          <div className="segmented account-tabs" role="group" aria-label={t.real.account}>
+            <button type="button" aria-pressed={selected == null} onClick={() => setSelected(null)}>
+              {t.real.all}
+            </button>
+            {list.map((a) => (
+              <button type="button" key={a.id} aria-pressed={selected === a.id} onClick={() => setSelected(a.id)}>
+                {a.name}
+                {/* The kind only when the name does not already say it. */}
+                {!a.name.toLowerCase().includes(t.real.kinds[a.kind].toLowerCase()) && (
+                  <span className="muted small"> {t.real.kinds[a.kind]}</span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+        <button type="button" className="link book-add" aria-expanded={open === 'account'} onClick={() => toggle('account')}>
+          <span aria-hidden="true">{open === 'account' ? '×' : '+'}</span>{' '}
+          <span className="book-add-label">{open === 'account' ? t.real.close : t.real.newAccount}</span>
+        </button>
+        {/* The account being viewed can be deleted right here (its trades go with it). */}
+        {current && (
+          <button type="button" className="link account-delete" onClick={remove} title={t.real.deleteAccount(current.name)}>
+            {t.real.deleteThis}
+          </button>
+        )}
+      </div>
+      {open === 'account' && (
+        <NewAccount onCreated={(id) => (setSelected(id), setOpen(null), reload())} />
+      )}
+    </>
+  )
+
   return (
-    <div className="book">
+    <div className={`book${single ? ' is-single' : ''}`}>
       <header className="book-head">
         <div className="book-id">
           {pro && <span className="eyebrow page-eyebrow">{t.real.eyebrow}</span>}
@@ -139,36 +179,7 @@ export function RealPortfolio({ userId }: { userId: string }) {
 
       {list.length > 0 && (
         <>
-          <div className="account-bar">
-            <div className="segmented account-tabs" role="group" aria-label={t.real.account}>
-              <button type="button" aria-pressed={selected == null} onClick={() => setSelected(null)}>
-                {t.real.all}
-              </button>
-              {list.map((a) => (
-                <button type="button" key={a.id} aria-pressed={selected === a.id} onClick={() => setSelected(a.id)}>
-                  {a.name}
-                  {/* The kind only when the name does not already say it. */}
-                  {!a.name.toLowerCase().includes(t.real.kinds[a.kind].toLowerCase()) && (
-                    <span className="muted small"> {t.real.kinds[a.kind]}</span>
-                  )}
-                </button>
-              ))}
-            </div>
-            <button type="button" className="link book-add" aria-expanded={open === 'account'} onClick={() => toggle('account')}>
-              <span aria-hidden="true">{open === 'account' ? '×' : '+'}</span>{' '}
-              <span className="book-add-label">{open === 'account' ? t.real.close : t.real.newAccount}</span>
-            </button>
-            {/* The account being viewed can be deleted right here (its trades go with it). */}
-            {current && (
-              <button type="button" className="link account-delete" onClick={remove} title={t.real.deleteAccount(current.name)}>
-                {t.real.deleteThis}
-              </button>
-            )}
-          </div>
-
-          {open === 'account' && (
-            <NewAccount onCreated={(id) => (setSelected(id), setOpen(null), reload())} />
-          )}
+          {!single && accountBar}
           {open === 'trade' && (
             <section className="book-forms" aria-label={t.real.addTrade}>
               <div>
@@ -180,16 +191,21 @@ export function RealPortfolio({ userId }: { userId: string }) {
                   onSaved={reload}
                 />
               </div>
-              {importInto && (
+              {current && (
                 <div>
-                  <Import key={importInto.id} account={importInto} onDone={reload} />
+                  <Import key={current.id} account={current} onDone={reload} />
                 </div>
               )}
             </section>
           )}
 
           <Status loading={summary.loading && !summary.data} error={summary.error} />
-          <div className={`book-first${hasCurve ? '' : ' no-curve'}`}>
+          <div className={`book-first${hasCurve || (history.loading && !history.data) ? '' : ' no-curve'}`}>
+            {history.loading && !history.data && (
+              <section className="panel book-curve is-loading" aria-busy="true">
+                <div className="perf-chart-plot" />
+              </section>
+            )}
             {hasCurve && history.data && (
               <section className="panel book-curve">
                 <h2 className="sr-only">{t.real.historyTitle}</h2>
@@ -225,7 +241,10 @@ export function RealPortfolio({ userId }: { userId: string }) {
               folded={!pro}
             />
           </div>
-          <Intro className="muted small book-foot" />
+          <footer className="book-foot">
+            {single && accountBar}
+            <Intro className="muted small" />
+          </footer>
         </>
       )}
     </div>
@@ -348,7 +367,7 @@ function Positions({ s, pro }: { s: RealSummary; pro: boolean }) {
                 )}
                 {pro && <th className="hide-mobile">{t.portfolio.colLast}</th>}
                 <th>{t.portfolio.colValue}</th>
-                <th>
+                <th className="book-nowrap">
                   <Term id="pnl">{t.portfolio.colPnl}</Term>
                 </th>
                 {pro && (
@@ -485,13 +504,18 @@ function Trades({
                 <tr key={tr.id}>
                   <td className="left">{formatDate(tr.traded_at.slice(0, 10))}</td>
                   <td className="left">
-                    {t.real.tradeKinds[tr.kind]}{' '}
-                    <Link to={`/stock/${encodeURIComponent(tr.symbol)}`}>{tr.symbol}</Link>
+                    <span className={`book-kind is-${tr.kind}`}>{t.real.tradeKinds[tr.kind]}</span>{' '}
+                    <Link to={`/stock/${encodeURIComponent(tr.symbol)}`} title={tr.name ?? undefined}>
+                      {tr.symbol}
+                    </Link>
                     {tr.quantity > 0 && <div className="muted small mobile-only">× {formatQuantity(tr.quantity)}</div>}
                   </td>
                   <td className="hide-mobile">{tr.quantity ? formatQuantity(tr.quantity) : '—'}</td>
                   <td className="hide-mobile">{tr.price != null ? formatLocal(tr.price, tr.price_currency) : '—'}</td>
-                  <td>{formatEur(tr.kind === 'buy' ? -tr.amount : tr.amount)}</td>
+                  <td className={moneyIn(tr) ? 'up' : undefined}>
+                    {moneyIn(tr) && '+'}
+                    {formatEur(tr.kind === 'buy' ? -tr.amount : tr.amount)}
+                  </td>
                   <td className="hide-mobile">{tr.fee + tr.tax ? formatEur(tr.fee + tr.tax) : '—'}</td>
                   <td className="book-remove">
                     <button
@@ -514,6 +538,9 @@ function Trades({
     </Section>
   )
 }
+
+/** A sale or a dividend brings cash in; an offered share is worth its amount without being paid. */
+const moneyIn = (tr: RealTrade) => tr.kind === 'sell' || tr.kind === 'dividend'
 
 function NewAccount({ onCreated }: { onCreated: (id: number) => void }) {
   const t = useT()

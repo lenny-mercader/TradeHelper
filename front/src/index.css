@@ -7902,3 +7902,84 @@ button.link.book-more {
     grid-column: 1 / -1;
   }
 }
+
+.book .data th.book-nowrap {
+  white-space: nowrap;
+}
+
+/* The kind of operation, told apart by a small mark: money out, money in, income, gift. */
+.book-kind::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 9px;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.book-kind.is-buy::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+
+.book-kind.is-dividend::before,
+.book-kind.is-bonus::before {
+  background: var(--accent);
+}
+
+.book-foot > .muted.small {
+  margin: 0;
+}
+
+.book .book-foot .account-bar {
+  margin: 0 0 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--grid);
+}
+
+.book-foot .form-grid {
+  margin: 0 0 16px;
+}
+
+/* A single account: no tabs above the curve, which takes their height. */
+.is-single .book-first,
+.is-single .book-forms {
+  margin-top: 14px;
+}
+
+.is-single .book-curve .perf-chart-plot {
+  height: clamp(220px, calc(100vh - 407px), 600px);
+}
+
+:root[data-mode='pro'] .is-single .book-curve .perf-chart-plot {
+  height: clamp(220px, calc(100vh - 432px), 600px);
+}
+
+@media (min-width: 1100px) {
+  .is-single .book-curve .perf-chart-plot {
+    height: clamp(240px, calc(100vh - 414px), 640px);
+  }
+
+  :root[data-mode='pro'] .is-single .book-curve .perf-chart-plot {
+    height: clamp(240px, calc(100vh - 456px), 640px);
+  }
+}
+
+@media (max-width: 767px) {
+  .is-single .book-curve .perf-chart-plot {
+    height: clamp(180px, calc(100vh - 566px), 420px);
+  }
+
+  :root[data-mode='pro'] .is-single .book-curve .perf-chart-plot {
+    height: clamp(180px, calc(100vh - 591px), 420px);
+  }
+}
+
+/* Folded sections lose their padding's width: tighter cells so the operations still fit a small window. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .book .book-fold-body .data th,
+  .book .book-fold-body .data td {
+    padding-inline: 9px;
+  }
+}
