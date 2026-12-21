@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { atr, bollinger, ema, heikinAshi, macd, rsi, sma, vwap } from './indicators'
+import { atr, bollinger, ema, heikinAshi, ichimoku, macd, obv, pivots, rsi, sma, stochastic, supertrend, vwap } from './indicators'
 
 const close = (series: (number | null)[], digits = 4) =>
   series.map((v) => (v === null ? null : Number(v.toFixed(digits))))
@@ -104,5 +104,62 @@ describe('heikinAshi', () => {
     expect(ha[1].close).toBe(13.5) // (12 + 16 + 11 + 15) / 4
     expect(ha[1].high).toBe(16)
     expect(ha[1].low).toBe(11)
+  })
+})
+
+const flat = (closes: number[]) => closes.map((c, i) => ({ time: i * 86400, high: c + 1, low: c - 1, close: c, volume: 100 }))
+
+describe('stochastic', () => {
+  it('is 100 at the top of the range and 0 at the bottom', () => {
+    const rising = flat([1, 2, 3, 4, 5, 6]).map((b) => ({ ...b, high: b.close, low: b.close }))
+    expect(stochastic(rising, 3, 1, 1).k.at(-1)).toBe(100)
+    const falling = flat([6, 5, 4, 3, 2, 1]).map((b) => ({ ...b, high: b.close, low: b.close }))
+    expect(stochastic(falling, 3, 1, 1).k.at(-1)).toBe(0)
+    expect(stochastic(rising, 3, 1, 1).k[1]).toBeNull()
+  })
+})
+
+describe('obv', () => {
+  it('adds the volume on up closes and takes it away on down closes', () => {
+    expect(obv(flat([10, 11, 10, 10]))).toEqual([0, 100, 0, 0])
+  })
+})
+
+describe('ichimoku', () => {
+  it('shifts the leading spans forward and the lagging span back', () => {
+    const bars = flat(Array.from({ length: 60 }, (_, i) => 100 + i))
+    const ich = ichimoku(bars, 9, 26, 52)
+    expect(ich.spanA).toHaveLength(60 + 26)
+    expect(ich.spanB[51 + 26]).toBe((bars[51].high + bars[0].low) / 2)
+    expect(ich.chikou[0]).toBe(bars[26].close)
+    expect(ich.chikou[59]).toBeNull()
+  })
+})
+
+describe('supertrend', () => {
+  it('stays below the price in an uptrend and flips on a crash', () => {
+    const up = flat(Array.from({ length: 30 }, (_, i) => 100 + i))
+    const st = supertrend(up, 5, 2)
+    expect(st.up.at(-1)).toBe(true)
+    expect(st.value.at(-1) as number).toBeLessThan(129)
+    const crash = supertrend([...up, ...flat([60, 55])], 5, 2)
+    expect(crash.up.at(-1)).toBe(false)
+  })
+})
+
+describe('pivots', () => {
+  it('uses the previous period high, low and close', () => {
+    const bars = [
+      { time: 0, high: 12, low: 8, close: 10 },
+      { time: 1, high: 11, low: 9, close: 10 },
+      { time: 2, high: 20, low: 1, close: 5 },
+    ]
+    const pv = pivots(bars, (t) => (t < 2 ? 0 : 1))
+    expect(pv.p[0]).toBeNull()
+    expect(pv.p[2]).toBe(10)
+    expect(pv.r1[2]).toBe(12)
+    expect(pv.s1[2]).toBe(8)
+    expect(pv.r2[2]).toBe(14)
+    expect(pv.s2[2]).toBe(6)
   })
 })

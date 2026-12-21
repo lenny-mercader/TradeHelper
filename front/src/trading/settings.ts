@@ -15,6 +15,11 @@ export type Indicators = {
   macd: { on: boolean; fast: number; slow: number; signal: number }
   atr: { on: boolean; period: number }
   vwap: boolean
+  stochastic: { on: boolean; period: number; smooth: number; d: number }
+  obv: boolean
+  ichimoku: { on: boolean; tenkan: number; kijun: number; senkou: number }
+  supertrend: { on: boolean; period: number; mult: number }
+  pivots: boolean
 }
 
 export type ChartSettings = { type: ChartType; scale: ChartScale; timeframe: Timeframe; indicators: Indicators }
@@ -32,6 +37,11 @@ export const DEFAULT_SETTINGS: ChartSettings = {
     macd: { on: false, fast: 12, slow: 26, signal: 9 },
     atr: { on: false, period: 14 },
     vwap: false,
+    stochastic: { on: false, period: 14, smooth: 3, d: 3 },
+    obv: false,
+    ichimoku: { on: false, tenkan: 9, kijun: 26, senkou: 52 },
+    supertrend: { on: false, period: 10, mult: 3 },
+    pivots: false,
   },
 }
 

@@ -170,3 +170,154 @@ export function heikinAshi<B extends { open: number; high: number; low: number; 
   }
   return out
 }
+
+type Hlc = { high: number; low: number; close: number }
+
+/** Highest high and lowest low over the last `period` bars (null before enough bars). */
+function channel(bars: Hlc[], i: number, period: number): { high: number; low: number } | null {
+  if (i < period - 1) return null
+  let high = -Infinity
+  let low = Infinity
+  for (let j = i - period + 1; j <= i; j++) {
+    high = Math.max(high, bars[j].high)
+    low = Math.min(low, bars[j].low)
+  }
+  return { high, low }
+}
+
+/** Simple moving average of a series with gaps (null until `period` values in a row). */
+function smaOf(values: Series, period: number): Series {
+  return values.map((_, i) => {
+    if (i < period - 1) return null
+    let sum = 0
+    for (let j = i - period + 1; j <= i; j++) {
+      const v = values[j]
+      if (v === null) return null
+      sum += v
+    }
+    return sum / period
+  })
+}
+
+export type Stochastic = { k: Series; d: Series }
+
+/** Slow stochastic: where the close sits in the range of the last `period` bars (0-100), smoothed, and its average %D. */
+export function stochastic(bars: Hlc[], period = 14, smooth = 3, dPeriod = 3): Stochastic {
+  const raw: Series = bars.map((b, i) => {
+    const c = channel(bars, i, period)
+    if (!c) return null
+    return c.high === c.low ? 50 : ((b.close - c.low) / (c.high - c.low)) * 100
+  })
+  const k = smaOf(raw, smooth)
+  return { k, d: smaOf(k, dPeriod) }
+}
+
+/** On-balance volume: the volume added on up closes and taken away on down closes. */
+export function obv(bars: { close: number; volume: number }[]): Series {
+  let total = 0
+  return bars.map((b, i) => {
+    if (i > 0) total += b.close > bars[i - 1].close ? b.volume : b.close < bars[i - 1].close ? -b.volume : 0
+    return total
+  })
+}
+
+export type Ichimoku = {
+  tenkan: Series
+  kijun: Series
+  /** Leading spans, already shifted `kijun` bars forward: index i is plotted at bar i (beyond the last bar too). */
+  spanA: Series
+  spanB: Series
+  /** The close shifted `kijun` bars back. */
+  chikou: Series
+  /** How many bars the leading spans go past the last bar. */
+  shift: number
+}
+
+/** Ichimoku cloud (conversion line, base line, leading spans A and B, lagging span). */
+export function ichimoku(bars: Hlc[], tenkanPeriod = 9, kijunPeriod = 26, senkouPeriod = 52): Ichimoku {
+  const mid = (period: number): Series =>
+    bars.map((_, i) => {
+      const c = channel(bars, i, period)
+      return c ? (c.high + c.low) / 2 : null
+    })
+  const tenkan = mid(tenkanPeriod)
+  const kijun = mid(kijunPeriod)
+  const spanBRaw = mid(senkouPeriod)
+  const shift = kijunPeriod
+  const n = bars.length + shift
+  const spanA: Series = Array.from({ length: n }, (_, i) => {
+    const j = i - shift
+    return j >= 0 && tenkan[j] !== null && kijun[j] !== null ? ((tenkan[j] as number) + (kijun[j] as number)) / 2 : null
+  })
+  const spanB: Series = Array.from({ length: n }, (_, i) => (i - shift >= 0 ? spanBRaw[i - shift] : null))
+  const chikou: Series = bars.map((_, i) => (i + shift < bars.length ? bars[i + shift].close : null))
+  return { tenkan, kijun, spanA, spanB, chikou, shift }
+}
+
+export type Supertrend = { value: Series; up: (boolean | null)[] }
+
+/** Supertrend: a trailing stop `mult` ATRs from the middle of the bar, below the price in an uptrend and above it in a downtrend. */
+export function supertrend(bars: Hlc[], period = 10, mult = 3): Supertrend {
+  const range = atr(bars, period)
+  const value: Series = bars.map(() => null)
+  const up: (boolean | null)[] = bars.map(() => null)
+  let upper = 0
+  let lower = 0
+  let trendUp = true
+  let started = false
+  bars.forEach((b, i) => {
+    const a = range[i]
+    if (a === null) return
+    const mid = (b.high + b.low) / 2
+    const basicUpper = mid + mult * a
+    const basicLower = mid - mult * a
+    const prevClose = bars[i - 1]?.close ?? b.close
+    if (!started) {
+      upper = basicUpper
+      lower = basicLower
+      trendUp = b.close >= mid
+      started = true
+    } else {
+      // The bands only tighten while the price stays on their side.
+      upper = basicUpper < upper || prevClose > upper ? basicUpper : upper
+      lower = basicLower > lower || prevClose < lower ? basicLower : lower
+      if (trendUp && b.close < lower) trendUp = false
+      else if (!trendUp && b.close > upper) trendUp = true
+    }
+    value[i] = trendUp ? lower : upper
+    up[i] = trendUp
+  })
+  return { value, up }
+}
+
+export type Pivots = { p: Series; r1: Series; s1: Series; r2: Series; s2: Series }
+
+/**
+ * Classic floor pivots: each period (a day, a month or a year, given by `periodOf`) gets the levels
+ * computed from the previous period's high, low and close. Null over the first period.
+ */
+export function pivots(bars: (Hlc & { time: number })[], periodOf: (time: number) => number): Pivots {
+  const out: Pivots = { p: [], r1: [], s1: [], r2: [], s2: [] }
+  let current: number | null = null
+  let acc: Hlc | null = null
+  let levels: [number, number, number, number, number] | null = null
+  for (const b of bars) {
+    const period = periodOf(b.time)
+    if (period !== current) {
+      if (acc) {
+        const p = (acc.high + acc.low + acc.close) / 3
+        levels = [p, 2 * p - acc.low, 2 * p - acc.high, p + (acc.high - acc.low), p - (acc.high - acc.low)]
+      }
+      current = period
+      acc = { high: b.high, low: b.low, close: b.close }
+    } else if (acc) {
+      acc = { high: Math.max(acc.high, b.high), low: Math.min(acc.low, b.low), close: b.close }
+    }
+    out.p.push(levels?.[0] ?? null)
+    out.r1.push(levels?.[1] ?? null)
+    out.s1.push(levels?.[2] ?? null)
+    out.r2.push(levels?.[3] ?? null)
+    out.s2.push(levels?.[4] ?? null)
+  }
+  return out
+}

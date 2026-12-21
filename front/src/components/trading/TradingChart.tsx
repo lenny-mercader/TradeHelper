@@ -21,9 +21,24 @@ import { Link } from 'react-router'
 import { formatLocal, formatPercent, trendClass } from '../../format'
 import { useApi } from '../../hooks/useApi'
 import { usePolling } from '../../hooks/usePolling'
-import { type BarSet, isIntraday, loadBars, TIMEFRAMES } from '../../trading/bars'
+import { barSpacing, type BarSet, isIntraday, loadBars, TIMEFRAMES } from '../../trading/bars'
 import { DrawingLayer, TimeAxis } from '../../trading/drawings'
-import { atr, bollinger, ema, heikinAshi, macd, rsi, type Series, sma, vwap } from '../../trading/indicators'
+import {
+  atr,
+  bollinger,
+  ema,
+  heikinAshi,
+  ichimoku,
+  macd,
+  obv,
+  pivots,
+  rsi,
+  type Series,
+  sma,
+  stochastic,
+  supertrend,
+  vwap,
+} from '../../trading/indicators'
 import { type ChartScale, type ChartSettings, type ChartType, type Indicators } from '../../trading/settings'
 import { Status } from '../Status'
 import type { DrawHub, SyncHub } from './sync'
@@ -254,6 +269,60 @@ export function TradingChart({
     }
     // Only with volumes (none on some indices): VWAP of each day intraday, of the whole chart daily.
     if (ind.vwap && bars.some((b) => b.volume > 0)) overlay(vwap(bars, isIntraday(tf)), colors.series[2], 'VWAP')
+    if (ind.ichimoku?.on) {
+      const ich = ichimoku(bars, ind.ichimoku.tenkan, ind.ichimoku.kijun, ind.ichimoku.senkou)
+      // The leading spans go past the last bar: future times one bar apart, as the drawings' axis does.
+      const step = barSpacing(bars)
+      const lastTime = bars[bars.length - 1]?.time ?? 0
+      const timeAt = (i: number) => (i < bars.length ? bars[i].time : lastTime + (i - bars.length + 1) * step) as UTCTimestamp
+      const ahead = (values: Series) =>
+        values.flatMap((v, i) => (v === null ? [] : [{ time: timeAt(i), value: v }]))
+      overlay(ich.tenkan, colors.series[0], 'Tenkan')
+      overlay(ich.kijun, colors.series[3], 'Kijun')
+      overlay(ich.chikou, colors.series[5], 'Chikou')
+      const spanStyle = { lineWidth: 1 as const, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false }
+      add(chart.addSeries(LineSeries, { ...spanStyle, color: colors.up, title: 'SSA' })).setData(ahead(ich.spanA))
+      add(chart.addSeries(LineSeries, { ...spanStyle, color: colors.down, title: 'SSB' })).setData(ahead(ich.spanB))
+    }
+    if (ind.supertrend?.on) {
+      const st = supertrend(bars, ind.supertrend.period, ind.supertrend.mult)
+      const s = add(
+        chart.addSeries(LineSeries, {
+          lineWidth: 2,
+          title: 'ST',
+          lastValueVisible: false,
+          priceLineVisible: false,
+          crosshairMarkerVisible: false,
+        }),
+      )
+      // Green below the price in an uptrend, red above it in a downtrend; a gap where it flips.
+      s.setData(
+        bars.flatMap((b, i) => {
+          const v = st.value[i]
+          if (v === null) return []
+          const flip = i > 0 && st.up[i - 1] !== null && st.up[i - 1] !== st.up[i]
+          return flip
+            ? [{ time: b.time as UTCTimestamp }]
+            : [{ time: b.time as UTCTimestamp, value: v, color: st.up[i] ? colors.up : colors.down }]
+        }),
+      )
+    }
+    if (ind.pivots) {
+      // Levels from the previous day intraday, the previous month on daily bars, the previous year on weekly ones.
+      const step = barSpacing(bars)
+      const periodOf = (time: number) => {
+        const d = new Date(time * 1000)
+        if (step < 86400) return Math.floor(time / 86400)
+        if (step < 5 * 86400) return d.getUTCFullYear() * 12 + d.getUTCMonth()
+        return d.getUTCFullYear()
+      }
+      const pv = pivots(bars, periodOf)
+      overlay(pv.r2, colors.down, 'R2')
+      overlay(pv.r1, colors.down, 'R1')
+      overlay(pv.p, colors.text, 'P')
+      overlay(pv.s1, colors.up, 'S1')
+      overlay(pv.s2, colors.up, 'S2')
+    }
 
     let pane = 1
     if (ind.rsi.on) {
@@ -281,8 +350,24 @@ export function TradingChart({
       add(chart.addSeries(LineSeries, { color: colors.series[2], lineWidth: 1, title: `ATR ${ind.atr.period}` }, pane)).setData(
         line(bars, atr(bars, ind.atr.period)),
       )
+      pane++
     }
-    // Price pane 3x the height of each indicator pane (RSI, MACD, ATR).
+    if (ind.stochastic?.on) {
+      const st = stochastic(bars, ind.stochastic.period, ind.stochastic.smooth, ind.stochastic.d)
+      const k = add(chart.addSeries(LineSeries, { color: colors.series[0], lineWidth: 1, title: '%K' }, pane))
+      k.setData(line(bars, st.k))
+      k.createPriceLine({ price: 80, color: colors.grid, lineStyle: 2, axisLabelVisible: false, title: '' })
+      k.createPriceLine({ price: 20, color: colors.grid, lineStyle: 2, axisLabelVisible: false, title: '' })
+      add(chart.addSeries(LineSeries, { color: colors.series[1], lineWidth: 1, title: '%D' }, pane)).setData(line(bars, st.d))
+      pane++
+    }
+    if (ind.obv && bars.some((b) => b.volume > 0)) {
+      add(
+        chart.addSeries(LineSeries, { color: colors.series[4], lineWidth: 1, title: 'OBV', priceFormat: { type: 'volume' } }, pane),
+      ).setData(line(bars, obv(bars)))
+      pane++
+    }
+    // Price pane 3x the height of each indicator pane (RSI, MACD, ATR, stochastic, OBV).
     chart.panes().forEach((p, i) => p.setStretchFactor(i === 0 ? 3 : 1))
     extraRef.current = extra
 
@@ -494,7 +579,20 @@ function NumberField({
 
 function IndicatorMenu({ value, onChange }: { value: Indicators; onChange: (v: Indicators) => void }) {
   const t = useT()
-  const count = [value.sma.on, value.ema.on, value.bollinger.on, value.vwap, value.rsi.on, value.macd.on, value.atr.on].filter(Boolean).length
+  const count = [
+    value.sma.on,
+    value.ema.on,
+    value.bollinger.on,
+    value.vwap,
+    value.ichimoku.on,
+    value.supertrend.on,
+    value.pivots,
+    value.rsi.on,
+    value.macd.on,
+    value.atr.on,
+    value.stochastic.on,
+    value.obv,
+  ].filter(Boolean).length
   const set = <K extends keyof Indicators>(key: K, patch: Partial<Indicators[K]> | boolean) =>
     onChange({
       ...value,
@@ -535,6 +633,27 @@ function IndicatorMenu({ value, onChange }: { value: Indicators; onChange: (v: I
           <input type="checkbox" checked={value.vwap} onChange={(e) => set('vwap', e.target.checked)} />
           VWAP
         </label>
+        <div className="indicator-row" title={t.chart.ichimokuHint}>
+          <label>
+            <input type="checkbox" checked={value.ichimoku.on} onChange={(e) => set('ichimoku', { on: e.target.checked })} />
+            Ichimoku
+          </label>
+          <NumberField label={t.chart.tenkan} value={value.ichimoku.tenkan} onChange={(tenkan) => set('ichimoku', { tenkan })} />
+          <NumberField label={t.chart.kijun} value={value.ichimoku.kijun} onChange={(kijun) => set('ichimoku', { kijun })} />
+          <NumberField label={t.chart.senkou} value={value.ichimoku.senkou} onChange={(senkou) => set('ichimoku', { senkou })} />
+        </div>
+        <div className="indicator-row" title={t.chart.supertrendHint}>
+          <label>
+            <input type="checkbox" checked={value.supertrend.on} onChange={(e) => set('supertrend', { on: e.target.checked })} />
+            Supertrend
+          </label>
+          <NumberField label={t.chart.period} value={value.supertrend.period} onChange={(period) => set('supertrend', { period })} />
+          <NumberField label={t.chart.multiplier} value={value.supertrend.mult} min={0.5} max={10} step={0.5} onChange={(mult) => set('supertrend', { mult })} />
+        </div>
+        <label className="indicator-row" title={t.chart.pivotsHint}>
+          <input type="checkbox" checked={value.pivots} onChange={(e) => set('pivots', e.target.checked)} />
+          {t.chart.pivots}
+        </label>
         <div className="indicator-row">
           <label>
             <input type="checkbox" checked={value.rsi.on} onChange={(e) => set('rsi', { on: e.target.checked })} />
@@ -558,6 +677,19 @@ function IndicatorMenu({ value, onChange }: { value: Indicators; onChange: (v: I
           </label>
           <NumberField label={t.chart.period} value={value.atr.period} onChange={(period) => set('atr', { period })} />
         </div>
+        <div className="indicator-row" title={t.chart.stochasticHint}>
+          <label>
+            <input type="checkbox" checked={value.stochastic.on} onChange={(e) => set('stochastic', { on: e.target.checked })} />
+            {t.chart.stochastic}
+          </label>
+          <NumberField label={t.chart.period} value={value.stochastic.period} onChange={(period) => set('stochastic', { period })} />
+          <NumberField label={t.chart.smoothing} value={value.stochastic.smooth} max={20} onChange={(smooth) => set('stochastic', { smooth })} />
+          <NumberField label="%D" value={value.stochastic.d} max={20} onChange={(d) => set('stochastic', { d })} />
+        </div>
+        <label className="indicator-row" title={t.chart.obvHint}>
+          <input type="checkbox" checked={value.obv} onChange={(e) => set('obv', e.target.checked)} />
+          OBV
+        </label>
       </div>
     </details>
   )
