@@ -168,6 +168,7 @@ export function ProfileSections({ profile, currency }: Props) {
   const t = useT()
   return (
     <section className="panel profile-sections" aria-label={t.profile.tabsLabel}>
+      <h2>{t.profile.fundamentals}</h2>
       <Status loading={profile.loading} error={profile.error} />
       {profile.data && (
         <>

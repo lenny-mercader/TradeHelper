@@ -297,6 +297,7 @@ export const zh: Messages = {
     colVolume: '成交额',
   },
   profile: {
+    fundamentals: '基本面',
     tabsLabel: '更多信息',
     tabs: { profile: '概况', valuation: '估值', analysts: '分析师', dividend: '股息', market: '市场' },
     recommendation: {

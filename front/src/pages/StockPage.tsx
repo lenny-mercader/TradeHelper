@@ -185,7 +185,14 @@ export function StockPage() {
             </div>
 
             <aside className="split-side stock-ticket" aria-labelledby="stock-ticket-title">
-              <h2 id="stock-ticket-title" className="eyebrow stock-ticket-title">{t.stock.actionsLabel}</h2>
+              <div className="stock-ticket-head">
+                <h2 id="stock-ticket-title" className="eyebrow stock-ticket-title">{t.stock.actionsLabel}</h2>
+                {/* The price stays in sight while the page scrolls: the ticket is sticky. */}
+                <p className="stock-ticket-quote">
+                  <span>{formatEur(q.close)}</span>
+                  <span className={trendClass(q.change_percent)}>{formatPercent(q.change_percent)}</span>
+                </p>
+              </div>
               <TradePanel quote={q} />
               <RealOrderPanel quote={q} />
               <PositionSizer quote={q} />

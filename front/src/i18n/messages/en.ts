@@ -303,6 +303,7 @@ export const en: Messages = {
     colVolume: 'Volume',
   },
   profile: {
+    fundamentals: 'Fundamentals',
     tabsLabel: 'More information',
     tabs: { profile: 'Profile', valuation: 'Valuation', analysts: 'Analysts', dividend: 'Dividend', market: 'Market' },
     recommendation: {

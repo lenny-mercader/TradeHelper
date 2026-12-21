@@ -306,6 +306,7 @@ export const ru: Messages = {
     colVolume: 'Объём',
   },
   profile: {
+    fundamentals: 'Фундаментальные показатели',
     tabsLabel: 'Дополнительная информация',
     tabs: { profile: 'Профиль', valuation: 'Оценка', analysts: 'Аналитики', dividend: 'Дивиденды', market: 'Рынок' },
     recommendation: {

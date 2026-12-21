@@ -304,6 +304,7 @@ export const es: Messages = {
     colVolume: 'Volumen',
   },
   profile: {
+    fundamentals: 'Fundamentales',
     tabsLabel: 'Información adicional',
     tabs: { profile: 'Perfil', valuation: 'Valoración', analysts: 'Analistas', dividend: 'Dividendo', market: 'Mercado' },
     recommendation: {

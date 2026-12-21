@@ -305,6 +305,7 @@ export const fr = {
     colVolume: 'Volume',
   },
   profile: {
+    fundamentals: 'Fondamentaux',
     tabsLabel: 'Informations complémentaires',
     tabs: { profile: 'Profil', valuation: 'Valorisation', analysts: 'Analystes', dividend: 'Dividende', market: 'Marché' },
     recommendation: {
