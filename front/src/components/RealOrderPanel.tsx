@@ -29,7 +29,7 @@ export function RealOrderPanel({ quote }: { quote: Quote }) {
         <>
           <Status loading={accounts.loading} error={accounts.error} />
           {accounts.data && list.length === 0 && (
-            <p>
+            <p className="small real-order-empty">
               {t.real.placedNoAccount} <Link to="/portfolio">{t.site.nav.portfolio}</Link>.
             </p>
           )}

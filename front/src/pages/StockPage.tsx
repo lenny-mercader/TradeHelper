@@ -100,7 +100,28 @@ export function StockPage() {
                 {q.exchange ? ` · ${q.exchange}` : ''}
                 {q.currency ? ` · ${q.currency}` : ''}
               </span>
-              <h1>{q.name ?? q.symbol}</h1>
+              {/* The name and the price on one line: the price is read first, beside the name. */}
+              <div className="stock-hero-headline">
+                <h1>{q.name ?? q.symbol}</h1>
+                <div className="stock-hero-quote">
+                  <p className="stock-price">
+                    <span className="stock-price-value">{formatEur(q.close)}</span>
+                    <span className={`stock-change ${trendClass(q.change_percent)}`}>{formatPercent(q.change_percent)}</span>
+                  </p>
+                  <p className="muted small stock-price-when">
+                    <MarketBadge status={status} />
+                    {status && <span aria-hidden="true"> · </span>}
+                    {lq?.recent ? (
+                      <>
+                        {t.session.live(formatDate(lq.session_date))} · {t.session.delayed(formatTime(lq.as_of))}
+                      </>
+                    ) : (
+                      t.session.closeOf(formatDate(lq ? lq.session_date : q.date))
+                    )}
+                  </p>
+                  {lq && <p className="muted small live-note">{t.stock.liveNote}</p>}
+                </div>
+              </div>
               {profile.data && (profile.data.sector || profile.data.country) && (
                 <p className="stock-tags">
                   {profile.data.sector && (
@@ -141,25 +162,6 @@ export function StockPage() {
               >
                 {t.stock.advancedChart}
               </Link>
-            </div>
-
-            <div className="stock-hero-quote">
-              <p className="stock-price">
-                <span className="stock-price-value">{formatEur(q.close)}</span>
-                <span className={`stock-change ${trendClass(q.change_percent)}`}>{formatPercent(q.change_percent)}</span>
-              </p>
-              <p className="muted small stock-price-when">
-                <MarketBadge status={status} />
-                {status && <span aria-hidden="true"> · </span>}
-                {lq?.recent ? (
-                  <>
-                    {t.session.live(formatDate(lq.session_date))} · {t.session.delayed(formatTime(lq.as_of))}
-                  </>
-                ) : (
-                  t.session.closeOf(formatDate(lq ? lq.session_date : q.date))
-                )}
-              </p>
-              {lq && <p className="muted small live-note">{t.stock.liveNote}</p>}
             </div>
 
             {profile.data?.week52_low != null && profile.data.week52_high != null && q.close_local != null && (

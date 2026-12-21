@@ -6756,3 +6756,103 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
     grid-template-columns: minmax(0, 1fr) 72px 62px;
   }
 }
+
+/* Hero, v2: the name and the price share one line (the price hangs its session line under it);
+   the actions top right, the 52-week range bottom right. */
+.stock-hero {
+  grid-template-areas:
+    'id actions'
+    'id range';
+}
+
+.stock-hero-headline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 28px;
+  margin: 6px 0 8px;
+}
+
+.stock-hero-headline h1 {
+  margin: 0;
+}
+
+.stock-hero .stock-hero-quote {
+  grid-area: auto;
+  min-width: 0;
+}
+
+.stock-hero .stock-hero-headline .stock-price {
+  margin: 0;
+}
+
+.stock-hero .stock-hero-headline .stock-price .stock-price-value {
+  font-size: clamp(2.2rem, 2.4vw + 1rem, 3rem);
+}
+
+.stock-hero .stock-price-when {
+  margin-top: 2px;
+}
+
+.stock-hero .range-bar {
+  align-self: end;
+}
+
+@media (max-width: 767px) {
+  .stock-hero {
+    grid-template-areas: 'id' 'range' 'actions';
+  }
+
+  .stock-hero-headline {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Mid widths: the name and the price get the full width; the actions and the range share the next row. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .stock-hero {
+    grid-template-areas:
+      'id id'
+      'actions range';
+    align-items: end;
+  }
+
+  .stock-hero-actions {
+    justify-content: flex-start;
+  }
+}
+
+/* Ticket: the sizer's fields two by two at the column's width; the no-account note stays quiet. */
+.stock-ticket .position-sizer .form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.stock-ticket .form-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.stock-ticket .form-grid :is(input, select) {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+}
+
+.stock-ticket .position-sizer .stats {
+  margin: 14px 0 0;
+}
+
+.stock-ticket .real-order-empty {
+  margin: 10px 0 0;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.stock-ticket .position-sizer .form-grid label:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
