@@ -424,7 +424,8 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
         />
       )}
       {view === 'line' && series && points.length >= 2 && (
-        <ResponsiveContainer width="100%" height={340}>
+        <div className="price-chart-plot">
+        <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={points.map((p, i) => ({ ...p, i }))} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
             <defs>
               <linearGradient id="price-fill" x1="0" y1="0" x2="0" y2="1">
@@ -493,6 +494,7 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
             />
           </AreaChart>
         </ResponsiveContainer>
+        </div>
       )}
       {intraday && series && view === 'line' && (
         <p className="muted small">{t.priceChart.note}</p>

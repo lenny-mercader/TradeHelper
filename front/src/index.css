@@ -6346,3 +6346,155 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
     min-width: 0;
   }
 }
+
+/* ==== Stock page chart: title and performance, then the toolbar, then the plot ==== */
+.price-chart .price-chart-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px 16px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--grid);
+}
+
+.price-chart .price-chart-head > div:first-child {
+  grid-column: 1;
+}
+
+.price-chart .price-chart-head > .view-switch {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+}
+
+.price-chart .price-chart-head > .range-picker {
+  grid-column: 1;
+  justify-self: start;
+}
+
+.price-chart .price-chart-head > .range-picker + .segmented {
+  grid-column: 2;
+  justify-self: end;
+}
+
+.price-chart .price-chart-head h2 {
+  margin: 0 0 4px;
+}
+
+.price-chart .price-chart-head > div:first-child > span > strong {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.price-chart-plot {
+  height: 340px;
+}
+
+@media (min-width: 1100px) {
+  .price-chart-plot,
+  .candle-chart {
+    height: clamp(340px, 52vh, 480px);
+  }
+
+  .candle-chart.with-rsi {
+    height: clamp(500px, 70vh, 640px);
+  }
+}
+
+@media (max-width: 767px) {
+  .price-chart .price-chart-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .price-chart .price-chart-head > * {
+    grid-column: 1 !important;
+    grid-row: auto !important;
+    justify-self: start !important;
+  }
+
+  .price-chart-plot {
+    height: 280px;
+  }
+}
+
+.stock-hero .live-note {
+  max-width: 60ch;
+  margin: 6px 0 0;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  opacity: 0.8;
+}
+
+/* The alert form in the ticket: direction, level and button stacked to the column's width. */
+.stock-ticket .alert-panel .order-form-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.stock-ticket .alert-panel .segmented {
+  display: flex;
+}
+
+.stock-ticket .alert-panel .segmented button {
+  flex: 1;
+}
+
+.stock-ticket .alert-price {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.stock-ticket .alert-panel > .muted.small:last-child {
+  margin-bottom: 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+/* The order form in the ticket: the close button stays beside the title, the order sides sit on
+   an even grid, and every field takes the column's width. */
+.stock-ticket .page-head {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stock-ticket .page-head h2 {
+  min-width: 0;
+}
+
+.stock-ticket .page-head > button {
+  flex: 0 0 auto;
+}
+
+.stock-ticket .order-form .segmented {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+}
+
+.stock-ticket .order-form .segmented button {
+  text-align: center;
+}
+
+.stock-ticket .order-form label {
+  width: 100%;
+}
+
+.stock-ticket .order-form :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  width: 100%;
+  max-width: none;
+}
+
+.stock-ticket .order-form .segmented {
+  border-radius: var(--radius);
+}
+
+.stock-ticket .order-form .segmented button {
+  border-radius: 7px;
+  line-height: 1.25;
+}

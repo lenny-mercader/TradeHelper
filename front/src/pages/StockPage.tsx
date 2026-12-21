@@ -159,6 +159,7 @@ export function StockPage() {
                   t.session.closeOf(formatDate(lq ? lq.session_date : q.date))
                 )}
               </p>
+              {lq && <p className="muted small live-note">{t.stock.liveNote}</p>}
             </div>
 
             {profile.data?.week52_low != null && profile.data.week52_high != null && q.close_local != null && (
@@ -172,7 +173,6 @@ export function StockPage() {
           </section>
 
           <KeyFigures q={q} profile={profile.data} pro={pro} />
-          {lq && <p className="muted small live-note">{t.stock.liveNote}</p>}
 
           {/* Wide screens: the chart and the reading on the left, the ways to act (orders, sizing,
               alert) in a column on the right. Narrow ones: one column, in this order. */}
