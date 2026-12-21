@@ -6362,7 +6362,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
   grid-column: 1;
 }
 
-.price-chart .price-chart-head > .view-switch {
+.price-chart .price-chart-head > .price-chart-views {
   grid-column: 2;
   grid-row: 1;
   justify-self: end;
@@ -6906,7 +6906,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
   margin-right: auto;
 }
 
-:root:not([data-mode='pro']) .price-chart .price-chart-head > .view-switch {
+:root:not([data-mode='pro']) .price-chart .price-chart-head > .price-chart-views {
   order: 3;
 }
 
@@ -7009,7 +7009,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
     justify-self: auto !important;
   }
 
-  :root:not([data-mode='pro']) .price-chart .price-chart-head > .view-switch {
+  :root:not([data-mode='pro']) .price-chart .price-chart-head > .price-chart-views {
     order: 1;
   }
 
@@ -7073,4 +7073,183 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
   :root:not([data-mode='pro']) .price-chart-plot {
     height: clamp(200px, calc(100vh - 615px), 400px);
   }
+}
+
+/* ==== Stock page: the full-screen chart link beside the line/candles switch; compact hero buttons ==== */
+.price-chart-views {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.price-chart-views .view-switch {
+  margin-left: 0;
+}
+
+.chart-advanced-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  font-size: 0.74rem;
+  line-height: 1;
+  color: var(--muted);
+  white-space: nowrap;
+  text-decoration: none;
+  border: 1px solid var(--grid);
+  border-radius: 999px;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.chart-advanced-link:hover,
+.chart-advanced-link:focus-visible {
+  color: var(--text);
+  border-color: var(--accent);
+}
+
+.chart-advanced-link > span[aria-hidden] {
+  font-size: 0.9rem;
+}
+
+:root .stock-hero .stock-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: auto;
+}
+
+:root .stock-hero .stock-hero-actions > button {
+  min-height: 0;
+  padding: 7px 14px;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  /* Phones: the link shrinks to its icon (its name stays for screen readers). */
+  .chart-advanced-link {
+    padding: 6px 9px;
+  }
+
+  .chart-advanced-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  :root .stock-hero .stock-hero-actions > button {
+    min-height: 34px;
+  }
+}
+
+/* Simple mode: the head stays on one line with the link beside the switch. */
+:root:not([data-mode='pro']) .price-chart-views {
+  gap: 6px;
+}
+
+:root:not([data-mode='pro']) .chart-advanced-link {
+  padding: 6px 10px;
+  font-size: 0.7rem;
+}
+
+/* Simple mode head: the change with the switch and link, then the periods on their own row. */
+:root:not([data-mode='pro']) .price-chart .price-chart-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+:root:not([data-mode='pro']) .price-chart .price-chart-head > div:first-child {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  margin-right: 0;
+}
+
+:root:not([data-mode='pro']) .price-chart .price-chart-head > .price-chart-views {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  justify-self: end !important;
+}
+
+:root:not([data-mode='pro']) .price-chart .price-chart-head > .range-picker {
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  justify-self: start !important;
+}
+
+:root:not([data-mode='pro']) .price-chart-plot {
+  height: clamp(220px, calc(100vh - 562px), 560px);
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  :root:not([data-mode='pro']) .candle-chart {
+    height: clamp(220px, calc(100vh - 562px), 560px);
+  }
+}
+
+@media (min-width: 1100px) {
+  :root:not([data-mode='pro']) .price-chart-plot,
+  :root:not([data-mode='pro']) .candle-chart {
+    height: clamp(240px, calc(100vh - 512px), 600px);
+  }
+}
+
+@media (max-width: 767px) {
+  :root:not([data-mode='pro']) .price-chart .price-chart-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root:not([data-mode='pro']) .price-chart .price-chart-head > .price-chart-views {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    justify-self: start !important;
+  }
+
+  :root:not([data-mode='pro']) .price-chart .price-chart-head > .range-picker {
+    grid-row: 3 !important;
+    justify-self: stretch !important;
+  }
+
+  /* Phones, simple mode: the link has room for its name on the switch's row. */
+  :root:not([data-mode='pro']) .chart-advanced-label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+  }
+
+  :root:not([data-mode='pro']) .price-chart-plot {
+    height: clamp(170px, calc(100vh - 650px), 400px);
+  }
+}
+
+@media (max-width: 767px) {
+  :root .stock-hero .stock-hero-actions {
+    justify-content: flex-start;
+  }
+
+  :root .price-chart .price-chart-views .view-switch,
+  .chart-advanced-link {
+    min-height: 34px;
+  }
+}
+
+/* Pro head: the periods and the bar lengths share the second row's full width. */
+.price-chart .price-chart-head > .range-picker {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-self: start;
+}
+
+.price-chart .price-chart-head > .range-picker + .segmented {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  justify-self: end;
 }

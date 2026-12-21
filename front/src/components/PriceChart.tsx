@@ -15,6 +15,7 @@ import { formatDate, formatEur, formatLocal, formatPercent, formatTime, trendCla
 import { useApi } from '../hooks/useApi'
 import { usePolling } from '../hooks/usePolling'
 import { useMediaQuery } from '../hooks/useMediaQuery'
+import { Link } from 'react-router'
 import { useT } from '../i18n/context'
 import { intlTag } from '../i18n/locale'
 import { Status } from './Status'
@@ -161,6 +162,8 @@ type Props = {
   currency: string | null
   history: HistoryPoint[]
   live: LiveQuote | null
+  /** The full-screen chart of this stock, with every tool (the comparator's chart). */
+  advancedTo?: string
 }
 
 const INDICATORS_KEY = 'priceChart.indicators'
@@ -174,7 +177,7 @@ function storedIndicators(): IndicatorId[] {
   }
 }
 
-export function PriceChart({ symbol, currency, history, live }: Props) {
+export function PriceChart({ symbol, currency, history, live, advancedTo }: Props) {
   const t = useT()
   const tag = intlTag()
   const { dayShort, monthYear, year, dayTime } = useMemo(() => dateFormats(tag), [tag])
@@ -309,17 +312,25 @@ export function PriceChart({ symbol, currency, history, live }: Props) {
             </span>
           )}
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={view === 'candles'}
-          aria-label={t.priceChart.candleSwitch}
-          className="view-switch"
-          onClick={toggleView}
-        >
-          <span className={view === 'line' ? 'on' : ''}>{t.priceChart.lineView}</span>
-          <span className={view === 'candles' ? 'on' : ''}>{t.chart.candles}</span>
-        </button>
+        <div className="price-chart-views">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={view === 'candles'}
+            aria-label={t.priceChart.candleSwitch}
+            className="view-switch"
+            onClick={toggleView}
+          >
+            <span className={view === 'line' ? 'on' : ''}>{t.priceChart.lineView}</span>
+            <span className={view === 'candles' ? 'on' : ''}>{t.chart.candles}</span>
+          </button>
+          {advancedTo && (
+            <Link className="chart-advanced-link" to={advancedTo} title={t.stock.advancedChartHint}>
+              <span aria-hidden="true">⤢</span>
+              <span className="chart-advanced-label">{t.stock.advancedChart}</span>
+            </Link>
+          )}
+        </div>
         <div className="segmented range-picker" role="group" aria-label={t.priceChart.label}>
           {RANGES.map((id) => (
             <button

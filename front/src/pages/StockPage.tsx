@@ -148,14 +148,6 @@ export function StockPage() {
             <div className="actions stock-hero-actions">
               <FollowToggle symbol={q.symbol} variant="full" />
               <CompareToggle symbol={q.symbol} variant="full" />
-              <Link
-                className="button secondary"
-                // This stock alone, full screen, with every tool of the comparator's charts.
-                to={`${compareUrl([q.symbol], 'charts')}&full=1`}
-                title={t.stock.advancedChartHint}
-              >
-                {t.stock.advancedChart}
-              </Link>
             </div>
 
             {profile.data?.week52_low != null && profile.data.week52_high != null && q.close_local != null && (
@@ -175,7 +167,14 @@ export function StockPage() {
             <div className="split-main">
               <Status loading={history.loading} error={history.error} />
               {history.data && (
-                <PriceChart symbol={q.symbol} currency={q.currency} history={history.data} live={lq} />
+                <PriceChart
+                  symbol={q.symbol}
+                  currency={q.currency}
+                  history={history.data}
+                  live={lq}
+                  // This stock alone, full screen, with every tool of the comparator's charts.
+                  advancedTo={`${compareUrl([q.symbol], 'charts')}&full=1`}
+                />
               )}
               {/* The chart first: it is what the page is opened for; the figures follow it. */}
               <KeyFigures q={q} profile={profile.data} pro={pro} />
