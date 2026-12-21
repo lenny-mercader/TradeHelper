@@ -6704,3 +6704,33 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
     text-align: center;
   }
 }
+
+/* Mid widths (one page column): the ticket's tools sit two by two instead of stretching across. */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .split-side.stock-ticket {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stock-ticket > .stock-ticket-head {
+    grid-column: 1 / -1;
+  }
+
+  .split-side.stock-ticket > .panel:nth-child(even) {
+    border-right: 1px solid var(--grid);
+  }
+
+  .split-side.stock-ticket > .panel:nth-last-child(-n + 2):not(:nth-child(even)),
+  .split-side.stock-ticket > .panel:last-child {
+    border-bottom: 0;
+  }
+
+  .split-side.stock-ticket > .panel:last-child:nth-child(even) {
+    grid-column: 1 / -1;
+    border-right: 0;
+  }
+
+  .split-side.stock-ticket > .panel:nth-last-child(2):nth-child(even) {
+    border-bottom: 0;
+  }
+}
