@@ -5655,3 +5655,172 @@ button.link.account-delete {
     white-space: nowrap;
   }
 }
+
+/* ==== Design layer: the same quiet-luxury look, with a clearer hierarchy and finer finish ==== */
+
+/* Header: in its two-row form (below 1440px) the rows sit closer, so the sticky bar takes less
+   of the screen; the active section gets a firmer brass rule, hovered links draw it in. */
+@media (min-width: 768px) and (max-width: 1439px) {
+  .topbar {
+    row-gap: 2px;
+    padding-block: 10px 4px;
+  }
+}
+
+.topbar nav a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.2s ease;
+}
+
+.topbar nav a:hover::after,
+.topbar nav a.active::after {
+  transform: scaleX(1);
+}
+
+.topbar nav a:hover::after {
+  opacity: 0.45;
+}
+
+.topbar nav a.active::after {
+  opacity: 1;
+}
+
+/* Page titles: an editorial opening, a brass kicker led by a short rule, a larger serif title
+   and a hairline that closes the intro. */
+main h1:not(.sr-only) {
+  font-size: clamp(2.2rem, 2.4vw + 1rem, 3rem);
+  letter-spacing: -0.015em;
+}
+
+.page-intro {
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--grid);
+}
+
+.page-eyebrow {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+}
+
+.page-eyebrow::before {
+  content: '';
+  width: 22px;
+  height: 1px;
+  background: currentColor;
+}
+
+.page-intro .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.page-intro .eyebrow::before {
+  content: '';
+  width: 22px;
+  height: 1px;
+  background: currentColor;
+}
+
+.page-intro p {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+/* Panels: a touch more air, and section titles inside them lighter on their feet. */
+.panel {
+  padding: 24px 28px;
+}
+
+.panel > h2:first-child,
+.panel > header h2 {
+  margin-bottom: 16px;
+}
+
+/* Key figures: one ledger instead of separate boxes, cells divided by hairlines (the right and
+   bottom rules of the last column and row fall outside the frame and are clipped). */
+.stats {
+  gap: 0;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
+}
+
+.stats > div {
+  padding: 18px 22px 20px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: 1px 0 0 var(--grid), 0 1px 0 var(--grid);
+}
+
+.stats > div > span:first-child {
+  font-size: 0.72rem;
+  letter-spacing: 0.09em;
+}
+
+.stats strong {
+  font-size: 1.55rem;
+}
+
+/* Tables: the row under the pointer is picked out, column heads sit on a quiet band. */
+.data thead th {
+  background: color-mix(in srgb, var(--surface-2) 55%, transparent);
+}
+
+.data tbody tr {
+  transition: background 0.12s ease;
+}
+
+.data tbody tr:hover {
+  background: var(--hover);
+}
+
+/* The comparison table keeps its values next to their labels: as wide as its columns need,
+   not stretched across the page when only one or two stocks are compared. */
+.table-wrap:has(> .data.compare) {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.data.compare {
+  width: auto;
+  table-layout: auto;
+}
+
+.data.compare th:first-child {
+  min-width: 240px;
+}
+
+.data.compare thead th:not(:first-child),
+.data.compare td {
+  min-width: 150px;
+}
+
+/* Buttons: the ink pill lifts slightly under the pointer; quiet, no movement for reduced motion. */
+button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):hover,
+.button:hover {
+  box-shadow: 0 2px 10px rgb(0 0 0 / 12%);
+}
+
+@media (max-width: 767px) {
+  .panel {
+    padding: 20px 18px;
+  }
+
+  .page-intro {
+    padding-bottom: 18px;
+  }
+}
