@@ -1,9 +1,9 @@
 import { useAuth } from '@clerk/react'
-import { type CSSProperties, type FormEvent, type ReactNode, useState } from 'react'
+import { type FormEvent, type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import { realApi, type AccountKind, type RealAccount, type ImportResult, type RealSummary, type RealTrade, type TaxYear, type PortfolioRisk, BENCHMARKS, type TradePlan } from '../api'
+import { Figures, Positions, Section } from '../components/Book'
 import { PortfolioChart } from '../components/PortfolioChart'
-import { CompareToggle } from '../components/QuickActions'
 import { RealTradeForm } from '../components/RealTradeForm'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
@@ -13,13 +13,12 @@ import { formatDate, formatEur, formatLocal, formatNumber, formatPercent, format
 import { useApi } from '../hooks/useApi'
 import { useBenchmark } from '../hooks/useBenchmark'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useFirstRows } from '../hooks/useFirstRows'
 import { usePolling } from '../hooks/usePolling'
 import { useProMode } from '../hooks/useProMode'
 import { useT } from '../i18n/context'
 
 const KINDS: AccountKind[] = ['pea', 'cto', 'crypto']
-/** Rows shown before "Show all" in the long tables. */
-const FIRST_ROWS = 8
 
 /** The user's real accounts: what they traded at their broker, recorded here. */
 export function RealPortfolioPage() {
@@ -218,7 +217,14 @@ export function RealPortfolio({ userId }: { userId: string }) {
             {s && <Totals s={s} />}
           </div>
 
-          {s && <Positions s={s} pro={pro} />}
+          {s && (
+            <Positions
+              positions={s.positions}
+              pro={pro}
+              empty={t.real.noPosition}
+              under={(p) => s.plans[p.symbol] && <PlanLine plan={s.plans[p.symbol]} price={p.close_local ?? p.close} />}
+            />
+          )}
 
           <div className={pro ? undefined : 'book-folds'}>
             {s && s.positions.length > 0 && (
@@ -254,66 +260,6 @@ export function RealPortfolio({ userId }: { userId: string }) {
   )
 }
 
-/** A titled part of the page; folded (simple mode), one line with its headline figure. */
-function Section({
-  title,
-  note,
-  action,
-  folded,
-  children,
-}: {
-  title: string
-  note?: ReactNode
-  action?: ReactNode
-  folded: boolean
-  children: ReactNode
-}) {
-  if (folded) {
-    return (
-      <details className="book-fold">
-        <summary>
-          <h2>{title}</h2>
-          {note && <span className="muted small">{note}</span>}
-        </summary>
-        <div className="book-fold-body">
-          {children}
-          {action}
-        </div>
-      </details>
-    )
-  }
-  return (
-    <section className="book-section">
-      <div className="book-section-head">
-        <h2>{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  )
-}
-
-/** Key figures on one row, cells of equal width (`cells` of them: no hole on the last line). */
-function Figures({ cells, className = '', children }: { cells: number; className?: string; children: ReactNode }) {
-  return (
-    <div className={`stats book-stats ${className}`} style={{ '--cells': cells } as CSSProperties}>
-      {children}
-    </div>
-  )
-}
-
-/** The rows of a long table: the first ones, then all of them on demand. */
-function useFirstRows<T>(rows: T[]) {
-  const t = useT()
-  const [all, setAll] = useState(false)
-  const more = rows.length > FIRST_ROWS && (
-    <button type="button" className="link book-more" aria-expanded={all} onClick={() => setAll((a) => !a)}>
-      {all ? t.real.showLess : t.real.showAll(rows.length)}
-    </button>
-  )
-  return { rows: all ? rows : rows.slice(0, FIRST_ROWS), more }
-}
-
 /** What the head does not already say: the value and the unrealized gain are up there. */
 function Totals({ s }: { s: RealSummary }) {
   const t = useT()
@@ -344,92 +290,6 @@ function AnnualReturn({ r }: { r: PortfolioRisk }) {
       <strong className={trendClass(r.annual_return)}>{formatPercent(r.annual_return)}</strong>
       <span className="muted small">{t.real.riskVersus(BENCHMARKS[r.benchmark], formatPercent(r.market.annual_return))}</span>
     </div>
-  )
-}
-
-function Positions({ s, pro }: { s: RealSummary; pro: boolean }) {
-  const t = useT()
-  return (
-    <section className="book-section">
-      <div className="book-section-head">
-        <h2>{t.real.positions}</h2>
-      </div>
-      {s.positions.length === 0 ? (
-        <p className="muted">{t.real.noPosition}</p>
-      ) : (
-        <div className="table-wrap">
-          <table className="data book-positions">
-            <thead>
-              <tr>
-                <th className="left">{t.portfolio.colStock}</th>
-                {pro && <th className="hide-mobile">{t.portfolio.colQuantity}</th>}
-                {pro && (
-                  <th className="hide-mobile">
-                    <Term id="costBasis">{t.portfolio.colCost}</Term>
-                  </th>
-                )}
-                {pro && <th className="hide-mobile">{t.portfolio.colLast}</th>}
-                <th>{t.portfolio.colValue}</th>
-                <th className="book-nowrap">
-                  <Term id="pnl">{t.portfolio.colPnl}</Term>
-                </th>
-                {pro && (
-                  <th className="hide-mobile">
-                    <Term id="weight">{t.portfolio.colWeight}</Term>
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {s.positions.map((p) => (
-                <tr key={p.symbol}>
-                  <td className="left">
-                    <div className="book-stock">
-                      <CompareToggle symbol={p.symbol} />
-                      <div>
-                        {/* Simple mode: the company first, its code below. */}
-                        <Link className="book-stock-name" to={`/stock/${encodeURIComponent(p.symbol)}`}>
-                          {pro ? p.symbol : (p.name ?? p.symbol)}
-                        </Link>
-                        {p.name && <div className="muted small book-stock-name">{pro ? p.name : p.symbol}</div>}
-                        {s.plans[p.symbol] && <PlanLine plan={s.plans[p.symbol]} price={p.close_local ?? p.close} />}
-                      </div>
-                    </div>
-                  </td>
-                  {pro && <td className="hide-mobile">{formatQuantity(p.quantity)}</td>}
-                  {pro && <td className="hide-mobile">{formatEur(p.average_cost)}</td>}
-                  {pro && (
-                    <td className="hide-mobile">
-                      {formatEur(p.close)}
-                      {p.currency !== 'EUR' && <div className="muted small">{formatLocal(p.close_local, p.currency)}</div>}
-                    </td>
-                  )}
-                  <td>
-                    {formatEur(p.value)}
-                    {/* Without the detailed columns: how many, at which price. */}
-                    <div className={`muted small${pro ? ' mobile-only' : ''}`}>
-                      {formatQuantity(p.quantity)} × {formatEur(p.close)}
-                    </div>
-                  </td>
-                  <td className={trendClass(p.pnl)}>
-                    {formatEur(p.pnl)}
-                    <div className="small">{formatPercent(p.pnl_percent)}</div>
-                  </td>
-                  {pro && (
-                    <td className="hide-mobile">
-                      {formatRatio(p.weight)}
-                      <span className="book-weight" aria-hidden="true">
-                        <span style={{ width: `${Math.min(100, Math.max(0, p.weight ?? 0))}%` }} />
-                      </span>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
   )
 }
 

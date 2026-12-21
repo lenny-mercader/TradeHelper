@@ -147,7 +147,7 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
             <input
               type="text"
               inputMode="decimal"
-              placeholder={quote.close_local != null ? String(quote.close_local) : ''}
+              placeholder={quote.close_local != null ? String(Number(quote.close_local.toPrecision(6))) : ''}
               value={price}
               onChange={(e) => setPrice(e.target.value)}
               required

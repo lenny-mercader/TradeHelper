@@ -1754,16 +1754,6 @@ button.market-picker-button:hover:not(:disabled) {
   font-size: 0.85rem;
 }
 
-.allocation-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 16px;
-}
-
-.allocation-grid .panel {
-  margin: 0;
-}
-
 .allocation-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 90px 56px;
@@ -8101,5 +8091,167 @@ button.link.book-more {
 @media (max-width: 767px) {
   .book-headline .book-gains .book-gain {
     margin-right: 0;
+  }
+}
+
+/* ---- Simulator: the portfolio's page, with an index to beat ---- */
+
+/* The index's note makes three lines: they line up across the row. */
+.book .sim-totals.book-totals > div {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  row-gap: 5px;
+  padding: 12px 14px;
+}
+
+.book .sim-totals.book-totals > div > :first-child {
+  align-self: end;
+}
+
+/* Allocation: the name and its share above the bar, so that no name is cut. */
+.book-allocation {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+}
+
+.book-allocation .panel {
+  margin: 0;
+  padding: 14px 18px;
+}
+
+.book-allocation h3 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+.book-allocation .allocation-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  margin: 10px 0 0;
+}
+
+.book-allocation .allocation-row > span:first-child {
+  overflow: visible;
+  white-space: normal;
+}
+
+.book-allocation .allocation-bar {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  height: 5px;
+}
+
+.book-kind.is-cover::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--muted);
+}
+
+@media (max-width: 767px) {
+  /* The index on its own line, the amounts two by two. */
+  .book .sim-totals.book-totals.sim-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .book .sim-totals.book-totals.sim-totals > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .book .sim-totals.book-totals.sim-totals > :last-child {
+    grid-column: auto;
+  }
+}
+
+@media (min-width: 1100px) {
+  /* Beside the curve, in a column. */
+  :root[data-mode='pro'] .book .book-first:not(.no-curve) > .sim-totals.book-totals > div {
+    display: flex;
+    grid-row: auto;
+    gap: 3px;
+    justify-content: center;
+    padding: 6px 18px;
+  }
+
+  :root[data-mode='pro'] .book .book-first:not(.no-curve) > .sim-totals.book-totals > div > :first-child {
+    align-self: auto;
+  }
+}
+
+.book-gains {
+  align-items: flex-start;
+}
+
+/* Orders: the kind, its price, exits and note need the room; the other columns are short. */
+.book .book-orders td:nth-child(2) {
+  width: 44%;
+  white-space: normal;
+}
+
+.book-orders .link {
+  min-height: 0;
+  padding: 2px 0;
+}
+
+@media (min-width: 1100px) {
+  /* Five figures: each as tall as it needs, the column no taller than the curve. */
+  :root[data-mode='pro'] .is-sim .book-first:not(.no-curve) > .sim-totals.book-totals {
+    grid-auto-rows: auto;
+  }
+}
+
+@media (max-width: 767px) {
+  .is-sim .book-curve .perf-chart-plot {
+    height: clamp(180px, calc(100vh - 582px), 420px);
+  }
+
+  :root[data-mode='pro'] .is-sim .book-curve .perf-chart-plot {
+    height: clamp(180px, calc(100vh - 607px), 420px);
+  }
+}
+
+/* The order form over the page's width: fields share the row, the note takes its own. */
+.book-forms .order-form-row:has(> label) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  align-items: end;
+}
+
+.book-forms .order-form :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+}
+
+.book-forms .order-form .order-note {
+  grid-column: 1 / -1;
+  max-width: none;
+}
+
+.book-forms .order-form button[type='submit'] {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+@media (max-width: 767px) {
+  .book-forms .order-form .segmented {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    border-radius: var(--radius);
+  }
+}
+
+.book-forms .order-form .order-note textarea {
+  max-width: none;
+}
+
+@media (min-width: 768px) {
+  .book-forms .order-form-row:has(> label) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* A price to give as well: four fields and the note. */
+  .book-forms .order-form-row:has(> label:nth-of-type(5)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

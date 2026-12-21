@@ -42,8 +42,9 @@ export function PortfolioChart({ history, initialCash, benchmarkLabel, compact }
   )
 
   const latest = history.benchmark.findLast((v) => v != null)
-  // Cents only matter on the axis of a very small portfolio.
-  const whole = compact && Math.max(...history.values) >= 20
+  // Cents on the axis only when the curves move within a few euros.
+  const all = [...history.values, ...history.benchmark.filter((v) => v != null)]
+  const whole = compact && Math.max(...all) - Math.min(...all) >= 8
 
   if (rows.length < 2) {
     return (
@@ -75,7 +76,7 @@ export function PortfolioChart({ history, initialCash, benchmarkLabel, compact }
             />
             <YAxis
               tickFormatter={whole ? formatEurRound : formatEur}
-              width={compact ? 64 : 96}
+              width={whole ? 64 : compact ? 80 : 96}
               stroke="var(--muted)"
               tickLine={false}
               axisLine={false}
