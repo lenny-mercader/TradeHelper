@@ -366,6 +366,7 @@ export const ru: Messages = {
     cryptoDay: (date: string) => `Сутки ${date} (UTC)`,
   },
   stock: {
+    actionsLabel: 'Действия с этой акцией',
     advancedChart: 'Расширенный график',
     advancedChartHint: 'Экспоненциальная средняя, MACD, ATR, VWAP, инструменты рисования и наложение других акций',
     newsTitle: 'Новости',

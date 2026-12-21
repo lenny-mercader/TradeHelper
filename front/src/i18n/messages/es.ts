@@ -364,6 +364,7 @@ export const es: Messages = {
     cryptoDay: (date: string) => `Día ${date} (UTC)`,
   },
   stock: {
+    actionsLabel: 'Actuar sobre esta acción',
     advancedChart: 'Gráfico avanzado',
     advancedChartHint: 'Media exponencial, MACD, ATR, VWAP, herramientas de dibujo y superposición con otras acciones',
     newsTitle: 'Noticias',

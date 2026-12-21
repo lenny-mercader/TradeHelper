@@ -5824,3 +5824,111 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
     padding-bottom: 18px;
   }
 }
+
+/* ==== Stock page and simulator: the reading on the left, the ways to act in a column on the right ==== */
+.split-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'main' 'side' 'more';
+  column-gap: 28px;
+}
+
+.split-main {
+  grid-area: main;
+  min-width: 0;
+}
+
+.split-side {
+  grid-area: side;
+  min-width: 0;
+}
+
+.split-more {
+  grid-area: more;
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .split-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(320px, 27vw, 400px);
+    grid-template-areas: 'main side' 'more side';
+    align-items: start;
+  }
+
+  .split-side {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    /* Follows the reading, under the sticky header; scrolls itself when an open form is taller. */
+    position: sticky;
+    top: 132px;
+    max-height: calc(100vh - 148px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  /* Its top lines up with the left column: a first panel there sits 20px down, a section title
+     brings its own margin. */
+  .split-side:has(> .panel:first-child) {
+    padding-top: 20px;
+  }
+
+  .split-side > .section-title {
+    margin-bottom: 0;
+  }
+
+  .split-side .panel {
+    margin: 0;
+    padding: 20px 22px;
+  }
+
+  /* In the narrow column, a panel's title sits above its button rather than beside it. */
+  .split-side .page-head {
+    align-items: flex-start;
+  }
+
+  .split-side h2 {
+    font-size: 1.2rem;
+  }
+}
+
+@media (min-width: 1100px) {
+  /* Fields fill the narrow column instead of keeping their inline width. */
+  .split-side input:not([type='checkbox'], [type='radio']),
+  .split-side select {
+    width: 100%;
+  }
+}
+
+/* An empty list reads as a place waiting to be filled: a dashed card, centred, with air. */
+.panel.empty-panel {
+  max-width: none;
+  margin: 24px 0;
+  padding: 44px 28px;
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: transparent;
+}
+
+.panel.empty-panel p {
+  max-width: 52ch;
+  margin: 0 auto;
+  line-height: 1.6;
+}
+
+/* Watchlist: "Remove" stays in the background until its row is hovered or it gets the focus. */
+@media (hover: hover) {
+  .remove-cell .remove-button {
+    opacity: 0.5;
+    transition: opacity 0.15s ease, color 0.15s ease;
+  }
+
+  .data tbody tr:hover .remove-button,
+  .remove-cell .remove-button:focus-visible {
+    opacity: 1;
+  }
+
+  .remove-cell .remove-button:hover {
+    color: var(--down);
+  }
+}

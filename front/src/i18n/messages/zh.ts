@@ -356,6 +356,7 @@ export const zh: Messages = {
     cryptoDay: (date: string) => `${date}（UTC）`,
   },
   stock: {
+    actionsLabel: '对此股票的操作',
     advancedChart: '高级图表',
     advancedChartHint: '指数均线、MACD、ATR、VWAP、绘图工具，以及与其他股票叠加',
     newsTitle: '新闻',

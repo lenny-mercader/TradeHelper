@@ -154,6 +154,10 @@ export function StockPage() {
           </div>
 
 
+          {/* Wide screens: the chart and the reading on the left, the ways to act (orders, sizing,
+              alert) in a column on the right. Narrow ones: one column, in this order. */}
+          <div className="split-layout">
+          <div className="split-main">
           <Status loading={history.loading} error={history.error} />
           {history.data && (
             <PriceChart symbol={q.symbol} currency={q.currency} history={history.data} live={lq} />
@@ -182,21 +186,27 @@ export function StockPage() {
               {t.stock.liveNote}
             </p>
           )}
+          </div>
 
-          <TradePanel quote={q} />
-          <RealOrderPanel quote={q} />
-          <PositionSizer quote={q} />
-          <AlertPanel quote={q} />
+          <aside className="split-side" aria-label={t.stock.actionsLabel}>
+            <TradePanel quote={q} />
+            <RealOrderPanel quote={q} />
+            <PositionSizer quote={q} />
+            <AlertPanel quote={q} />
+          </aside>
 
-          <ProfileTabs profile={profile} currency={q.currency} />
+          <div className="split-more">
+            <ProfileTabs profile={profile} currency={q.currency} />
 
-          <StockNews symbol={q.symbol} />
+            <StockNews symbol={q.symbol} />
 
-          <SimilarStocks
-            symbol={q.symbol}
-            sector={profile.data?.sector ?? null}
-            country={profile.data?.country ?? null}
-          />
+            <SimilarStocks
+              symbol={q.symbol}
+              sector={profile.data?.sector ?? null}
+              country={profile.data?.country ?? null}
+            />
+          </div>
+          </div>
         </>
       )}
     </>

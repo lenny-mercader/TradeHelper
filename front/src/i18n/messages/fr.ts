@@ -365,6 +365,7 @@ export const fr = {
     cryptoDay: (date: string) => `Journée du ${date} (UTC)`,
   },
   stock: {
+    actionsLabel: 'Agir sur cette action',
     advancedChart: 'Graphique avancé',
     advancedChartHint: 'Moyenne exponentielle, MACD, ATR, VWAP, outils de dessin et superposition avec d’autres actions',
     newsTitle: 'Actualités',

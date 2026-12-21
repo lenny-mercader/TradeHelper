@@ -108,40 +108,49 @@ export function RealPortfolioPage() {
         <>
           <Status loading={summary.loading && !summary.data} error={summary.error} />
           {summary.data && <Totals s={summary.data} risk={risk.data} />}
-          {history.data && history.data.dates.length >= 2 && (
-            <>
-              <h2 className="section-title">{t.real.historyTitle}</h2>
-              <div className="panel">
-                <PortfolioChart history={history.data} benchmarkLabel={t.real.historyIndex} />
-              </div>
-            </>
-          )}
-          <h2 className="section-title">{t.real.positions}</h2>
-          {summary.data && <Positions s={summary.data} />}
+          {/* Wide screens: recording an operation (form, import) in a column beside the reading. */}
+          <div className="split-layout">
+            <div className="split-main">
+              {history.data && history.data.dates.length >= 2 && (
+                <>
+                  <h2 className="section-title">{t.real.historyTitle}</h2>
+                  <div className="panel">
+                    <PortfolioChart history={history.data} benchmarkLabel={t.real.historyIndex} />
+                  </div>
+                </>
+              )}
+              <h2 className="section-title">{t.real.positions}</h2>
+              {summary.data && <Positions s={summary.data} />}
 
-          {summary.data && summary.data.positions.length > 0 && (
-            <>
-              <h2 className="section-title">{t.real.riskTitle}</h2>
-              <Status loading={risk.loading && !risk.data} error={risk.error} />
-              {risk.data && <RiskPanel r={risk.data} />}
-            </>
-          )}
+              {summary.data && summary.data.positions.length > 0 && (
+                <>
+                  <h2 className="section-title">{t.real.riskTitle}</h2>
+                  <Status loading={risk.loading && !risk.data} error={risk.error} />
+                  {risk.data && <RiskPanel r={risk.data} />}
+                </>
+              )}
+            </div>
 
-          <h2 className="section-title">{t.real.journalTitle}</h2>
-          {summary.data && <Journal s={summary.data} />}
+            <aside className="split-side" aria-label={t.real.addTrade}>
+              <h2 className="section-title">{t.real.addTrade}</h2>
+              <RealTradeForm accounts={list} defaultAccount={selected ?? list[0].id} onSaved={reload} />
 
-          <h2 className="section-title">{t.real.taxTitle}</h2>
-          <Status loading={tax.loading && !tax.data} error={tax.error} />
-          {tax.data && <TaxSummary rows={tax.data} />}
+              {current && <Import account={current} onDone={reload} />}
+            </aside>
 
-          <h2 className="section-title">{t.real.addTrade}</h2>
-          <RealTradeForm accounts={list} defaultAccount={selected ?? list[0].id} onSaved={reload} />
+            <div className="split-more">
+              <h2 className="section-title">{t.real.journalTitle}</h2>
+              {summary.data && <Journal s={summary.data} />}
 
-          {current && <Import account={current} onDone={reload} />}
+              <h2 className="section-title">{t.real.taxTitle}</h2>
+              <Status loading={tax.loading && !tax.data} error={tax.error} />
+              {tax.data && <TaxSummary rows={tax.data} />}
 
-          <h2 className="section-title">{t.real.history}</h2>
-          <Status loading={trades.loading && !trades.data} error={trades.error} />
-          {trades.data && <Trades trades={trades.data} accounts={list} onChange={reload} />}
+              <h2 className="section-title">{t.real.history}</h2>
+              <Status loading={trades.loading && !trades.data} error={trades.error} />
+              {trades.data && <Trades trades={trades.data} accounts={list} onChange={reload} />}
+            </div>
+          </div>
         </>
       )}
 

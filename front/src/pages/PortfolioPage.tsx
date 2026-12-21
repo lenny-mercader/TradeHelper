@@ -117,42 +117,51 @@ export function PortfolioPage() {
             </p>
           )}
 
-          <h2 className="section-title">{t.portfolio.performanceSince(formatDate(p.started_on))}</h2>
-          <div className="panel">
-            <Status loading={history.loading} error={history.error} />
-            {history.data && <PortfolioChart history={history.data} initialCash={p.initial_cash} />}
-          </div>
-
-          <div className="section-head">
-            <h2 className="section-title">{t.portfolio.positions}</h2>
-            {p.positions.length > 1 && (
-              <Link className="panel-link" to={compareUrl(p.positions.slice(0, COMPARE_MAX).map((pos) => pos.symbol))}>
-                {t.portfolio.comparePositions}
-              </Link>
-            )}
-          </div>
-          <Positions p={p} />
-
-          <h2 className="section-title">{t.portfolio.placeOrder}</h2>
-          <NewOrder p={p} onPlaced={reload} />
-
-          <h2 className="section-title">{t.portfolio.orders}</h2>
-          <Status loading={orders.loading} error={orders.error} />
-          {orders.data && <Orders orders={orders.data} onChange={reload} />}
-
-          <h2 className="section-title">{t.portfolio.journalTitle}</h2>
-          <Journal p={p} />
-
-          {p.positions.length > 0 && (
-            <>
-              <h2 className="section-title">{t.portfolio.allocation}</h2>
-              <div className="allocation-grid">
-                <Allocation title={t.portfolio.bySector} slices={p.allocation.sector} name={sectorLabel} />
-                <Allocation title={t.portfolio.byCountry} slices={p.allocation.country} name={countryLabel} />
-                <Allocation title={t.portfolio.byCurrency} slices={p.allocation.currency} />
+          {/* Wide screens: the order form in a column beside the chart and the positions. */}
+          <div className="split-layout">
+            <div className="split-main">
+              <h2 className="section-title">{t.portfolio.performanceSince(formatDate(p.started_on))}</h2>
+              <div className="panel">
+                <Status loading={history.loading} error={history.error} />
+                {history.data && <PortfolioChart history={history.data} initialCash={p.initial_cash} />}
               </div>
-            </>
-          )}
+
+              <div className="section-head">
+                <h2 className="section-title">{t.portfolio.positions}</h2>
+                {p.positions.length > 1 && (
+                  <Link className="panel-link" to={compareUrl(p.positions.slice(0, COMPARE_MAX).map((pos) => pos.symbol))}>
+                    {t.portfolio.comparePositions}
+                  </Link>
+                )}
+              </div>
+              <Positions p={p} />
+            </div>
+
+            <aside className="split-side" aria-label={t.portfolio.placeOrder}>
+              <h2 className="section-title">{t.portfolio.placeOrder}</h2>
+              <NewOrder p={p} onPlaced={reload} />
+            </aside>
+
+            <div className="split-more">
+              <h2 className="section-title">{t.portfolio.orders}</h2>
+              <Status loading={orders.loading} error={orders.error} />
+              {orders.data && <Orders orders={orders.data} onChange={reload} />}
+
+              <h2 className="section-title">{t.portfolio.journalTitle}</h2>
+              <Journal p={p} />
+
+              {p.positions.length > 0 && (
+                <>
+                  <h2 className="section-title">{t.portfolio.allocation}</h2>
+                  <div className="allocation-grid">
+                    <Allocation title={t.portfolio.bySector} slices={p.allocation.sector} name={sectorLabel} />
+                    <Allocation title={t.portfolio.byCountry} slices={p.allocation.country} name={countryLabel} />
+                    <Allocation title={t.portfolio.byCurrency} slices={p.allocation.currency} />
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
         </>
       )}
     </>

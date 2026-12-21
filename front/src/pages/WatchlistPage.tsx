@@ -265,11 +265,13 @@ export function WatchlistPage() {
       )}
       <Status loading={watchlist.loading} error={watchlist.error} />
       {watchlist.data?.length === 0 && (
-        <p className="muted">
-          {t.watchlist.emptyBefore}
-          <Link to="/catalog">{t.watchlist.emptyLink}</Link>
-          {t.watchlist.emptyAfter}
-        </p>
+        <div className="panel empty-state empty-panel">
+          <p className="muted">
+            {t.watchlist.emptyBefore}
+            <Link to="/catalog">{t.watchlist.emptyLink}</Link>
+            {t.watchlist.emptyAfter}
+          </p>
+        </div>
       )}
 
       {quotes.length > 0 && view === 'list' && (
