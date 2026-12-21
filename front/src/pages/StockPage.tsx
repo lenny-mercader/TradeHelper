@@ -172,7 +172,6 @@ export function StockPage() {
             )}
           </section>
 
-          <KeyFigures q={q} profile={profile.data} pro={pro} />
 
           {/* Wide screens: the chart and the reading on the left, the ways to act (orders, sizing,
               alert) in a column on the right. Narrow ones: one column, in this order. */}
@@ -182,6 +181,8 @@ export function StockPage() {
               {history.data && (
                 <PriceChart symbol={q.symbol} currency={q.currency} history={history.data} live={lq} />
               )}
+              {/* The chart first: it is what the page is opened for; the figures follow it. */}
+              <KeyFigures q={q} profile={profile.data} pro={pro} />
             </div>
 
             <aside className="split-side stock-ticket" aria-labelledby="stock-ticket-title">

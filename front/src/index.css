@@ -6566,3 +6566,141 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
     text-align: center;
   }
 }
+
+/* Candle values under the cursor: an even strip of label-over-value cells, no orphan on a line. */
+.price-chart .indicator-picker {
+  margin: 0 0 14px;
+}
+
+.price-chart .candle-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  gap: 0;
+  margin: 0 0 12px;
+  padding: 8px 0;
+  border-top: 1px solid color-mix(in srgb, var(--grid) 70%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--grid) 70%, transparent);
+}
+
+.price-chart .candle-legend > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  padding: 2px 10px;
+}
+
+.price-chart .candle-legend > div + div {
+  border-left: 1px solid color-mix(in srgb, var(--grid) 70%, transparent);
+}
+
+.price-chart .candle-legend > div:first-child {
+  padding-left: 0;
+  font-size: 0.8rem;
+}
+
+.price-chart .candle-legend dt {
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.price-chart .candle-legend dd {
+  font-size: 0.88rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .price-chart .candle-legend {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 8px;
+  }
+
+  .price-chart .candle-legend > div:nth-child(3n + 1) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* Hero kept short, so the chart starts high on the screen. */
+.stock-hero {
+  gap: 12px 40px;
+  padding-bottom: 18px;
+  margin-bottom: 0;
+}
+
+.stock-hero-id h1 {
+  margin: 6px 0 8px;
+}
+
+.stock-hero .stock-price {
+  margin-bottom: 4px;
+}
+
+/* Key figures under the chart: cells stretch to fill each row, no empty cell at the end. */
+.stats.stock-figures {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 20px;
+}
+
+.stats.stock-figures > div {
+  flex: 1 1 150px;
+}
+
+.stats.stock-figures.dense > div {
+  flex-basis: 130px;
+}
+
+/* Mid widths: the header links tighten, and scroll inside their row rather than widen the page
+   (advanced mode adds a link). */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .topbar nav {
+    flex-wrap: nowrap;
+    gap: 4px 18px;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .topbar nav a {
+    white-space: nowrap;
+  }
+}
+
+/* The delayed-price note is for newcomers; advanced mode keeps the hero short. */
+[data-mode='pro'] .stock-hero .live-note {
+  display: none;
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  .topbar nav {
+    gap: 4px 14px;
+  }
+
+  .topbar nav a {
+    font-size: 0.74rem;
+    letter-spacing: 0.04em;
+  }
+}
+
+.stock-ticket-quote > span:first-child {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+@media (max-width: 767px) {
+  .price-chart .indicator-picker {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-radius: var(--radius);
+  }
+
+  .price-chart .indicator-picker button {
+    border-radius: 7px;
+    text-align: center;
+  }
+}
