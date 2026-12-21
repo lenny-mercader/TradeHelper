@@ -167,3 +167,11 @@ export function formatWhen(iso: string | null | undefined) {
     new Intl.DateTimeFormat(tag, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
   ).format(when)
 }
+
+/** An amount in EUR without cents (chart axes), in pro mode's display currency when one is chosen. */
+export function formatEurRound(n: number) {
+  const { currency, rate } = displayCurrency()
+  return cached(`round-${currency}`, (tag) =>
+    new Intl.NumberFormat(tag, { style: 'currency', currency, maximumFractionDigits: 0 }),
+  ).format(n * rate)
+}

@@ -196,7 +196,7 @@ export function RealPortfolio({ userId }: { userId: string }) {
                 <PortfolioChart history={history.data} benchmarkLabel={t.real.historyIndex} compact />
               </section>
             )}
-            {s && <Totals s={s} risk={pro ? risk.data : null} />}
+            {s && <Totals s={s} />}
           </div>
 
           {s && <Positions s={s} pro={pro} />}
@@ -209,7 +209,7 @@ export function RealPortfolio({ userId }: { userId: string }) {
                 note={risk.data?.volatility != null && `${t.real.riskVolatility} ${formatRatio(risk.data.volatility)}`}
               >
                 <Status loading={risk.loading && !risk.data} error={risk.error} />
-                {risk.data && <RiskPanel r={risk.data} withReturn={!pro} />}
+                {risk.data && <RiskPanel r={risk.data} />}
               </Section>
             )}
             {s && <Journal s={s} folded={!pro} />}
@@ -293,11 +293,10 @@ function useFirstRows<T>(rows: T[]) {
 }
 
 /** What the head does not already say: the value and the unrealized gain are up there. */
-function Totals({ s, risk }: { s: RealSummary; risk?: PortfolioRisk | null }) {
+function Totals({ s }: { s: RealSummary }) {
   const t = useT()
-  const withReturn = risk != null && risk.annual_return != null
   return (
-    <Figures cells={withReturn ? 4 : 3} className="book-totals">
+    <Figures cells={3} className="book-totals">
       <div>
         <span className="muted">{t.real.realized}</span>
         <strong className={trendClass(s.realized)}>{formatEur(s.realized)}</strong>
@@ -310,7 +309,6 @@ function Totals({ s, risk }: { s: RealSummary; risk?: PortfolioRisk | null }) {
         <span className="muted">{t.real.fees}</span>
         <strong>{formatEur(s.fees)}</strong>
       </div>
-      {withReturn && <AnnualReturn r={risk} />}
     </Figures>
   )
 }
@@ -668,7 +666,9 @@ function Journal({ s, folded }: { s: RealSummary; folded: boolean }) {
       note={t.real.journalSales(j.wins, j.trades)}
       action={<ExportButton onClick={exportCsv} />}
     >
-      <Figures cells={j.stops > 0 ? 6 : 5}>
+      <div className="book-journal">
+      <div>
+      <Figures cells={3 + (j.average_gain != null ? 1 : 0) + (j.average_loss != null ? 1 : 0) + (j.stops > 0 ? 1 : 0)}>
         <div>
           <span className="muted">
             <Term id="winRate">{t.portfolio.journalWinRate}</Term>
@@ -676,14 +676,19 @@ function Journal({ s, folded }: { s: RealSummary; folded: boolean }) {
           <strong>{formatRatio(j.win_rate)}</strong>
           <span className="muted small">{t.real.journalSales(j.wins, j.trades)}</span>
         </div>
-        <div>
-          <span className="muted">{t.portfolio.journalAvgGain}</span>
-          <strong className={trendClass(j.average_gain)}>{formatPercent(j.average_gain)}</strong>
-        </div>
-        <div>
-          <span className="muted">{t.portfolio.journalAvgLoss}</span>
-          <strong className={trendClass(j.average_loss)}>{formatPercent(j.average_loss)}</strong>
-        </div>
+        {/* No percentage to average (a free share sold, say): no empty cell. */}
+        {j.average_gain != null && (
+          <div>
+            <span className="muted">{t.portfolio.journalAvgGain}</span>
+            <strong className={trendClass(j.average_gain)}>{formatPercent(j.average_gain)}</strong>
+          </div>
+        )}
+        {j.average_loss != null && (
+          <div>
+            <span className="muted">{t.portfolio.journalAvgLoss}</span>
+            <strong className={trendClass(j.average_loss)}>{formatPercent(j.average_loss)}</strong>
+          </div>
+        )}
         <div title={t.real.payoffHint}>
           <span className="muted">{t.real.payoff}</span>
           <strong className={j.payoff != null ? (j.payoff >= 1 ? 'up' : 'down') : undefined}>
@@ -706,6 +711,7 @@ function Journal({ s, folded }: { s: RealSummary; folded: boolean }) {
       <p className="muted small">
         {t.real.payoff} : {t.real.payoffHint}.
       </p>
+      </div>
       <div className="table-wrap">
         <table className="data book-dense">
           <thead>
@@ -737,6 +743,7 @@ function Journal({ s, folded }: { s: RealSummary; folded: boolean }) {
           </tbody>
         </table>
         {more}
+      </div>
       </div>
     </Section>
   )
@@ -788,7 +795,7 @@ function TaxSummary({ rows }: { rows: TaxYear[] }) {
 
 /** Volatility, beta, Sharpe and drawdown of the current positions, with currencies and the
  * positions that move together. The index is picked in the compare bar. */
-function RiskPanel({ r, withReturn }: { r: PortfolioRisk; withReturn: boolean }) {
+function RiskPanel({ r }: { r: PortfolioRisk }) {
   const t = useT()
   const ratio = (n: number | null | undefined) => (n == null ? '—' : formatNumber(Math.round(n * 100) / 100))
   const share = (n: number | null | undefined) => formatPercent(n).replace('+', '') // a size, not a change
@@ -796,7 +803,7 @@ function RiskPanel({ r, withReturn }: { r: PortfolioRisk; withReturn: boolean })
   const name = BENCHMARKS[r.benchmark] // the figures shown are for this one, even while another loads
   // The benchmark's figure over the same sessions, under the portfolio's.
   const versus = (text: string) => <span className="muted small">{t.real.riskVersus(name, text)}</span>
-  const showReturn = withReturn && r.annual_return != null
+  const showReturn = r.annual_return != null
   return (
     <>
       {r.volatility == null ? (

@@ -11,7 +11,7 @@ import {
 } from 'recharts'
 import { BENCHMARKS, type PortfolioHistory } from '../api'
 import { seriesColor } from '../chartColors'
-import { formatDate, formatEur } from '../format'
+import { formatDate, formatEur, formatEurRound } from '../format'
 import { useT } from '../i18n/context'
 
 const PORTFOLIO_COLOR = seriesColor(0)
@@ -42,6 +42,8 @@ export function PortfolioChart({ history, initialCash, benchmarkLabel, compact }
   )
 
   const latest = history.benchmark.findLast((v) => v != null)
+  // Cents only matter on the axis of a very small portfolio.
+  const whole = compact && Math.max(...history.values) >= 20
 
   if (rows.length < 2) {
     return (
@@ -62,7 +64,7 @@ export function PortfolioChart({ history, initialCash, benchmarkLabel, compact }
       </div>
       <div className="perf-chart-plot">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={rows} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
+          <LineChart data={rows} margin={{ top: 8, right: 16, bottom: compact ? 0 : 8, left: 8 }}>
             <CartesianGrid stroke="var(--grid)" vertical={false} />
             <XAxis
               dataKey="date"
@@ -72,8 +74,8 @@ export function PortfolioChart({ history, initialCash, benchmarkLabel, compact }
               tickLine={false}
             />
             <YAxis
-              tickFormatter={(v: number) => formatEur(v)}
-              width={compact ? 80 : 96}
+              tickFormatter={whole ? formatEurRound : formatEur}
+              width={compact ? 64 : 96}
               stroke="var(--muted)"
               tickLine={false}
               axisLine={false}
@@ -103,14 +105,14 @@ export function PortfolioChart({ history, initialCash, benchmarkLabel, compact }
             <Line
               dataKey="value"
               stroke={PORTFOLIO_COLOR}
-              strokeWidth={2}
+              strokeWidth={compact ? 2.5 : 2}
               dot={false}
               isAnimationActive={false}
             />
             <Line
               dataKey="benchmark"
               stroke={BENCHMARK_COLOR}
-              strokeWidth={2}
+              strokeWidth={compact ? 1.5 : 2}
               dot={false}
               isAnimationActive={false}
               connectNulls
