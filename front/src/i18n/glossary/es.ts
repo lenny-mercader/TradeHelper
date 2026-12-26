@@ -109,6 +109,18 @@ export const es: Glossary = {
     term: 'Stablecoin',
     text: 'Una criptomoneda diseñada para mantener un valor fijo, normalmente 1 dólar. Sirve para guardar dinero sin salir del mundo cripto.',
   },
+  etf: {
+    term: 'ETF',
+    text: 'Un fondo que se compra en bolsa como una acción y contiene decenas o miles de títulos a la vez, casi siempre los de un índice como el IBEX 35.',
+  },
+  expenseRatio: {
+    term: 'Gastos corrientes',
+    text: 'Lo que la gestora de un ETF cobra cada año, ya descontado de su precio. 0,20 %: 2 € al año por cada 1000 € invertidos.',
+  },
+  leverage: {
+    term: 'Apalancamiento',
+    text: 'Un ETF apalancado 2x busca el doble de la variación diaria del índice; uno inverso, lo contrario. Las pérdidas también se amplifican y, en varios días, el resultado se aleja del índice.',
+  },
   marketOrder: {
     term: 'Orden a mercado',
     text: 'Una orden de compra o venta sin precio fijado: se ejecuta al siguiente precio disponible. Siempre se ejecuta, pero no elige el precio.',

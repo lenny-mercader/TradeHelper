@@ -17,7 +17,7 @@ from app.routers.deps import (
 )
 from app.schemas import Chart, ChartPoint, HistoryPoint, InstrumentProfile, LiveQuote, Quote
 from app.services import chart as chart_service
-from app.services import fx, instruments, live, market, vix as vix_service
+from app.services import etf, fx, instruments, live, market, vix as vix_service
 from app.services.instruments import normalize_symbol
 from app.services.quotes import build_quote, watchlist_flags, with_live
 
@@ -86,6 +86,7 @@ def get_profile(
     prices = instruments.profile_prices(session, instrument, live.quote(session, instrument, closing))
     profile = instruments.build_profile(instrument, transactions, vix_service.get_vix(), prices)
     profile.other_listings = instruments.other_listings(session, instrument)
+    profile.fund = etf.fund_details(session, instrument)
     return profile
 
 

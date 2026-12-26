@@ -9723,3 +9723,179 @@ button.link.book-more {
     content: '';
   }
 }
+
+/* ---- ETFs: the exchange filter and the fund's own page ---- */
+.etf-exchanges {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+
+.etf-exchanges label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.etf-exchange-group ~ li {
+  padding-left: 20px;
+}
+
+.etf-exchange-count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.etf-exchange-inline {
+  display: none;
+}
+
+.fund-panel > h2 {
+  margin-top: 0;
+}
+
+.fund-blocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 24px 40px;
+}
+
+.fund-blocks h3 {
+  margin: 0 0 10px;
+}
+
+.fund-weights {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fund-weights li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  font-size: 0.95rem;
+}
+
+.fund-weight-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fund-weight-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.fund-weight-bar {
+  grid-column: 1 / -1;
+  height: 3px;
+  background: var(--grid);
+}
+
+.fund-weight-bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.fund-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 0 40px;
+  margin: 20px 0 0;
+}
+
+.fund-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 0;
+  border-top: 1px solid var(--grid);
+}
+
+.fund-facts dd {
+  margin: 0;
+  text-align: right;
+}
+
+.fund-panel .profile-summary {
+  margin: 16px 0 0;
+}
+
+.fund-warning {
+  margin: 16px 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--down);
+  background: color-mix(in srgb, var(--down) 8%, transparent);
+  font-size: 0.93rem;
+}
+
+@media (max-width: 1100px) {
+  .etf-exchanges label {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 767px) {
+  .etf-exchange-inline {
+    display: block;
+    max-width: 104px;
+    white-space: normal;
+  }
+
+  .etf-catalog .instrument-cell .pegged-tag {
+    display: none;
+  }
+
+  .etf-catalog .catalog-main .data th,
+  .etf-catalog .catalog-main .data td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  .etf-catalog .catalog-main .instrument-cell .name {
+    max-width: 104px;
+  }
+}
+
+/* Advanced mode has nine columns: tighter cells keep follow and compare in view. */
+@media (min-width: 768px) {
+  .etf-catalog .catalog-main .data th,
+  .etf-catalog .catalog-main .data td {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  [data-mode='pro'] .etf-catalog .instrument-cell .name {
+    max-width: 190px;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1399px) {
+  [data-mode='pro'] .etf-catalog .instrument-cell .name {
+    max-width: 130px;
+  }
+
+  [data-mode='pro'] .etf-catalog .data th {
+    letter-spacing: 0.02em;
+  }
+}
+
+@media (max-width: 359px) {
+  .etf-catalog .catalog-main .instrument-cell .name,
+  .etf-exchange-inline {
+    max-width: 76px;
+  }
+}
+
+/* Small tablets: the yield gives way (sortable again on a wider screen, or on the fund's page). */
+@media (min-width: 768px) and (max-width: 1000px) {
+  .etf-catalog .data .hide-tablet {
+    display: none;
+  }
+}

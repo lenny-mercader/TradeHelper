@@ -7,6 +7,7 @@ from sqlalchemy import (
     Boolean,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     Numeric,
@@ -251,6 +252,29 @@ class CryptoSnapshot(Base):
     volume: Mapped[int | None] = mapped_column(BigInteger)
     market_cap: Mapped[Decimal | None] = mapped_column(Numeric(24, 2))
     rank: Mapped[int] = mapped_column(Integer)  # by market cap, 1 = largest
+
+
+class EtfSnapshot(Base):
+    """Last finished session of each ETF on the European and US exchanges (services/etf.py).
+
+    Prices in the instrument's currency (major unit).
+    """
+
+    __tablename__ = "etf_snapshot"
+
+    symbol: Mapped[str] = mapped_column(
+        String(32), ForeignKey("instruments.symbol", ondelete="CASCADE"), primary_key=True
+    )
+    exchange: Mapped[str] = mapped_column(String(8), index=True)  # Yahoo's code: PAR, GER, PCX...
+    date: Mapped[dt.date] = mapped_column(Date)
+    close: Mapped[Decimal] = mapped_column(PRICE)
+    prev_close: Mapped[Decimal | None] = mapped_column(PRICE)
+    turnover_eur: Mapped[float | None] = mapped_column(Float)  # traded on a usual day (3-month average)
+    expense_ratio: Mapped[float | None] = mapped_column(Float)  # % a year
+    dividend_yield: Mapped[float | None] = mapped_column(Float)  # %
+    change_1y: Mapped[float | None] = mapped_column(Float)  # %
+    # Multiplies or inverts the daily move of its index (told from its name).
+    leveraged: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
 
 class FxRate(Base):

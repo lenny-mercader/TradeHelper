@@ -120,7 +120,9 @@ def _ensure_profile(session: Session, instrument: Instrument) -> None:
     `profile` itself (not just `profile_loaded_at`): a symbol that only ever got an empty
     result (Yahoo can return a thin dict with no exception) keeps retrying on a later view
     instead of staying stuck on it forever."""
-    if instrument.profile:
+    # ETF profiles loaded before they had the fund's own figures are fetched again, once.
+    outdated = instrument.type == "ETF" and "fund" not in (instrument.profile or {})
+    if instrument.profile and not outdated:
         return
     try:
         instrument.profile = yahoo.fetch_profile(instrument.symbol)
@@ -128,6 +130,10 @@ def _ensure_profile(session: Session, instrument: Instrument) -> None:
         session.commit()
     except ProviderError:
         session.rollback()
+        if instrument.profile:
+            # Yahoo down: don't ask again on every view, the monthly refresh will.
+            instrument.profile = {**instrument.profile, "fund": {}}
+            session.commit()
 
 
 def history(session: Session, symbol: str) -> list[DailyPrice]:

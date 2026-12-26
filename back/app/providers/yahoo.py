@@ -4,6 +4,7 @@ import datetime as dt
 import math
 from dataclasses import dataclass
 from decimal import Decimal
+from functools import partial
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -80,6 +81,40 @@ def _exact(ticker: yf.Ticker, df: pd.DataFrame, meta: dict[str, Any]) -> pd.Data
     return merge_hours(df, hours.dropna(subset=OHLC))
 
 
+# Yahoo gives some London funds in pounds one day and in pence the next, always labelled pence.
+# No real move between two bars comes close to these ratios.
+UNIT_JUMP = (40, 250)
+
+
+def to_unit_of(reference: float, value: float) -> int | float:
+    """What to multiply `value` by to be in the unit (pounds or pence) of `reference`."""
+    if not (reference > 0 and value > 0):
+        return 1
+    low, high = UNIT_JUMP
+    ratio = reference / value
+    if low < ratio < high:
+        return 100
+    return 0.01 if low < 1 / ratio < high else 1
+
+
+def same_unit(df: pd.DataFrame) -> tuple[pd.DataFrame, bool]:
+    """Pence quotes with every price in the unit of the last bar, and whether any was not."""
+    df = df.dropna(subset=OHLC).copy()
+    prices = df[OHLC].to_numpy(dtype=float, copy=True)
+    changed = False
+    reference = prices[-1][3] if len(prices) else 0
+    for bar in reversed(prices):  # each bar against the next one, already in the right unit
+        for i in (3, 0, 1, 2):  # the close first: the others are compared to it
+            factor = to_unit_of(reference, bar[i])
+            if factor != 1:
+                bar[i] *= factor
+                changed = True
+            if i == 3:
+                reference = bar[3]
+    df[OHLC] = prices
+    return df, changed
+
+
 def fetch_history(symbol: str, start: dt.date) -> History:
     """Daily bars from `start` (split-adjusted, not dividend-adjusted), in the major currency unit."""
     ticker = yf.Ticker(symbol)
@@ -96,6 +131,10 @@ def fetch_history(symbol: str, start: dt.date) -> History:
     meta = ticker.history_metadata or {}
     currency, divisor = normalize_currency(meta.get("currency"))
     df = _exact(ticker, df, meta)
+    if divisor > 1:
+        df, mixed = same_unit(df)
+        # The bars already stored may be in the other unit: reload everything, like after a split.
+        split_after_start = split_after_start or mixed
 
     bars: list[Bar] = []
     for ts, row in df.iterrows():
@@ -173,11 +212,62 @@ PROFILE_FIELDS = (
 )
 
 
+# Yahoo's sector keys in a fund's breakdown, as company profiles write them.
+FUND_SECTORS = {
+    "technology": "Technology",
+    "communication_services": "Communication Services",
+    "consumer_cyclical": "Consumer Cyclical",
+    "consumer_defensive": "Consumer Defensive",
+    "financial_services": "Financial Services",
+    "healthcare": "Healthcare",
+    "industrials": "Industrials",
+    "energy": "Energy",
+    "basic_materials": "Basic Materials",
+    "realestate": "Real Estate",
+    "utilities": "Utilities",
+}
+
+
+def fetch_fund(symbol: str, info: dict[str, Any]) -> dict[str, Any]:
+    """What an ETF costs and holds, for its page. Weights are fractions (0.05 = 5 %). Empty lists
+    where Yahoo has nothing: gold or crypto products, and the holdings of swap-based funds."""
+    fund: dict[str, Any] = {
+        "family": info.get("fundFamily"),
+        "category": info.get("category"),
+        "expense_ratio": info.get("netExpenseRatio"),
+        "total_assets": info.get("totalAssets"),
+        "sectors": [],
+        "holdings": [],
+        "stocks": None,
+        "bonds": None,
+    }
+    try:
+        data = _call(lambda: yf.Ticker(symbol).funds_data)
+        sectors = _call(lambda: data.sector_weightings) or {}
+        classes = _call(lambda: data.asset_classes) or {}
+        top = _call(lambda: data.top_holdings)
+    except ProviderError:
+        return fund  # its fee and manager are still worth showing
+    fund["sectors"] = sorted(
+        ([FUND_SECTORS[k], float(w)] for k, w in sectors.items() if k in FUND_SECTORS and w and w > 0),
+        key=lambda s: -s[1],
+    )
+    fund["stocks"], fund["bonds"] = classes.get("stockPosition"), classes.get("bondPosition")
+    if top is not None and not top.empty:
+        fund["holdings"] = [
+            {"symbol": str(s) if s and str(s) != "nan" else None, "name": str(row["Name"]), "weight": float(row["Holding Percent"])}
+            for s, row in top.iterrows()
+        ]
+    return fund
+
+
 def fetch_profile(symbol: str) -> dict[str, Any]:
     """Company profile/fundamentals, a heavier call than history: fetched on an instrument's first
     view, then refreshed monthly by the profile job."""
     info = _call(yf.Ticker(symbol).get_info)
     curated = {k: info[k] for k in PROFILE_FIELDS if info.get(k) is not None}
+    if info.get("quoteType") == "ETF":
+        curated["fund"] = fetch_fund(symbol, info)
     if not curated:
         # get_info() can return a thin/degraded dict with no exception (seen from Render's IP
         # even though history() works fine there); treat that as a failure too, so it gets
@@ -280,6 +370,11 @@ def fetch_series(symbol: str, period: str, interval: str) -> Series:
     currency, divisor = normalize_currency(meta.get("currency"))
     if interval in ("1wk", "1mo"):
         df = _exact(ticker, df, meta)
+    previous = meta.get("chartPreviousClose")
+    if divisor > 1:
+        df, _ = same_unit(df)
+        if previous and len(df):
+            previous *= to_unit_of(float(df["Open"].iloc[0]), previous)
     points: list[SeriesBar] = []
     for ts, row in df.iterrows():
         values = [row.get(c) for c in ("Open", "High", "Low", "Close")]
@@ -299,7 +394,6 @@ def fetch_series(symbol: str, period: str, interval: str) -> Series:
         )
     if not points:
         raise NotFoundError(f"Yahoo: no {period} data for {symbol}")
-    previous = meta.get("chartPreviousClose")
     return Series(
         points=points,
         currency=currency,
@@ -327,6 +421,24 @@ def screen_exchange(exchange: str, min_market_cap: float, max_results: int = 500
         page = _call(
             yf.screen, query, offset=offset, size=SCREEN_PAGE, sortField="intradaymarketcap", sortAsc=False
         )
+        quotes += page.get("quotes") or []
+        offset += SCREEN_PAGE
+        if offset >= (page.get("total") or 0):
+            break
+    return quotes
+
+
+def screen_etfs(exchange: str, max_results: int = 9000) -> list[dict[str, Any]]:
+    """Raw screener quotes of every ETF listed on one exchange. One call per 250 quotes."""
+    query = yf.ETFQuery("eq", ["exchange", exchange])
+    quotes: list[dict[str, Any]] = []
+    offset = 0
+    while offset < max_results:
+        ask = partial(yf.screen, query, offset=offset, size=SCREEN_PAGE, sortField="fundnetassets", sortAsc=False)
+        try:
+            page = _call(ask)
+        except ProviderError:
+            page = _call(ask)  # one page in a hundred times out: asked once more
         quotes += page.get("quotes") or []
         offset += SCREEN_PAGE
         if offset >= (page.get("total") or 0):

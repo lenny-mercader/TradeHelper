@@ -24,8 +24,13 @@ DELAY_BETWEEN_CALLS_S = 0.4
 # profile is loaded, the batch's spare room refreshes those older than this.
 REFRESH_AFTER = dt.timedelta(days=30)
 
-# In the catalogue: every US instrument, and the stocks outside the US the world job lists.
-IN_CATALOGUE = or_(Instrument.is_us, WorldSnapshot.symbol.is_not(None))
+# In the catalogue: every US instrument, and the stocks outside the US the world job lists. ETFs
+# outside the US are too many for this pace: only those someone has opened.
+IN_CATALOGUE = or_(
+    Instrument.is_us,
+    WorldSnapshot.symbol.is_not(None),
+    (Instrument.type == "ETF") & Instrument.history_checked_on.is_not(None),
+)
 
 # Outside the US, the largest companies first (market cap in EUR at the latest rate).
 _RATE = (

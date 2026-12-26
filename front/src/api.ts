@@ -242,6 +242,24 @@ export type Vix = {
   label: string
 }
 
+/** Weights are fractions: 0.05 = 5 %. */
+export type Fund = {
+  exchange: string | null
+  leveraged: boolean
+  /** % a year. */
+  expense_ratio: number | null
+  /** %. */
+  dividend_yield: number | null
+  family: string | null
+  category: string | null
+  /** US dollars, US listings only. */
+  total_assets: number | null
+  stocks: number | null
+  bonds: number | null
+  sectors: { sector: string; weight: number }[]
+  holdings: { symbol: string | null; name: string; weight: number }[]
+}
+
 export type InstrumentProfile = {
   is_us: boolean
   sector: string | null
@@ -271,6 +289,8 @@ export type InstrumentProfile = {
   fundamentals_date: string | null
   // The same company on another exchange (a US depositary receipt and its home listing).
   other_listings: { symbol: string; country: string | null; currency: string | null }[]
+  /** ETFs only: what the fund costs and holds. */
+  fund: Fund | null
   transactions_today: number | null
   vix: Vix | null
 }
@@ -340,6 +360,46 @@ export type CryptoFilters = {
   q: string
   hidePegged: boolean
   sort: CryptoSort
+  order: 'asc' | 'desc'
+  page: number
+}
+
+export type EtfSort = 'turnover' | 'name' | 'change' | 'fee' | 'year' | 'yield'
+
+/** One ETF on one exchange, at its last close. */
+export type EtfRow = {
+  symbol: string
+  name: string | null
+  /** Yahoo's code: see etfExchanges.ts. */
+  exchange: string
+  currency: string | null
+  /** EUR. */
+  close: number | null
+  close_local: number
+  change_percent: number | null
+  date: string
+  /** EUR traded on a usual day. */
+  turnover: number | null
+  /** % a year. */
+  expense_ratio: number | null
+  /** %. */
+  dividend_yield: number | null
+  /** %, in the listing's currency. */
+  change_1y: number | null
+  /** Multiplies or inverts the daily move of its index. */
+  leveraged: boolean
+}
+
+export type EtfCatalog = { rows: EtfRow[]; total: number; page: number; page_size: number }
+
+export type EtfFilters = {
+  q: string
+  exchanges: string[]
+  hideLeveraged: boolean
+  /** As typed, in %. */
+  maxFee: string
+  minYield: string
+  sort: EtfSort
   order: 'asc' | 'desc'
   page: number
 }
@@ -638,6 +698,21 @@ export const api = {
   setAlertEmail: (enabled: boolean) =>
     request<Account>('/api/profile/alert-email', { ...json({ enabled }), method: 'PUT' }),
   catalogFacets: () => request<CatalogFacets>('/api/catalog/facets'),
+  etfExchanges: () => request<{ exchange: string; count: number }[]>('/api/catalog/etf/exchanges'),
+  etfCatalog: (f: EtfFilters) => {
+    const params = new URLSearchParams()
+    if (f.q) params.set('q', f.q)
+    for (const e of f.exchanges) params.append('exchange', e)
+    if (f.hideLeveraged) params.set('hide_leveraged', 'true')
+    for (const [key, typed] of [['max_fee', f.maxFee], ['min_yield', f.minYield]]) {
+      const n = Number(typed.replace(',', '.'))
+      if (typed && Number.isFinite(n) && n >= 0) params.set(key, String(n))
+    }
+    params.set('sort', f.sort)
+    params.set('order', f.order)
+    params.set('page', String(f.page))
+    return request<EtfCatalog>(`/api/catalog/etf?${params.toString()}`)
+  },
   cryptoCatalog: (f: CryptoFilters) => {
     const params = new URLSearchParams()
     if (f.q) params.set('q', f.q)

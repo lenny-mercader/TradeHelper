@@ -111,6 +111,18 @@ export const fr = {
     term: 'Stablecoin',
     text: 'Une cryptomonnaie conçue pour garder une valeur fixe, en général 1 dollar. Elle sert à garder de l’argent sans quitter le monde des cryptos.',
   },
+  etf: {
+    term: 'ETF',
+    text: 'Un fonds qui s’achète en bourse comme une action et contient des dizaines ou des milliers de titres d’un coup, le plus souvent ceux d’un indice comme le CAC 40.',
+  },
+  expenseRatio: {
+    term: 'Frais courants',
+    text: 'Ce que le gestionnaire d’un ETF prélève chaque année, déjà déduit de son cours. 0,20 % : 2 € par an pour 1 000 € investis.',
+  },
+  leverage: {
+    term: 'Effet de levier',
+    text: 'Un ETF à levier 2x vise deux fois la variation de l’indice chaque jour, un ETF inverse son contraire. Les pertes sont amplifiées elles aussi, et sur plusieurs jours le résultat s’écarte de l’indice.',
+  },
   marketOrder: {
     term: 'Ordre au marché',
     text: 'Un ordre d’achat ou de vente sans prix fixé : il s’exécute au prochain cours disponible. Il passe toujours, mais vous ne choisissez pas le prix.',

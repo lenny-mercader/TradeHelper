@@ -38,10 +38,12 @@ def search(
             )
         )
         .order_by(
-            # Exact ticker, ticker prefix, name prefix, a word of the name, anything else.
+            # Exact ticker (on any exchange), ticker prefix, name prefix, a word of the name, anything
+            # else. ETFs have so many tickers that theirs come after the companies' names.
             case(
                 (Instrument.symbol == upper, 0),
-                (Instrument.symbol.ilike(f"{pattern}%", escape="\\"), 1),
+                (Instrument.symbol.ilike(f"{pattern}.%", escape="\\"), 1),
+                (Instrument.symbol.ilike(f"{pattern}%", escape="\\") & Instrument.type.is_distinct_from("ETF"), 1),
                 (Instrument.name.ilike(f"{pattern}%", escape="\\"), 2),
                 (Instrument.name.ilike(f"% {pattern}%", escape="\\"), 3),
                 else_=4,

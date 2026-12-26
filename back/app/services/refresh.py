@@ -16,6 +16,7 @@ from app.providers.massive import MassiveClient
 from app.services import alerts, calendar, fx, instruments, market, trading
 from app.services.catalog import refresh_catalog
 from app.services.crypto import refresh_crypto
+from app.services.etf import refresh_etfs
 from app.services.world import refresh_world
 
 
@@ -58,6 +59,12 @@ def daily_refresh(session: Session, settings: Settings) -> dict[str, str]:
         results["crypto"] = refresh_crypto(session)
 
     guard("crypto", crypto)
+
+    def etf() -> None:
+        # ETFs of the European and US exchanges, at their last close.
+        results["etf"] = refresh_etfs(session)
+
+    guard("etf", etf)
 
     today = dt.date.today()
     # Every instrument opened at least once, whether or not someone has it in a watchlist.
@@ -118,6 +125,14 @@ def crypto_refresh(session: Session, _settings: Settings) -> dict[str, str]:
     except ProviderError as exc:
         session.rollback()
         return {"crypto": f"error: {exc}"}
+
+
+def etf_refresh(session: Session, _settings: Settings) -> dict[str, str]:
+    try:
+        return {"etf": refresh_etfs(session)}
+    except ProviderError as exc:
+        session.rollback()
+        return {"etf": f"error: {exc}"}
 
 
 def catalog_refresh(session: Session, settings: Settings) -> dict[str, str]:

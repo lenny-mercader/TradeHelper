@@ -48,6 +48,7 @@ Modèle « à la demande » : on ne stocke pas tout le marché mondial.
    docker compose exec back python -m app.jobs catalog
    docker compose exec back python -m app.jobs daily
    docker compose exec back python -m app.jobs world   # actions hors US (~1 min)
+   docker compose exec back python -m app.jobs etf     # ETF des Bourses d'Europe et des États-Unis (~1 min)
    ```
 
 - Front : http://localhost:5173

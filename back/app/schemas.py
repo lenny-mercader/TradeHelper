@@ -279,6 +279,34 @@ class CryptoCatalog(BaseModel):
     date: dt.date | None  # the UTC day the figures cover
 
 
+class EtfRow(BaseModel):
+    symbol: str
+    name: str | None
+    exchange: str  # Yahoo's code: PAR, GER, PCX... (services/etf.py)
+    currency: str | None
+    close: float | None  # EUR
+    close_local: float
+    change_percent: float | None  # last finished session
+    date: dt.date
+    turnover: float | None  # EUR traded on a usual day
+    expense_ratio: float | None  # % a year
+    dividend_yield: float | None  # %
+    change_1y: float | None  # %, in the listing's currency
+    leveraged: bool  # multiplies or inverts the daily move of its index
+
+
+class EtfCatalog(BaseModel):
+    rows: list[EtfRow]
+    total: int
+    page: int
+    page_size: int
+
+
+class ExchangeCount(BaseModel):
+    exchange: str
+    count: int
+
+
 class Vix(BaseModel):
     value: float
     label: str
@@ -290,6 +318,34 @@ class OtherListing(BaseModel):
     symbol: str
     country: str | None  # of the exchange: "United States" for a receipt
     currency: str | None
+
+
+class FundHolding(BaseModel):
+    symbol: str | None
+    name: str
+    weight: float  # fraction: 0.05 = 5 %
+
+
+class FundSector(BaseModel):
+    sector: str  # like InstrumentProfile.sector
+    weight: float
+
+
+class Fund(BaseModel):
+    """What an ETF costs and holds. Lists are empty when Yahoo has nothing."""
+
+    exchange: str | None = None  # Yahoo's code (services/etf.py); null outside the ETF catalogue
+    leveraged: bool = False
+    expense_ratio: float | None = None  # % a year
+    dividend_yield: float | None = None  # %
+    family: str | None = None
+    category: str | None = None  # US funds only, in English
+    # US dollars, US listings only: Yahoo does not say the currency of the others.
+    total_assets: float | None = None
+    stocks: float | None = None  # fraction of the fund
+    bonds: float | None = None
+    sectors: list[FundSector] = []
+    holdings: list[FundHolding] = []
 
 
 class InstrumentProfile(BaseModel):
@@ -332,6 +388,7 @@ class InstrumentProfile(BaseModel):
     price_date: dt.date | None = None  # may be a session still in progress
     fundamentals_date: dt.date | None = None
     other_listings: list[OtherListing] = []
+    fund: Fund | None = None  # ETFs only
 
     # Marché
     transactions_today: int | None = None  # US only (Massive); null otherwise

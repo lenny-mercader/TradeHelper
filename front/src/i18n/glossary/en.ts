@@ -109,6 +109,18 @@ export const en: Glossary = {
     term: 'Stablecoin',
     text: 'A cryptocurrency built to keep a fixed value, usually 1 dollar. It holds money without leaving the crypto world.',
   },
+  etf: {
+    term: 'ETF',
+    text: 'A fund bought on an exchange like a stock, holding dozens or thousands of securities at once, most often those of an index such as the S&P 500.',
+  },
+  expenseRatio: {
+    term: 'Ongoing fee',
+    text: 'What an ETF’s manager takes each year, already deducted from its price. 0.20%: €2 a year per €1,000 invested.',
+  },
+  leverage: {
+    term: 'Leverage',
+    text: 'A 2x leveraged ETF aims for twice the index’s move each day, an inverse ETF for the opposite. Losses are amplified too, and over several days the result drifts away from the index.',
+  },
   marketOrder: {
     term: 'Market order',
     text: 'An order to buy or sell with no set price: it fills at the next available price. It always goes through, but you don’t choose the price.',

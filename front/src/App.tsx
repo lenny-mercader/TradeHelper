@@ -17,6 +17,7 @@ import { useServerWake } from './hooks/useServerWake'
 import { useT } from './i18n/context'
 import { CatalogPage } from './pages/CatalogPage'
 import { CryptoCatalogPage } from './pages/CryptoCatalogPage'
+import { EtfCatalogPage } from './pages/EtfCatalogPage'
 import { GlossaryPage } from './pages/GlossaryPage'
 import { ComparePage } from './pages/ComparePage'
 import { MarketPage } from './pages/MarketPage'
@@ -31,7 +32,7 @@ import { WatchlistPage } from './pages/WatchlistPage'
 function App() {
   const navigate = useNavigate()
   const { pathname, key: visit } = useLocation()
-  // The catalogue's own bar (stocks / crypto) stays open on every catalogue page.
+  // The catalogue's own bar (stocks / ETFs / crypto) stays open on every catalogue page.
   const inCatalog = pathname === '/catalog' || pathname.startsWith('/catalog/')
   const t = useT()
   const pro = useProMode()
@@ -122,6 +123,7 @@ function App() {
             <NavLink to="/catalog" end>
               {t.catalog.tabStocks}
             </NavLink>
+            <NavLink to="/catalog/etf">{t.catalog.tabEtf}</NavLink>
             <NavLink to="/catalog/crypto">{t.catalog.tabCrypto}</NavLink>
           </nav>
         )}
@@ -139,6 +141,7 @@ function App() {
               <Route path="/stock/:symbol" element={<StockPage />} />
               <Route path="/compare" element={<ComparePage />} />
               <Route path="/catalog" element={<CatalogPage />} />
+              <Route path="/catalog/etf" element={<EtfCatalogPage />} />
               <Route path="/catalog/crypto" element={<CryptoCatalogPage />} />
               <Route path="/news" element={<NewsPage />} />
               <Route path="/glossary" element={<GlossaryPage />} />

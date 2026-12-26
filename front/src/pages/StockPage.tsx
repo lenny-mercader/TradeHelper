@@ -7,6 +7,8 @@ import { AlertPanel } from '../components/AlertPanel'
 import { OrderForm } from '../components/OrderForm'
 import { PriceChart } from '../components/PriceChart'
 import { ProfileSections, ProfileTabs } from '../components/ProfileTabs'
+import { FundPanel } from '../components/FundPanel'
+import { fundFigures } from '../fundFigures'
 import { CompareToggle, FollowToggle } from '../components/QuickActions'
 import { SimilarStocks } from '../components/SimilarStocks'
 import { PositionSizer } from '../components/PositionSizer'
@@ -178,12 +180,13 @@ export function StockPage() {
                 />
               )}
               {/* The chart first: it is what the page is opened for; the figures follow it. */}
+              {profile.data?.fund?.leveraged && <p className="fund-warning">{t.etf.leveragedWarning}</p>}
               <KeyFigures q={q} profile={profile.data} pro={pro} />
             </div>
 
             <aside className="split-side stock-ticket" aria-labelledby="stock-ticket-title">
               <div className="stock-ticket-head">
-                <h2 id="stock-ticket-title" className="eyebrow stock-ticket-title">{t.stock.actionsLabel}</h2>
+                <h2 id="stock-ticket-title" className="eyebrow stock-ticket-title">{q.type === 'ETF' ? t.etf.actionsLabel : t.stock.actionsLabel}</h2>
                 {/* The price stays in sight while the page scrolls: the ticket is sticky. */}
                 <p className="stock-ticket-quote">
                   <span>{formatEur(q.close)}</span>
@@ -197,8 +200,10 @@ export function StockPage() {
             </aside>
 
             <div className="split-more">
-              {/* Advanced: every figure at once. Simple: one tab at a time. */}
-              {pro ? (
+              {/* A fund: what it holds. A company, advanced: every figure at once; simple: one tab at a time. */}
+              {q.type === 'ETF' ? (
+                <FundPanel profile={profile} pro={pro} />
+              ) : pro ? (
                 <ProfileSections profile={profile} currency={q.currency} />
               ) : (
                 <ProfileTabs profile={profile} currency={q.currency} />
@@ -266,7 +271,7 @@ function TradePanel({ quote }: { quote: Quote }) {
       </div>
       {!isSignedIn && (
         <div className="signin-prompt">
-          <p className="muted">{t.stock.signInToTrade}</p>
+          <p className="muted">{quote.type === 'ETF' ? t.etf.signInToTrade : t.stock.signInToTrade}</p>
           <SignInButton mode="modal">
             <button type="button" className="secondary">
               {t.site.signIn}
@@ -343,6 +348,11 @@ function KeyFigures({ q, profile, pro }: { q: Quote; profile?: InstrumentProfile
   if (cur !== displayCurrency().currency) {
     cells.push({ key: 'local', label: t.stock.priceIn(cur ?? t.stock.localCurrency), value: formatLocal(q.close_local, cur) })
   }
+  if (profile?.fund) {
+    for (const { term, label, ...cell } of fundFigures(t, profile)) {
+      cells.push({ ...cell, label: term ? <Term id={term}>{label}</Term> : label })
+    }
+  }
   if (pro) {
     cells.push({ key: 'volume', label: <Term id="volume">{t.stock.volume}</Term>, value: formatVolume(q.volume) })
     if (profile?.average_volume != null) {
@@ -350,10 +360,10 @@ function KeyFigures({ q, profile, pro }: { q: Quote; profile?: InstrumentProfile
     }
   }
   // Advanced mode lists every fundamental right below the chart: here, only the session figures.
-  if (!pro && profile?.market_cap != null) {
+  if (!pro && !profile?.fund && profile?.market_cap != null) {
     cells.push({ key: 'cap', label: <Term id="marketCap">{t.profile.marketCap}</Term>, value: formatCompactLocal(profile.market_cap, cur) })
   }
-  if (!pro && profile?.dividend_yield != null) {
+  if (!pro && !profile?.fund && profile?.dividend_yield != null) {
     cells.push({ key: 'div', label: <Term id="dividendYield">{t.profile.dividendYield}</Term>, value: formatRatio(profile.dividend_yield) })
   }
   if (!pro && profile?.recommendation) {
