@@ -4,9 +4,9 @@ from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.routers.deps import DAILY, SessionDep, SettingsDep, shared_cache
+from app.routers.deps import PRICES, ClosingDep, SessionDep, SettingsDep, shared_cache
 from app.schemas import CompareRow, WatchFigures
-from app.services import instruments, metrics, watch_figures
+from app.services import instruments, live, metrics, watch_figures
 from app.services.memo import ttl_cache
 from app.services.performance import load_all
 
@@ -33,18 +33,21 @@ def _wanted(symbols: str) -> tuple[str, ...]:
     return wanted
 
 
-@ttl_cache(DAILY, keep=_complete)
-def _compare(session: Session, settings: Settings, wanted: tuple[str, ...]) -> list[CompareRow]:
+@ttl_cache(PRICES, keep=_complete)
+def _compare(
+    session: Session, settings: Settings, wanted: tuple[str, ...], closing: bool
+) -> list[CompareRow]:
     found = load_all(session, settings, list(wanted))
     loaded = [i for i in found if not isinstance(i, str)]
     histories = instruments.eur_histories(session, loaded)
+    latest = live.quotes(session, loaded, closing)
 
     rows: list[CompareRow] = []
     for symbol, instrument in zip(wanted, found, strict=True):
         if isinstance(instrument, str):
             rows.append(CompareRow(symbol=symbol, error=ERRORS[instrument]))
             continue
-        points = histories[instrument.symbol]
+        points = live.with_last(histories[instrument.symbol], latest.get(instrument.symbol))
         rows.append(
             CompareRow(
                 symbol=instrument.symbol,
@@ -62,21 +65,23 @@ def compare(
     session: SessionDep,
     settings: SettingsDep,
     response: Response,
+    closing: ClosingDep,
     symbols: Annotated[str, Query(description="Comma-separated, e.g. AAPL,MC.PA")],
 ) -> list[CompareRow]:
     wanted = _wanted(symbols)
 
-    rows = _compare(session, settings, wanted)
+    rows = _compare(session, settings, wanted, closing)
     if _complete(rows):
-        shared_cache(response, DAILY)
+        shared_cache(response, PRICES)
     return rows
 
 
 @router.get("/compare/figures")
 def compare_figures(
     session: SessionDep,
+    closing: ClosingDep,
     symbols: Annotated[str, Query(description="Comma-separated, e.g. AAPL,MC.PA")],
 ) -> list[WatchFigures]:
     """The advanced comparison: valuation, company and dates, from what is stored only. A stock
     never opened is missing here until /compare has loaded it."""
-    return watch_figures.load(session, _wanted(symbols))
+    return watch_figures.load(session, _wanted(symbols), closing)

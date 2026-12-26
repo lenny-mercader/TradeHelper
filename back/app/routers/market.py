@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.models import FxRate
 
-from app.routers.deps import DAILY, LIVE, SessionDep, SettingsDep, cache_for
+from app.routers.deps import DAILY, LIVE, ClosingDep, SessionDep, SettingsDep, cache_for
 from app.schemas import Heatmap, Movers
 from app.services import breadth, crypto, fx, live, market
 from app.services.memo import ttl_cache
@@ -18,38 +18,41 @@ router = APIRouter(prefix="/market", tags=["market"])
 
 
 @ttl_cache(DAILY)
-def _movers(session: Session) -> Movers:
-    data = market.movers(session)
-    return Movers(date=market.snapshot_date(session), **data)
+def _movers(session: Session, closing: bool) -> Movers:
+    data = market.movers(session, closing=closing)
+    return Movers(date=market.snapshot_date(session, closing), **data)
 
 
 @ttl_cache(DAILY)
-def _heatmap(session: Session, limit: int, country: str | None, sector: str | None) -> Heatmap:
+def _heatmap(
+    session: Session, limit: int, country: str | None, sector: str | None, closing: bool
+) -> Heatmap:
     if sector:
-        date, tiles = market.heatmap_of(session, sector=sector, limit=limit)
+        date, tiles = market.heatmap_of(session, sector=sector, limit=limit, closing=closing)
         return Heatmap(
             date=date, size_basis="market_cap", cap_currency="EUR", group_by="country", tiles=tiles
         )
     if country and country != market.US_COUNTRY:
-        date, tiles = market.heatmap_of(session, country=country, limit=limit)
+        date, tiles = market.heatmap_of(session, country=country, limit=limit, closing=closing)
         # Cryptocurrencies have no sector: one block.
         group_by = "none" if country == crypto.MARKET else "sector"
         return Heatmap(
             date=date, size_basis="market_cap", cap_currency="EUR", group_by=group_by, tiles=tiles
         )
-    basis, tiles = market.heatmap(session, limit)
-    return Heatmap(date=market.snapshot_date(session), size_basis=basis, tiles=tiles)
+    basis, tiles = market.heatmap(session, limit, closing)
+    return Heatmap(date=market.snapshot_date(session, closing), size_basis=basis, tiles=tiles)
 
 
 @router.get("/movers", dependencies=[cache_for(DAILY)])
-def get_movers(session: SessionDep) -> Movers:
+def get_movers(session: SessionDep, closing: ClosingDep) -> Movers:
     """Biggest US gainers/losers of the last session (liquid stocks above 1 USD)."""
-    return _movers(session)
+    return _movers(session, closing)
 
 
 @router.get("/heatmap", dependencies=[cache_for(DAILY)])
 def get_heatmap(
     session: SessionDep,
+    closing: ClosingDep,
     limit: Annotated[int, Query(ge=1, le=200)] = 100,
     country: Annotated[str | None, Query(max_length=64)] = None,
     sector: Annotated[str | None, Query(max_length=64)] = None,
@@ -60,7 +63,7 @@ def get_heatmap(
     sector. `country=Crypto`: the largest cryptocurrencies, stablecoins aside, in one block.
     `sector`: that sector's stocks in every country, grouped by country (wins over `country`).
     Names are the catalog's (English), see /catalog/facets."""
-    return _heatmap(session, limit, country or None, sector or None)
+    return _heatmap(session, limit, country or None, sector or None, closing)
 
 
 class MacroQuoteOut(BaseModel):
@@ -118,14 +121,14 @@ class StructureOut(BaseModel):
 
 
 @ttl_cache(DAILY)
-def _structure(session: Session, settings) -> StructureOut:
+def _structure(session: Session, settings, closing: bool) -> StructureOut:
     return StructureOut(
-        breadth=BreadthOut(**asdict(breadth.breadth(session))),
-        sectors=[SectorMoveOut(**asdict(m)) for m in breadth.rotation(session, settings)],
+        breadth=BreadthOut(**asdict(breadth.breadth(session, closing))),
+        sectors=[SectorMoveOut(**asdict(m)) for m in breadth.rotation(session, settings, closing)],
     )
 
 
 @router.get("/structure", dependencies=[cache_for(DAILY)])
-def get_structure(session: SessionDep, settings: SettingsDep) -> StructureOut:
+def get_structure(session: SessionDep, settings: SettingsDep, closing: ClosingDep) -> StructureOut:
     """Advancing/declining US stocks in the last session, and sector rotation (sector ETFs)."""
-    return _structure(session, settings)
+    return _structure(session, settings, closing)

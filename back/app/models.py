@@ -204,6 +204,11 @@ class UsSnapshot(Base):
     transactions: Mapped[int | None] = mapped_column(BigInteger)
     # Written during the session from Yahoo (intraday job): replaced by Massive's final bar at night.
     live: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # The last finished session, kept while the next one trades (shown to those who prefer closes).
+    settled_date: Mapped[dt.date | None] = mapped_column(Date)
+    settled_close: Mapped[Decimal | None] = mapped_column(PRICE)
+    settled_prev_close: Mapped[Decimal | None] = mapped_column(PRICE)
+    settled_volume: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class WorldSnapshot(Base):
@@ -221,6 +226,11 @@ class WorldSnapshot(Base):
     close: Mapped[Decimal] = mapped_column(PRICE)
     prev_close: Mapped[Decimal | None] = mapped_column(PRICE)
     volume: Mapped[int | None] = mapped_column(BigInteger)
+    # The last finished session, kept while the next one trades (shown to those who prefer closes).
+    settled_date: Mapped[dt.date | None] = mapped_column(Date)
+    settled_close: Mapped[Decimal | None] = mapped_column(PRICE)
+    settled_prev_close: Mapped[Decimal | None] = mapped_column(PRICE)
+    settled_volume: Mapped[int | None] = mapped_column(BigInteger)
     market_cap: Mapped[Decimal | None] = mapped_column(Numeric(24, 2))
 
 

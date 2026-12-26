@@ -13,7 +13,7 @@ from sqlalchemy import delete, func, select
 
 from app.auth import CurrentUser
 from app.models import Account, Instrument, RealTrade
-from app.routers.deps import SessionDep, SettingsDep, load_instrument
+from app.routers.deps import ClosingDep, SessionDep, SettingsDep, load_instrument
 from app.schemas import PositionOut
 from app.services import real, real_history, risk
 
@@ -163,11 +163,13 @@ def delete_account(account_id: int, session: SessionDep, user_id: CurrentUser) -
 
 
 @router.get("/summary", response_model=SummaryOut)
-def summary(session: SessionDep, user_id: CurrentUser, account: int | None = None) -> SummaryOut:
+def summary(
+    session: SessionDep, user_id: CurrentUser, closing: ClosingDep, account: int | None = None
+) -> SummaryOut:
     """One account (`?account=id`), or all the real accounts together."""
     if account is not None:
         _account(session, user_id, account)
-    s = real.summary(session, user_id, account)
+    s = real.summary(session, user_id, account, closing)
     return SummaryOut(
         positions=[PositionOut(**vars(p)) for p in s.positions],
         value=s.value,
@@ -215,13 +217,14 @@ def get_history(
     session: SessionDep,
     settings: SettingsDep,
     user_id: CurrentUser,
+    closing: ClosingDep,
     account: int | None = None,
     benchmark: Literal["sp500", "nasdaq", "msci_world", "cac40", "msci_emu"] = "sp500",
 ) -> ValueHistoryOut:
     """Daily value of the positions since the first trade, next to the same money in an index."""
     if account is not None:
         _account(session, user_id, account)
-    h = real_history.history(session, settings, user_id, account, benchmark)
+    h = real_history.history(session, settings, user_id, account, benchmark, closing)
     return ValueHistoryOut(dates=h.dates, values=h.values, benchmark=h.benchmark, benchmark_key=h.benchmark_key)
 
 

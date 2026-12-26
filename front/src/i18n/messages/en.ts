@@ -746,6 +746,10 @@ export const en: Messages = {
     proSwitchHint: 'Same as the switch next to the site’s name.',
     currency: 'Display currency',
     currencyNeedsPro: 'Available when advanced mode is on.',
+    price: 'Preferred price',
+    priceHint:
+      'Used across the site while an exchange is open. Once it is closed, it is always the official close. Always live: cryptocurrencies, the market bar, alerts and hourly or minute charts.',
+    prices: { live: 'Live price (delayed 15 min)', close: 'Closing price' },
     theme: 'Theme',
     themeHint: 'Automatic: your device’s.',
     themes: { auto: 'Automatic', light: 'Light', dark: 'Dark' },

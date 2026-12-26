@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.models import Instrument
 from app.providers.common import NotFoundError, ProviderError
-from app.services import instruments
+from app.services import instruments, live
 from app.services.instruments import InvalidSymbolError
 
 PERIOD_DAYS = {"1M": 30, "6M": 182, "1Y": 365, "5Y": 365 * 5}
@@ -51,7 +51,9 @@ def load_all(session: Session, settings: Settings, symbols: list[str]) -> list[I
     return found
 
 
-def compute(session: Session, settings: Settings, symbols: list[str], period: str) -> Performance:
+def compute(
+    session: Session, settings: Settings, symbols: list[str], period: str, closing: bool = False
+) -> Performance:
     """Each series starts at 0 % on the period start, then shows its change in EUR since then.
 
     Dates are the union of every series' trading days; on a day an exchange is closed,
@@ -62,14 +64,14 @@ def compute(session: Session, settings: Settings, symbols: list[str], period: st
     errors: dict[str, str] = {}
 
     found = load_all(session, settings, symbols)
-    histories = instruments.eur_histories(
-        session, [i for i in found if isinstance(i, Instrument)]
-    )
+    opened = [i for i in found if isinstance(i, Instrument)]
+    histories = instruments.eur_histories(session, opened)
+    latest = live.quotes(session, opened, closing)
     for symbol, instrument in zip(symbols, found, strict=True):
         if isinstance(instrument, str):
             errors[symbol] = instrument
             continue
-        points = histories[instrument.symbol]
+        points = live.with_last(histories[instrument.symbol], latest.get(instrument.symbol))
         if len(points) < 2:
             errors[instrument.symbol] = "short_history"
             continue

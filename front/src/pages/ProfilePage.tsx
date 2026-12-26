@@ -9,8 +9,12 @@ import {
   type ChartRangeId,
   type ChartView,
   setDefaultRange,
+  PRICE_MODES,
+  type PriceMode,
   setDefaultView,
+  setPriceMode,
   setTheme,
+  storedPriceMode,
   storedRange,
   storedTheme,
   storedView,
@@ -188,9 +192,30 @@ function DisplayPanel() {
   const t = useT()
   const p = t.profilePage
   const [theme, setThemeState] = useState<Theme>(storedTheme)
+  const [price, setPrice] = useState<PriceMode>(storedPriceMode)
   return (
     <section className="panel settings-list">
       <h2>{p.tabs.display}</h2>
+      <label className="setting setting-stacked">
+        <span>
+          <strong>{p.price}</strong>
+          <span className="muted small">{p.priceHint}</span>
+        </span>
+        <select
+          value={price}
+          onChange={(e) => {
+            const next = e.target.value as PriceMode
+            setPriceMode(next)
+            setPrice(next)
+          }}
+        >
+          {PRICE_MODES.map((id) => (
+            <option key={id} value={id}>
+              {p.prices[id]}
+            </option>
+          ))}
+        </select>
+      </label>
       <label className="setting">
         <span>
           <strong>{p.theme}</strong>

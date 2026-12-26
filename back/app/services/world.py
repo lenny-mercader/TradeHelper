@@ -18,7 +18,7 @@ from decimal import Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.models import FxRate, Instrument, WorldSnapshot
@@ -124,6 +124,7 @@ class Candidate:
     market_cap: Decimal
     turnover_eur: float  # close * volume, to pick a company's main listing
     priority: int  # order in EXCHANGES, for ties
+    session_over: bool = True  # `close` is a closing price, not one of a session still trading
 
 
 def _units_per_eur(session: Session, currency: str) -> float | None:
@@ -172,6 +173,7 @@ def _candidate(q: dict[str, Any], ex: Exchange, priority: int, units_per_eur: fl
         market_cap=Decimal(str(round(market_cap, 2))),
         turnover_eur=float(close) * (volume or 0) / units_per_eur,
         priority=priority,
+        session_over=yahoo.session_over(q),
     )
 
 
@@ -272,6 +274,20 @@ def refresh_world(session: Session) -> str:
         ("symbol",),
         ("date", "close", "prev_close", "volume", "market_cap"),
     )
+    # The last finished session stays there while the next one trades.
+    settled = [
+        {
+            "symbol": c.symbol,
+            "settled_date": c.date,
+            "settled_close": c.close,
+            "settled_prev_close": c.prev_close,
+            "settled_volume": c.volume,
+        }
+        for c in kept
+        if c.session_over
+    ]
+    if settled:
+        session.execute(update(WorldSnapshot), settled)
     if not errors:
         # Below the threshold now, delisted, or a duplicate: out of the catalogue. Kept when an
         # exchange failed, so one Yahoo hiccup doesn't empty a whole country.

@@ -1,8 +1,8 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import Depends, HTTPException, Response, status
+from fastapi import Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.config import Settings, get_settings
@@ -14,6 +14,20 @@ from app.services.instruments import InvalidSymbolError, ensure_loaded
 SessionDep = Annotated[Session, Depends(get_session)]
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
+
+def closing(
+    price: Annotated[
+        Literal["live", "close"],
+        Query(description="close: the last closing price, even while the market is open"),
+    ] = "live",
+) -> bool:
+    """The visitor's choice in their profile. The session in progress is the default; once a market
+    is closed, both give its official close."""
+    return price == "close"
+
+
+ClosingDep = Annotated[bool, Depends(closing)]
+
 # Shared-cache lifetimes for public responses (same answer whoever asks): Vercel's network keeps
 # them that long (s-maxage), then may serve its old copy `stale` more seconds while it fetches
 # a new one. The stale window stays short: browsers apply it too (even with max-age=0), and
@@ -23,6 +37,7 @@ DAILY = 600  # data from the daily refresh: at most 10 min late after it runs
 SEARCH = 3600  # the catalog changes weekly
 NEWS = 300
 LIVE = 60
+PRICES = 180  # figures ending with the latest price (services/live.py keeps it 3 min)
 
 
 def shared_cache(response: Response, seconds: int, stale: int = 60) -> None:

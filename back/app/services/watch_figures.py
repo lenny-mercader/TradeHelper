@@ -1,8 +1,8 @@
 """Figures of the followed stocks for the advanced table of "Ma liste": performance, 52-week range,
-risk, valuation and next dates, all from what is already stored (no provider call).
+risk, valuation and next dates, from what is already stored and the latest prices (services/live).
 
-Everything is as of the last stored close (`close`, `close_local`): the page brings the figures
-that move with the price to the delayed price it shows.
+Everything is as of `close` (`close_local`), the latest price when they were computed: the page
+brings the figures that move with the price to the one it shows.
 """
 
 import datetime as dt
@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.models import CryptoSnapshot, DailyPrice, Instrument, WorldSnapshot
 from app.schemas import WatchFigures
-from app.services import fx, instruments, metrics
+from app.services import fx, instruments, live, metrics
 from app.services.memo import ttl_cache
 
 # A year and a few days: the close a year before the last session, even after a long holiday.
@@ -77,6 +77,17 @@ def _closes_around(session: Session, symbols: Sequence[str], day: dt.date) -> di
     return out
 
 
+def with_last(bars: list[Bar], q: live.LiveQuote | None) -> list[Bar]:
+    """The bars ending with the latest price (see live.with_last)."""
+    if q is None:
+        return bars
+    high, low = q.high_local or q.price_local, q.low_local or q.price_local
+    for b in bars:
+        if b.date == q.session_date:
+            high, low = max(high, b.high), min(low, b.low)
+    return [*(b for b in bars if b.date < q.session_date), Bar(q.session_date, q.price_local, high, low)]
+
+
 def last_before(closes: list[tuple[dt.date, float]], day: dt.date) -> tuple[dt.date, float] | None:
     return next((c for c in reversed(closes) if c[0] <= day), None)
 
@@ -98,14 +109,15 @@ def _prices(instrument: Instrument, bars: list[Bar]) -> instruments.ProfilePrice
     )
 
 
-@ttl_cache(600)
-def load(session: Session, symbols: Sequence[str]) -> list[WatchFigures]:
-    """Three to five queries whatever the number of stocks; kept 10 minutes per list."""
+@ttl_cache(180)
+def load(session: Session, symbols: Sequence[str], closing: bool = False) -> list[WatchFigures]:
+    """Kept 3 minutes per list, like the prices."""
     if not symbols:
         return []
     today = dt.date.today()
     found = session.scalars(select(Instrument).where(Instrument.symbol.in_(symbols))).all()
     bars = _bars(session, symbols, today)
+    latest = live.quotes(session, list(found), closing)
     five_years_ago = _closes_around(session, symbols, today - FIVE_YEARS)
     converters = fx.converters(session, {i.currency for i in found} | {"USD"})
     # Market caps of the snapshots, for what has no profile (in their currency; coins in USD).
@@ -122,7 +134,7 @@ def load(session: Session, symbols: Sequence[str]) -> list[WatchFigures]:
 
     out = []
     for i in found:
-        own = bars[i.symbol]
+        own = with_last(bars[i.symbol], latest.get(i.symbol))
         converter = converters[i.currency]
         prices = _prices(i, own)
         profile = instruments.build_profile(i, None, None, prices)

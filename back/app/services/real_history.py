@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Instrument, RealTrade
 from app.providers.common import ProviderError
-from app.services import instruments, real
+from app.services import instruments, live, real
 from app.services.portfolio import BENCHMARKS, _Prices
 
 
@@ -73,7 +73,9 @@ def build(
     return History(axis, values, benchmark, key)
 
 
-def history(session: Session, settings, user_id: str, account_id: int | None, benchmark: str) -> History:
+def history(
+    session: Session, settings, user_id: str, account_id: int | None, benchmark: str, closing: bool = False
+) -> History:
     trades = real.trades(session, user_id, account_id)
     if not trades:
         return History([], [], [], benchmark)
@@ -89,4 +91,10 @@ def history(session: Session, settings, user_id: str, account_id: int | None, be
     since = start - dt.timedelta(days=7)  # a close on or before the first trade day
     index = _Prices(session, found[symbol], since=since) if symbol in found else None
     prices = {s: _Prices(session, i, since=since) for s, i in found.items() if s in held}
+    # The curve ends where the summary above it stands.
+    for s, q in live.quotes(session, list(found.values()), closing).items():
+        if s in prices:
+            prices[s].add_live(q)
+        if index and s == symbol:
+            index.add_live(q)
     return build(trades, prices, index, benchmark)

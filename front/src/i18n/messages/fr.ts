@@ -750,6 +750,10 @@ export const fr = {
     proSwitchHint: 'Comme l’interrupteur à côté du nom du site.',
     currency: 'Devise d’affichage',
     currencyNeedsPro: 'Disponible quand le mode avancé est activé.',
+    price: 'Cours à privilégier',
+    priceHint:
+      'Utilisé partout sur le site quand la bourse est ouverte. Une fois fermée, c’est toujours la clôture officielle. Restent en direct : les cryptomonnaies, la barre des marchés, les alertes et les courbes à l’heure ou à la minute.',
+    prices: { live: 'Cours en direct (différé de 15 min)', close: 'Cours de clôture' },
     theme: 'Thème',
     themeHint: 'Automatique : celui de votre appareil.',
     themes: { auto: 'Automatique', light: 'Clair', dark: 'Sombre' },

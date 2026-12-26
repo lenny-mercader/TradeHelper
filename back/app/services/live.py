@@ -1,4 +1,10 @@
-"""Intraday prices (Yahoo, delayed up to ~15 minutes), cached in memory.
+"""The latest price of each stock, the same everywhere on the site (Yahoo, delayed up to ~15
+minutes, cached in memory): the session in progress, or its official close once it is over. The
+stored daily bars may lag behind it: one loaded during a session keeps that moment's price until
+the next job.
+
+With `closing` (the visitor prefers closes, see routers/deps.closing), a session in progress is
+left out: the price is the previous close. Cryptocurrencies never close, theirs stays live.
 
 Nothing is stored in the database: prices change every minute and the free Neon database would
 stay awake (and spend its compute hours) for values that are stale minutes later. The daily
@@ -16,13 +22,16 @@ from sqlalchemy.orm import Session
 from app.models import DailyPrice, Instrument
 from app.providers import yahoo
 from app.providers.common import ProviderError
-from app.services import fx
+from app.services import crypto, fx
 
 CACHE_TTL = dt.timedelta(minutes=3)
 FAILURE_TTL = dt.timedelta(minutes=2)  # don't hammer Yahoo when it refuses or blocks us
 MAX_WORKERS = 8
-# Yahoo's delay (up to ~15 min) plus our cache: a price this recent means the market is open.
-RECENT = dt.timedelta(minutes=20)
+# Yahoo's delay (up to ~15 min) plus our cache: until then, the last price may not be the close.
+DELAY = dt.timedelta(minutes=20)
+# No trade for this long during the usual hours: a half day or a holiday (longer than the lunch
+# break in Tokyo or Hong Kong).
+QUIET = dt.timedelta(hours=2)
 
 
 @dataclass
@@ -36,11 +45,14 @@ class LiveQuote:
     as_of: dt.datetime
     session_date: dt.date
     volume: int | None = None
-
-    @property
-    def is_recent(self) -> bool:
-        """Traded within the last ~20 minutes: the market is open (or just closed)."""
-        return dt.datetime.now(dt.UTC) - self.as_of < RECENT
+    # The day's bar so far, in the stock's currency.
+    open_local: float | None = None
+    high_local: float | None = None
+    low_local: float | None = None
+    # The price is one of a session still trading, not a close.
+    in_session: bool = False
+    # Its market trades right now, whatever price is given.
+    market_open: bool = False
 
 
 # {symbol: (fetched_at, Intraday or None on failure)}
@@ -85,25 +97,35 @@ def _intraday(symbols: list[str]) -> dict[str, yahoo.Intraday | None]:
     return out
 
 
-def quotes(session: Session, instruments: list[Instrument]) -> dict[str, LiveQuote]:
-    """Latest price of each instrument's current (or last) session; failures are left out.
+def in_session(q: yahoo.Intraday, now: dt.datetime) -> bool:
+    """Whether this price is one of a session still trading, rather than its close."""
+    if now - q.as_of > QUIET:
+        return False
+    if q.opens_at is None or q.closes_at is None:
+        return now - q.as_of < DELAY
+    return q.opens_at <= q.as_of < q.closes_at and now < q.closes_at + DELAY
+
+
+def quotes(session: Session, instruments: list[Instrument], closing: bool = False) -> dict[str, LiveQuote]:
+    """Latest price of each instrument; failures are left out (the stored bars then stand).
 
     The stored bar of that session, if any, may be a partial one (Yahoo's daily history includes
-    the session in progress, frozen when it was loaded): the live price supersedes it. Once the
-    session is over, both are the official close.
+    the session in progress, frozen when it was loaded): this price supersedes it, see with_last.
     """
+    now = dt.datetime.now(dt.UTC)
     by_symbol = {i.symbol: i for i in instruments}
     out: dict[str, LiveQuote] = {}
     for symbol, intraday in _intraday(list(by_symbol)).items():
         if intraday is None:
             continue
         instrument = by_symbol[symbol]
-        previous = session.scalar(
+        before = session.scalars(
             select(DailyPrice)
             .where(DailyPrice.symbol == symbol, DailyPrice.date < intraday.session_date)
             .order_by(DailyPrice.date.desc())
-            .limit(1)
-        )
+            .limit(2)
+        ).all()
+        previous = before[0] if before else None
         newer_stored = session.scalar(
             select(DailyPrice.date)
             .where(DailyPrice.symbol == symbol, DailyPrice.date > intraday.session_date)
@@ -122,6 +144,28 @@ def quotes(session: Session, instruments: list[Instrument]) -> dict[str, LiveQuo
             prev_local = float(previous.close)
         else:
             prev_local = None
+        trading = in_session(intraday, now)
+        if closing and trading and instrument.type != crypto.TYPE:
+            if previous is None or prev_local is None:
+                continue
+            # Stored bars from before a split, or some sessions behind: no change rather than a wrong one.
+            same = abs(float(previous.close) / prev_local - 1) < 0.05
+            earlier = float(before[1].close) if same and len(before) > 1 else None
+            out[symbol] = LiveQuote(
+                symbol=symbol,
+                price_local=prev_local,
+                price_eur=converter.to_eur(prev_local, previous.date),
+                currency=currency,
+                change_percent=(prev_local / earlier - 1) * 100 if earlier else None,
+                as_of=intraday.as_of,
+                session_date=previous.date,
+                volume=previous.volume,
+                open_local=float(previous.open or prev_local),
+                high_local=max(float(previous.high or prev_local), prev_local),
+                low_local=min(float(previous.low or prev_local), prev_local),
+                market_open=True,
+            )
+            continue
         price_local = float(intraday.price)
         out[symbol] = LiveQuote(
             symbol=symbol,
@@ -133,12 +177,25 @@ def quotes(session: Session, instruments: list[Instrument]) -> dict[str, LiveQuo
             as_of=intraday.as_of,
             session_date=intraday.session_date,
             volume=intraday.volume,
+            open_local=float(intraday.open) if intraday.open is not None else price_local,
+            high_local=max(float(intraday.high or price_local), price_local),
+            low_local=min(float(intraday.low or price_local), price_local),
+            in_session=trading,
+            market_open=trading,
         )
     return out
 
 
-def quote(session: Session, instrument: Instrument) -> LiveQuote | None:
-    return quotes(session, [instrument]).get(instrument.symbol)
+def quote(session: Session, instrument: Instrument, closing: bool = False) -> LiveQuote | None:
+    return quotes(session, [instrument], closing).get(instrument.symbol)
+
+
+def with_last(points: list[tuple[dt.date, float]], q: LiveQuote | None) -> list[tuple[dt.date, float]]:
+    """Daily closes in EUR (ascending) ending with this price: it replaces its session's stored
+    close, and drops a later one (the session in progress, when closes are preferred)."""
+    if q is None or q.price_eur is None:
+        return points
+    return [*(p for p in points if p[0] < q.session_date), (q.session_date, q.price_eur)]
 
 
 # The pro mode's market bar: main indices, volatility, rates, currencies, commodities, bitcoin.

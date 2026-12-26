@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.routers.deps import DAILY, SessionDep, SettingsDep, shared_cache
+from app.routers.deps import PRICES, ClosingDep, SessionDep, SettingsDep, shared_cache
 from app.schemas import PerformanceOut, PerformanceSeries
 from app.services import performance
 from app.services.memo import ttl_cache
@@ -21,11 +21,11 @@ def _complete(result: PerformanceOut) -> bool:
     return "source_unavailable" not in result.errors.values()
 
 
-@ttl_cache(DAILY, keep=_complete)
+@ttl_cache(PRICES, keep=_complete)
 def _performance(
-    session: Session, settings: Settings, wanted: tuple[str, ...], period: str
+    session: Session, settings: Settings, wanted: tuple[str, ...], period: str, closing: bool
 ) -> PerformanceOut:
-    result = performance.compute(session, settings, list(wanted), period)
+    result = performance.compute(session, settings, list(wanted), period, closing)
     return PerformanceOut(
         period=period,
         start=result.start,
@@ -46,6 +46,7 @@ def get_performance(
     session: SessionDep,
     settings: SettingsDep,
     response: Response,
+    closing: ClosingDep,
     symbols: Annotated[str, Query(description="Comma-separated, e.g. AAPL,MC.PA")],
     period: Annotated[Literal["1M", "6M", "1Y", "5Y"], Query()] = "1Y",
 ) -> PerformanceOut:
@@ -54,7 +55,7 @@ def get_performance(
     if not wanted or len(wanted) > MAX_SYMBOLS:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Give 1 to {MAX_SYMBOLS} symbols")
 
-    result = _performance(session, settings, wanted, period)
+    result = _performance(session, settings, wanted, period, closing)
     if _complete(result):
-        shared_cache(response, DAILY)
+        shared_cache(response, PRICES)
     return result

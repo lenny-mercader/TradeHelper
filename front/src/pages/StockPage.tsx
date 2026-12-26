@@ -49,7 +49,7 @@ export function StockPage() {
   // Wait for the quote: it triggers the first load of the history on the server.
   useDocumentTitle(quote.data ? `${quote.data.name ?? symbol} (${symbol})` : symbol)
   const history = useApi(quote.data ? symbol : null, () => api.history(symbol))
-  // Intraday price, refetched every minute while the tab is visible (the server caches ~3 min).
+  // The latest price (or close, see PriceMode), refetched every minute while the tab is visible (the server caches ~3 min).
   const tick = usePolling(60_000, quote.data !== undefined)
   const live = useApi(quote.data ? `${symbol}:${tick}` : null, () => api.live(symbol), {
     keepPrevious: true,
@@ -67,7 +67,7 @@ export function StockPage() {
   // Open or closed from the exchange's usual hours; no recent trade during them means a holiday.
   const market = q?.type === 'CRYPTOCURRENCY' ? CRYPTO_MARKET : marketOfCurrency(q?.currency)
   const hoursStatus = marketStatus(market)
-  const status = hoursStatus === 'open' && live.data !== undefined && !lq?.recent ? 'closed' : hoursStatus
+  const status = hoursStatus === 'open' && live.data !== undefined && !lq?.market_open ? 'closed' : hoursStatus
   if (quote.error && /unknown symbol|not found|introuvable/i.test(quote.error)) {
     return (
       <div className="empty-state">
@@ -118,7 +118,7 @@ export function StockPage() {
                       t.session.closeOf(formatDate(lq ? lq.session_date : q.date))
                     )}
                   </p>
-                  {lq && <p className="muted small live-note">{t.stock.liveNote}</p>}
+                  {lq?.recent && <p className="muted small live-note">{t.stock.liveNote}</p>}
                 </div>
               </div>
               {profile.data && (profile.data.sector || profile.data.country) && (
@@ -292,7 +292,7 @@ function TradePanel({ quote }: { quote: Quote }) {
   )
 }
 
-/** The stored quote with the intraday price in place of the last close. */
+/** The quote brought to the latest price fetched since. */
 function withLive(quote: Quote, live: LiveQuote): Quote {
   return {
     ...quote,

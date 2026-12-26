@@ -747,6 +747,10 @@ export const es: Messages = {
     proSwitchHint: 'Igual que el interruptor junto al nombre del sitio.',
     currency: 'Moneda de visualización',
     currencyNeedsPro: 'Disponible con el modo avanzado activado.',
+    price: 'Precio preferido',
+    priceHint:
+      'Se usa en todo el sitio mientras la bolsa está abierta. Una vez cerrada, es siempre el cierre oficial. Siguen en directo: las criptomonedas, la barra de mercados, las alertas y los gráficos por hora o por minuto.',
+    prices: { live: 'Precio en directo (diferido 15 min)', close: 'Precio de cierre' },
     theme: 'Tema',
     themeHint: 'Automático: el de su dispositivo.',
     themes: { auto: 'Automático', light: 'Claro', dark: 'Oscuro' },

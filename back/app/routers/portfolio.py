@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from app.auth import CurrentUser
 from app.models import Instrument, Order
-from app.routers.deps import SessionDep, SettingsDep, load_instrument
+from app.routers.deps import ClosingDep, SessionDep, SettingsDep, load_instrument
 from app.schemas import (
     AllocationSlice,
     OrderIn,
@@ -62,12 +62,16 @@ BenchmarkKey = Literal["sp500", "nasdaq", "msci_world", "cac40", "msci_emu"]
 
 @router.get("")
 def get_portfolio(
-    session: SessionDep, settings: SettingsDep, user_id: CurrentUser, benchmark: BenchmarkKey = "sp500"
+    session: SessionDep,
+    settings: SettingsDep,
+    user_id: CurrentUser,
+    closing: ClosingDep,
+    benchmark: BenchmarkKey = "sp500",
 ) -> PortfolioOut:
     """Summary, positions and allocation. Fills pending orders first (against new sessions)."""
     portfolio = portfolio_service.refresh(session, settings, user_id)
     portfolio_service.load_benchmark(session, settings, benchmark)
-    s = portfolio_service.summary(session, portfolio, benchmark)
+    s = portfolio_service.summary(session, portfolio, benchmark, closing)
     data = asdict(s)
     data["positions"] = [PositionOut(**p) for p in data["positions"]]
     data["allocation"] = {
@@ -80,12 +84,16 @@ def get_portfolio(
 
 @router.get("/history")
 def get_history(
-    session: SessionDep, settings: SettingsDep, user_id: CurrentUser, benchmark: BenchmarkKey = "sp500"
+    session: SessionDep,
+    settings: SettingsDep,
+    user_id: CurrentUser,
+    closing: ClosingDep,
+    benchmark: BenchmarkKey = "sp500",
 ) -> PortfolioHistory:
     """Daily value since the start (or last reset), next to an index. Call after GET /portfolio."""
     portfolio = trading.get_portfolio(session, user_id)
     portfolio_service.load_benchmark(session, settings, benchmark)
-    h = portfolio_service.history(session, portfolio, benchmark)
+    h = portfolio_service.history(session, portfolio, benchmark, closing)
     session.commit()  # the portfolio may have just been created
     return PortfolioHistory(dates=h.dates, values=h.values, benchmark=h.benchmark, benchmark_key=h.benchmark_key)
 
@@ -130,7 +138,9 @@ def cancel_order(order_id: int, session: SessionDep, user_id: CurrentUser) -> Or
 
 
 @router.post("/reset")
-def reset(session: SessionDep, settings: SettingsDep, user_id: CurrentUser) -> PortfolioOut:
+def reset(
+    session: SessionDep, settings: SettingsDep, user_id: CurrentUser, closing: ClosingDep
+) -> PortfolioOut:
     """Delete every order and start again with the initial cash."""
     trading.reset_portfolio(session, user_id)
-    return get_portfolio(session, settings, user_id)
+    return get_portfolio(session, settings, user_id, closing)

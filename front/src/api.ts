@@ -1,4 +1,5 @@
 import { type Coded, coded } from './i18n/errors'
+import { storedPriceMode } from './hooks/useSettings'
 // Every `close` / `high_52w` / ... is in EUR; `close_local` is in the instrument's `currency`.
 
 export type Quote = {
@@ -505,8 +506,10 @@ export type LiveQuote = {
   as_of: string
   session_date: string
   volume?: number | null
-  /** Traded within ~20 minutes: the market is open (or just closed). */
+  /** The price is one of a session still trading, not a close. */
   recent: boolean
+  /** Its market trades right now, whatever price is given (see PriceMode). */
+  market_open?: boolean
 }
 
 export type PortfolioHistory = {
@@ -542,18 +545,22 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 const enc = encodeURIComponent
 
+/** A path whose answer follows the visitor's choice of price (profile): the last close, if asked. */
+const priced = (path: string) =>
+  storedPriceMode() === 'close' ? `${path}${path.includes('?') ? '&' : '?'}price=close` : path
+
 export const api = {
   search: (q: string, signal?: AbortSignal) =>
     request<SearchResult[]>(`/api/search?q=${enc(q)}`, { signal }),
-  instrument: (symbol: string) => request<Quote>(`/api/instruments/${enc(symbol)}`),
-  history: (symbol: string) => request<HistoryPoint[]>(`/api/instruments/${enc(symbol)}/history`),
-  live: (symbol: string) => request<LiveQuote | null>(`/api/instruments/${enc(symbol)}/live`),
+  instrument: (symbol: string) => request<Quote>(priced(`/api/instruments/${enc(symbol)}`)),
+  history: (symbol: string) => request<HistoryPoint[]>(priced(`/api/instruments/${enc(symbol)}/history`)),
+  live: (symbol: string) => request<LiveQuote | null>(priced(`/api/instruments/${enc(symbol)}/live`)),
   chart: (symbol: string, range: ChartRange) =>
     request<Chart>(`/api/instruments/${enc(symbol)}/chart?range=${range}`),
   profile: (symbol: string) =>
-    request<InstrumentProfile>(`/api/instruments/${enc(symbol)}/profile`),
-  watchlist: () => request<Quote[]>('/api/watchlist'),
-  watchFigures: () => request<WatchFigures[]>('/api/watchlist/figures'),
+    request<InstrumentProfile>(priced(`/api/instruments/${enc(symbol)}/profile`)),
+  watchlist: () => request<Quote[]>(priced('/api/watchlist')),
+  watchFigures: () => request<WatchFigures[]>(priced('/api/watchlist/figures')),
   follow: (symbol: string) => request<Quote>(`/api/watchlist/${enc(symbol)}`, { method: 'POST' }),
   unfollow: (symbol: string) =>
     request<void>(`/api/watchlist/${enc(symbol)}`, { method: 'DELETE' }),
@@ -561,7 +568,7 @@ export const api = {
     request<Quote>(`/api/watchlist/${enc(symbol)}/favorite`, { method: 'POST' }),
   unfavorite: (symbol: string) =>
     request<Quote>(`/api/watchlist/${enc(symbol)}/favorite`, { method: 'DELETE' }),
-  movers: () => request<Movers>('/api/market/movers'),
+  movers: () => request<Movers>(priced('/api/market/movers')),
   macro: () => request<MacroQuote[]>('/api/market/macro'),
   fx: () => request<Record<string, number>>('/api/market/fx'),
   calendar: () => request<CalendarEvent[]>('/api/calendar'),
@@ -571,15 +578,16 @@ export const api = {
   deleteAlert: (id: number) => request<void>(`/api/alerts/${id}`, { method: 'DELETE' }),
   heatmap: (limit = 100, market?: { kind: 'country' | 'sector'; value: string }) =>
     request<Heatmap>(
-      `/api/market/heatmap?limit=${limit}` +
-        (market ? `&${market.kind}=${enc(market.value)}` : ''),
+      priced(
+        `/api/market/heatmap?limit=${limit}` + (market ? `&${market.kind}=${enc(market.value)}` : ''),
+      ),
     ),
   compare: (symbols: string[]) =>
-    request<CompareRow[]>(`/api/compare?symbols=${enc(symbols.join(','))}`),
+    request<CompareRow[]>(priced(`/api/compare?symbols=${enc(symbols.join(','))}`)),
   compareFigures: (symbols: string[]) =>
-    request<WatchFigures[]>(`/api/compare/figures?symbols=${enc(symbols.join(','))}`),
+    request<WatchFigures[]>(priced(`/api/compare/figures?symbols=${enc(symbols.join(','))}`)),
   performance: (symbols: string[], period: Period) =>
-    request<Performance>(`/api/performance?symbols=${enc(symbols.join(','))}&period=${period}`),
+    request<Performance>(priced(`/api/performance?symbols=${enc(symbols.join(','))}&period=${period}`)),
   news: (limit: number) => request<NewsFeed[]>(`/api/news?limit=${limit}`),
   stockNews: (symbol: string) => request<NewsArticle[]>(`/api/news/stock/${encodeURIComponent(symbol)}`),
   newsCatalog: () => request<NewsCatalog>('/api/news/catalog'),
@@ -595,13 +603,13 @@ export const api = {
       method: 'PUT',
     }),
   checkFeed: (url: string) => request<CustomFeed>('/api/news/feeds/check', json({ url })),
-  portfolio: (benchmark: Benchmark = 'sp500') => request<Portfolio>(`/api/portfolio?benchmark=${benchmark}`),
+  portfolio: (benchmark: Benchmark = 'sp500') => request<Portfolio>(priced(`/api/portfolio?benchmark=${benchmark}`)),
   portfolioHistory: (benchmark: Benchmark = 'sp500') =>
-    request<PortfolioHistory>(`/api/portfolio/history?benchmark=${benchmark}`),
+    request<PortfolioHistory>(priced(`/api/portfolio/history?benchmark=${benchmark}`)),
   orders: () => request<Order[]>('/api/portfolio/orders'),
   placeOrder: (order: OrderInput) => request<Order>('/api/portfolio/orders', json(order)),
   cancelOrder: (id: number) => request<Order>(`/api/portfolio/orders/${id}`, { method: 'DELETE' }),
-  resetPortfolio: () => request<Portfolio>('/api/portfolio/reset', { method: 'POST' }),
+  resetPortfolio: () => request<Portfolio>(priced('/api/portfolio/reset'), { method: 'POST' }),
   account: () => request<Account>('/api/profile'),
   unlockPro: (answers: Record<string, string>) =>
     request<Account>('/api/profile/pro', json({ answers })),
@@ -629,7 +637,7 @@ export const api = {
     params.set('sort', filters.sort)
     params.set('order', filters.order)
     params.set('page', String(filters.page))
-    return request<CatalogPage>(`/api/catalog?${params.toString()}`)
+    return request<CatalogPage>(priced(`/api/catalog?${params.toString()}`))
   },
 }
 
@@ -743,11 +751,11 @@ export const realApi = {
   accounts: () => request<RealAccount[]>('/api/accounts'),
   createAccount: (a: { kind: AccountKind; name: string }) => request<RealAccount>('/api/accounts', send('POST', a)),
   deleteAccount: (id: number) => request<void>(`/api/accounts/${id}`, send('DELETE')),
-  summary: (account: number | null) => request<RealSummary>(`/api/accounts/summary${accountQuery(account)}`),
+  summary: (account: number | null) => request<RealSummary>(priced(`/api/accounts/summary${accountQuery(account)}`)),
   trades: (account: number | null) => request<RealTrade[]>(`/api/accounts/trades${accountQuery(account)}`),
   tax: () => request<TaxYear[]>('/api/accounts/tax'),
   history: (account: number | null, benchmark: Benchmark) =>
-    request<PortfolioHistory>(`/api/accounts/history${accountQuery(account)}${account == null ? '?' : '&'}benchmark=${benchmark}`),
+    request<PortfolioHistory>(priced(`/api/accounts/history${accountQuery(account)}${account == null ? '?' : '&'}benchmark=${benchmark}`)),
   risk: (account: number | null, benchmark: Benchmark) =>
     request<PortfolioRisk>(`/api/accounts/risk${accountQuery(account)}${account == null ? '?' : '&'}benchmark=${benchmark}`),
   addTrade: (account: number, trade: RealTradeIn) =>
@@ -762,4 +770,4 @@ export type MarketStructure = {
   breadth: { date: string | null; advancing: number; declining: number; unchanged: number }
   sectors: { sector: string; etf: string; changes: Record<'1w' | '1m' | '3m', number | null> }[]
 }
-export const marketStructure = () => request<MarketStructure>('/api/market/structure')
+export const marketStructure = () => request<MarketStructure>(priced('/api/market/structure'))

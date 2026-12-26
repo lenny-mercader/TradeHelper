@@ -27,7 +27,8 @@ NEW_YORK = ZoneInfo("America/New_York")
 
 
 def _row(q: dict[str, Any]) -> dict[str, Any] | None:
-    """A live us_snapshot row from a screener quote (symbols as Massive writes them: BRK.B)."""
+    """A live us_snapshot row from a screener quote (symbols as Massive writes them: BRK.B), with
+    whether its session is over."""
     fields = ("regularMarketPrice", "regularMarketOpen", "regularMarketDayHigh", "regularMarketDayLow")
     when = q.get("regularMarketTime")
     if not q.get("symbol") or not isinstance(when, (int, float)) or any(not q.get(f) for f in fields):
@@ -43,6 +44,7 @@ def _row(q: dict[str, Any]) -> dict[str, Any] | None:
         "close": d("regularMarketPrice"),
         "volume": int(q.get("regularMarketVolume") or 0),
         "prev_close": Decimal(str(prev)) if prev else None,
+        "over": yahoo.session_over(q),
     }
 
 
@@ -54,13 +56,25 @@ def refresh_us_live(session: Session) -> str:
     # Only tickers the catalogue has: a new session, or the live one moving on. A final (Massive)
     # bar is never replaced, so the night job still sees which session it last stored.
     changes = [
-        {**r, "transactions": None, "split": False, "live": True}
+        r
         for r in rows
         if r["symbol"] in stored
         and (r["date"] > stored[r["symbol"]][0] or (r["date"] == stored[r["symbol"]][0] and stored[r["symbol"]][1]))
     ]
     if changes:
-        session.execute(update(UsSnapshot), changes)
+        columns = ("symbol", "date", "open", "high", "low", "close", "volume", "prev_close")
+        session.execute(
+            update(UsSnapshot),
+            [{k: r[k] for k in columns} | {"transactions": None, "split": False, "live": True} for r in changes],
+        )
+    # The last finished session stays there while the next one trades.
+    settled = [
+        {"symbol": r["symbol"]} | {f"settled_{k}": r[k] for k in ("date", "close", "prev_close", "volume")}
+        for r in changes
+        if r["over"]
+    ]
+    if settled:
+        session.execute(update(UsSnapshot), settled)
     session.commit()
     day = max((r["date"] for r in changes), default=None)
     return f"ok: {len(changes)}/{len(rows)} US stocks live" + (f" ({day})" if day else "")

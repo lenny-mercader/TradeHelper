@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query
 from sqlalchemy.orm import Session
 
-from app.routers.deps import DAILY, SessionDep, cache_for
+from app.routers.deps import DAILY, ClosingDep, SessionDep, cache_for
 from app.schemas import CatalogFacets, CatalogPage, CatalogRow, CryptoCatalog, CryptoRow
 from app.services import catalog_browse
 from app.services.memo import ttl_cache
@@ -34,6 +34,7 @@ def _facets(session: Session) -> CatalogFacets:
 @router.get("", dependencies=[cache_for(DAILY)])
 def get_catalog(
     session: SessionDep,
+    closing: ClosingDep,
     q: Annotated[str | None, Query(max_length=64)] = None,
     country: Annotated[list[str] | None, Query()] = None,
     sector: Annotated[str | None, Query()] = None,
@@ -65,6 +66,7 @@ def get_catalog(
         sort=sort,
         descending=order == "desc",
         page=page,
+        closing=closing,
     )
 
 

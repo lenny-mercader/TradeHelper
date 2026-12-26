@@ -161,6 +161,12 @@ class Intraday:
     previous_close: Decimal | None  # previous session's close, major currency unit
     currency: str | None
     volume: int | None = None  # shares traded in that session so far
+    # That session's bar so far, and its regular hours (half days included) when Yahoo gives them.
+    open: Decimal | None = None
+    high: Decimal | None = None
+    low: Decimal | None = None
+    opens_at: dt.datetime | None = None
+    closes_at: dt.datetime | None = None
 
 
 def _as_datetime(value: Any, tz_name: str | None) -> dt.datetime | None:
@@ -180,12 +186,16 @@ def fetch_intraday(symbol: str) -> Intraday:
     meta = ticker.history_metadata or {}
     volumes = df["Volume"].dropna() if "Volume" in df else []
     volume = int(volumes.iloc[-1]) if len(volumes) else None
+    bars = df.dropna(subset=["Open", "High", "Low"])
+    bar = bars.iloc[-1] if len(bars) else None
     price = meta.get("regularMarketPrice")
     when = _as_datetime(meta.get("regularMarketTime"), meta.get("exchangeTimezoneName"))
     if price is None or when is None:
         raise ProviderError("Yahoo: no current price")
     currency, divisor = normalize_currency(meta.get("currency"))
     previous = meta.get("chartPreviousClose") or meta.get("previousClose")
+    hours = (meta.get("currentTradingPeriod") or {}).get("regular") or {}
+    tz_name = meta.get("exchangeTimezoneName")
     return Intraday(
         price=to_decimal(price) / divisor,
         as_of=when.astimezone(dt.UTC),
@@ -193,6 +203,11 @@ def fetch_intraday(symbol: str) -> Intraday:
         previous_close=to_decimal(previous) / divisor if previous else None,
         currency=currency,
         volume=volume,
+        open=to_decimal(bar["Open"]) / divisor if bar is not None else None,
+        high=to_decimal(bar["High"]) / divisor if bar is not None else None,
+        low=to_decimal(bar["Low"]) / divisor if bar is not None else None,
+        opens_at=_as_datetime(hours.get("start"), tz_name),
+        closes_at=_as_datetime(hours.get("end"), tz_name),
     )
 
 
@@ -368,3 +383,13 @@ def fetch_calendar(symbol: str) -> Calendar:
         ex_dividend=day(data.get("Ex-Dividend Date")),
         dividend=day(data.get("Dividend Date")),
     )
+
+
+def session_over(q: dict[str, Any], now: dt.datetime | None = None) -> bool:
+    """Whether a screener quote's price is the close of its session (not one still trading)."""
+    state = q.get("marketState")
+    if state:
+        return state != "REGULAR"
+    when = q.get("regularMarketTime")
+    now = now or dt.datetime.now(dt.UTC)
+    return isinstance(when, (int, float)) and now.timestamp() - when > 2 * 3600

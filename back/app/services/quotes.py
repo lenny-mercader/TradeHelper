@@ -62,13 +62,14 @@ def build_quote(
     return quote
 
 
-def with_live(session: Session, instruments: list[Instrument], quotes: list[Quote]) -> list[Quote]:
-    """The session in progress (or just closed) instead of the last stored close, like the stock
-    page: Yahoo's intraday price, delayed up to ~15 minutes (cached; unchanged if Yahoo fails)."""
-    found = live.quotes(session, instruments)
+def with_live(
+    session: Session, instruments: list[Instrument], quotes: list[Quote], closing: bool = False
+) -> list[Quote]:
+    """The latest price (services/live.py) instead of the last stored close; unchanged if Yahoo fails."""
+    found = live.quotes(session, instruments, closing)
     for q in quotes:
         lq = found.get(q.symbol)
-        if lq is None or lq.price_eur is None or (q.date and lq.session_date < q.date):
+        if lq is None or lq.price_eur is None:
             continue
         if q.date != lq.session_date:
             q.volume = None  # the stored session's, not this one's

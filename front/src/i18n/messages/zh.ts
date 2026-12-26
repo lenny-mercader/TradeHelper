@@ -722,6 +722,10 @@ export const zh: Messages = {
     proSwitchHint: '与网站名称旁的开关相同。',
     currency: '显示货币',
     currencyNeedsPro: '开启高级模式后可用。',
+    price: '优先显示的价格',
+    priceHint:
+      '交易所开盘期间在全站使用。收盘后始终显示官方收盘价。加密货币、市场栏、提醒以及小时和分钟图表始终为实时行情。',
+    prices: { live: '实时价格（延迟 15 分钟）', close: '收盘价' },
     theme: '主题',
     themeHint: '自动：跟随您的设备。',
     themes: { auto: '自动', light: '浅色', dark: '深色' },

@@ -5355,6 +5355,18 @@ body:has(.compare-tray) main {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
+}
+
+/* A long choice goes under its explanation. */
+.setting-stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.setting > select {
+  max-width: 100%;
 }
 
 .setting input[type='checkbox'] {
@@ -5365,7 +5377,7 @@ body:has(.compare-tray) main {
 
 @media (max-width: 767px) {
   .settings {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
 

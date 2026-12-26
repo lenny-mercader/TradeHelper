@@ -8,7 +8,7 @@ stocks; for the others, the world snapshot has it.
 
 import datetime as dt
 from dataclasses import dataclass
-from typing import Literal
+from typing import Any, Literal
 
 from sqlalchemy import Float, case, exists, func, select
 from sqlalchemy.orm import Session
@@ -119,13 +119,36 @@ class CatalogPage:
     total: int
 
 
-def _us_rows():
+@dataclass
+class SessionColumns:
+    """The session a snapshot's rows are read from."""
+
+    date: Any
+    close: Any
+    prev_close: Any
+    volume: Any
+
+    @property
+    def change(self):
+        """In %, null without a previous close."""
+        return case(
+            (self.prev_close > 0, (self.close - self.prev_close) / self.prev_close * 100), else_=None
+        )
+
+
+def session_columns(model: type[UsSnapshot] | type[WorldSnapshot], closing: bool) -> SessionColumns:
+    """The latest session, or with `closing` the last finished one (the latest until one is known)."""
+    names = ("date", "close", "prev_close", "volume")
+    if not closing:
+        return SessionColumns(*(getattr(model, n) for n in names))
+    known = model.settled_date.is_not(None)
+    return SessionColumns(*(case((known, getattr(model, f"settled_{n}")), else_=getattr(model, n)) for n in names))
+
+
+def _us_rows(closing: bool = False):
     """US rows via UsSnapshot: already has today's close/change for every catalog ticker,
     whether or not anyone has ever opened that instrument."""
-    change = case(
-        (UsSnapshot.prev_close > 0, (UsSnapshot.close - UsSnapshot.prev_close) / UsSnapshot.prev_close * 100),
-        else_=None,
-    )
+    s = session_columns(UsSnapshot, closing)
     return (
         select(
             Instrument.symbol,
@@ -133,13 +156,13 @@ def _us_rows():
             COUNTRY.label("country"),
             SECTOR.label("sector"),
             Instrument.currency,
-            UsSnapshot.close.label("close_local"),
-            UsSnapshot.date,
-            change.label("change_percent"),
-            market_cap_eur(UsSnapshot.close).label("market_cap"),
-            _pe(UsSnapshot.close),
-            _from_high(UsSnapshot.close),
-            _rel_volume(UsSnapshot.volume),
+            s.close.label("close_local"),
+            s.date.label("date"),
+            s.change.label("change_percent"),
+            market_cap_eur(s.close).label("market_cap"),
+            _pe(s.close),
+            _from_high(s.close),
+            _rel_volume(s.volume),
         )
         .select_from(Instrument)
         .join(UsSnapshot, UsSnapshot.symbol == Instrument.symbol)
@@ -152,16 +175,10 @@ def _us_rows():
     )
 
 
-def _world_rows():
+def _world_rows(closing: bool = False):
     """Stocks outside the US from the screener: the world snapshot has their last session and
     market cap (in their currency), whether or not anyone has opened them."""
-    change = case(
-        (
-            WorldSnapshot.prev_close > 0,
-            (WorldSnapshot.close - WorldSnapshot.prev_close) / WorldSnapshot.prev_close * 100,
-        ),
-        else_=None,
-    )
+    s = session_columns(WorldSnapshot, closing)
     cap = WorldSnapshot.market_cap.cast(Float)
     cap_eur = case((Instrument.currency == "EUR", cap), else_=cap / _LATEST_FX_RATE)
     return (
@@ -171,13 +188,13 @@ def _world_rows():
             COUNTRY.label("country"),
             SECTOR.label("sector"),
             Instrument.currency,
-            WorldSnapshot.close.label("close_local"),
-            WorldSnapshot.date,
-            change.label("change_percent"),
-            func.coalesce(cap_eur, market_cap_eur(WorldSnapshot.close)).label("market_cap"),
-            _pe(WorldSnapshot.close),
-            _from_high(WorldSnapshot.close),
-            _rel_volume(WorldSnapshot.volume),
+            s.close.label("close_local"),
+            s.date.label("date"),
+            s.change.label("change_percent"),
+            func.coalesce(cap_eur, market_cap_eur(s.close)).label("market_cap"),
+            _pe(s.close),
+            _from_high(s.close),
+            _rel_volume(s.volume),
         )
         .select_from(Instrument)
         .join(WorldSnapshot, WorldSnapshot.symbol == Instrument.symbol)
@@ -185,9 +202,9 @@ def _world_rows():
     )
 
 
-def _all_rows():
+def _all_rows(closing: bool = False):
     """Every stock (cryptocurrencies have their own catalogue: see `crypto_search`)."""
-    return _us_rows().union_all(_world_rows(), _international_rows())
+    return _us_rows(closing).union_all(_world_rows(closing), _international_rows())
 
 
 def _international_rows():
@@ -256,8 +273,9 @@ def search(
     sort: Sort = "market_cap",
     descending: bool = True,
     page: int = 1,
+    closing: bool = False,
 ) -> CatalogPage:
-    union = _all_rows().subquery()
+    union = _all_rows(closing).subquery()
     stmt = select(union)
 
     if q:

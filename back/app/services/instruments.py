@@ -14,6 +14,7 @@ from app.providers.common import Bar, NotFoundError, ProviderError
 from app.providers.massive import MassiveClient
 from app.schemas import InstrumentProfile, OtherListing, Vix
 from app.services import fx
+from app.services.live import LiveQuote
 from app.services.upsert import PRICE_COLUMNS, upsert
 
 SYMBOL_RE = re.compile(r"^[A-Z0-9.\-^=&]{1,32}$")
@@ -192,7 +193,10 @@ class ProfilePrices:
     low_52w: float | None
 
 
-def profile_prices(session: Session, instrument: Instrument) -> ProfilePrices | None:
+def profile_prices(
+    session: Session, instrument: Instrument, q: LiveQuote | None = None
+) -> ProfilePrices | None:
+    """`q`: the latest price, in place of its session's stored close (see live.with_last)."""
     latest = session.scalar(
         select(func.max(DailyPrice.date)).where(DailyPrice.symbol == instrument.symbol)
     )
@@ -206,6 +210,14 @@ def profile_prices(session: Session, instrument: Instrument) -> ProfilePrices | 
         )
         .order_by(DailyPrice.date)
     ).all()
+    highs = [(r.date, float(r.high or r.close)) for r in year]
+    lows = [(r.date, float(r.low or r.close)) for r in year]
+    close = float(year[-1].close)
+    if q:
+        # Whatever was stored during that session is within its range.
+        highs = [*(h for h in highs if h[0] <= q.session_date), (q.session_date, q.high_local or q.price_local)]
+        lows = [*(b for b in lows if b[0] <= q.session_date), (q.session_date, q.low_local or q.price_local)]
+        latest, close = q.session_date, q.price_local
     profile_close = None
     if instrument.profile_loaded_at is not None:
         profile_close = session.scalar(
@@ -219,10 +231,10 @@ def profile_prices(session: Session, instrument: Instrument) -> ProfilePrices | 
         )
     return ProfilePrices(
         date=latest,
-        close=float(year[-1].close),
+        close=close,
         profile_close=float(profile_close) if profile_close else None,
-        high_52w=max(float(r.high or r.close) for r in year),
-        low_52w=min(float(r.low or r.close) for r in year),
+        high_52w=max(h for _, h in highs),
+        low_52w=min(low for _, low in lows),
     )
 
 

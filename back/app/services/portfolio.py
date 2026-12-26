@@ -72,16 +72,13 @@ class _Prices:
         return self.dates[-1] if self.dates else None
 
     def add_live(self, quote: live.LiveQuote | None) -> None:
-        """Use the intraday price as the last bar: it replaces a stored (possibly partial) bar of
-        the same session, or is appended after the stored ones."""
+        """End with the latest price, in place of what was stored from its session on (see
+        live.with_last)."""
         if quote is None or quote.price_eur is None:
             return
-        if self.dates and quote.session_date < self.dates[-1]:
-            return
-        if self.dates and quote.session_date == self.dates[-1]:
-            self.eur[-1] = quote.price_eur
-            self.local[-1] = quote.price_local
-            return
+        while self.dates and self.dates[-1] >= quote.session_date:
+            for column in (self.dates, self.eur, self.local):
+                column.pop()
         self.dates.append(quote.session_date)
         self.eur.append(quote.price_eur)
         self.local.append(quote.price_local)
@@ -154,12 +151,14 @@ class Summary:
     live_as_of: dt.datetime | None = None
 
 
-def _live(session: Session, instruments: list[Instrument]) -> dict[str, live.LiveQuote]:
-    """Intraday prices of these instruments and the benchmark (cached; empty if Yahoo fails)."""
+def _live(
+    session: Session, instruments: list[Instrument], closing: bool = False
+) -> dict[str, live.LiveQuote]:
+    """Latest prices of these instruments and the benchmark (cached; empty if Yahoo fails)."""
     wanted = list(instruments)
     if all(i.symbol != BENCHMARK for i in wanted) and (spy := session.get(Instrument, BENCHMARK)):
         wanted.append(spy)
-    return live.quotes(session, wanted)
+    return live.quotes(session, wanted, closing)
 
 
 def load_benchmark(session: Session, settings, benchmark: str) -> None:
@@ -172,10 +171,10 @@ def load_benchmark(session: Session, settings, benchmark: str) -> None:
         pass  # stale or missing: the comparison shows what is stored, or nothing
 
 
-def _index_live(session: Session, symbol: str) -> live.LiveQuote | None:
-    """The index's intraday price, if any (cached)."""
+def _index_live(session: Session, symbol: str, closing: bool = False) -> live.LiveQuote | None:
+    """The index's latest price, if any (cached)."""
     index = session.get(Instrument, symbol)
-    return _live(session, [index] if index else []).get(symbol)
+    return _live(session, [index] if index else [], closing).get(symbol)
 
 
 def _allocation(positions: list[PositionView], attr: str) -> list[tuple[str, float]]:
@@ -211,13 +210,15 @@ def benchmark_percent(
     return (prices.eur[-1] / base - 1) * 100
 
 
-def value_positions(session: Session, holdings: dict[str, tuple[float, float]]) -> list[PositionView]:
+def value_positions(
+    session: Session, holdings: dict[str, tuple[float, float]], closing: bool = False
+) -> list[PositionView]:
     """Positions valued at the latest price (live when recent), in EUR: {symbol: (quantity, cost)}.
 
     Shared by the paper portfolio and the real accounts (services/real.py); `weight` is left
     for the caller."""
     held = session.scalars(select(Instrument).where(Instrument.symbol.in_(holdings))).all()
-    live_quotes = _live(session, list(held))
+    live_quotes = _live(session, list(held), closing)
     views: list[PositionView] = []
     for instrument in held:
         prices = _Prices(session, instrument, since=dt.date.today() - dt.timedelta(days=30))
@@ -257,7 +258,7 @@ def value_positions(session: Session, holdings: dict[str, tuple[float, float]]) 
                 or UNKNOWN,
                 live_as_of=(
                     live_quote.as_of
-                    if live_quote and prices.last_date == live_quote.session_date
+                    if live_quote and live_quote.in_session and prices.last_date == live_quote.session_date
                     else None
                 ),
             )
@@ -265,13 +266,15 @@ def value_positions(session: Session, holdings: dict[str, tuple[float, float]]) 
     return views
 
 
-def summary(session: Session, portfolio: Portfolio, benchmark: str = "sp500") -> Summary:
+def summary(
+    session: Session, portfolio: Portfolio, benchmark: str = "sp500", closing: bool = False
+) -> Summary:
     symbol = BENCHMARKS[benchmark]  # the index the performance is compared with
     user_id = portfolio.user_id
     book = trading.build_book(trading.fills(session, user_id))
     pending = trading.pending_orders(session, user_id)
     views = value_positions(
-        session, {s: (float(p.quantity), float(p.cost)) for s, p in book.positions.items()}
+        session, {s: (float(p.quantity), float(p.cost)) for s, p in book.positions.items()}, closing
     )
 
     cash = float(portfolio.cash)
@@ -299,7 +302,7 @@ def summary(session: Session, portfolio: Portfolio, benchmark: str = "sp500") ->
         journal=journal(book.trades),
         started_on=portfolio.started_on,
         benchmark=benchmark,
-        benchmark_percent=benchmark_percent(session, portfolio.started_on, _index_live(session, symbol), symbol),
+        benchmark_percent=benchmark_percent(session, portfolio.started_on, _index_live(session, symbol, closing), symbol),
         positions=views,
         allocation={
             "sector": _allocation(views, "sector"),
@@ -318,7 +321,9 @@ class History:
     benchmark_key: str = "sp500"
 
 
-def history(session: Session, portfolio: Portfolio, benchmark: str = "sp500") -> History:
+def history(
+    session: Session, portfolio: Portfolio, benchmark: str = "sp500", closing: bool = False
+) -> History:
     """Daily portfolio value since the start, next to the same money put in the index."""
     index = BENCHMARKS[benchmark]
     start = portfolio.started_on
@@ -329,8 +334,8 @@ def history(session: Session, portfolio: Portfolio, benchmark: str = "sp500") ->
         i.symbol: i for i in session.scalars(select(Instrument).where(Instrument.symbol.in_(symbols)))
     }
     prices = {s: _Prices(session, i, since=start) for s, i in instruments_by_symbol.items()}
-    # Today's intraday prices become a provisional last point (cached, shared with summary()).
-    for symbol, quote in _live(session, list(instruments_by_symbol.values())).items():
+    # The latest prices make the last point (cached, shared with summary()).
+    for symbol, quote in _live(session, list(instruments_by_symbol.values()), closing).items():
         if symbol in prices:
             prices[symbol].add_live(quote)
 

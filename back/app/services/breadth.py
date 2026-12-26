@@ -10,8 +10,8 @@ from sqlalchemy.orm import Session
 from app.config import Settings
 from app.models import DailyPrice, Instrument, UsSnapshot
 from app.providers.common import ProviderError
-from app.services import instruments
-from app.services.catalog_browse import US_STOCK_TYPES
+from app.services import instruments, live
+from app.services.catalog_browse import US_STOCK_TYPES, session_columns
 
 # The S&P 500's sector ETFs, named like the catalogue's sectors (the site translates them).
 SECTOR_ETFS = {
@@ -38,17 +38,19 @@ class Breadth:
     unchanged: int
 
 
-def breadth(session: Session) -> Breadth:
-    change = UsSnapshot.close - UsSnapshot.prev_close
+def breadth(session: Session, closing: bool = False) -> Breadth:
+    s = session_columns(UsSnapshot, closing)
+    change = s.close - s.prev_close
     row = session.execute(
         select(
-            func.max(UsSnapshot.date),
+            func.max(s.date),
             func.count().filter(change > 0),
             func.count().filter(change < 0),
             func.count().filter(change == 0),
         )
+        .select_from(UsSnapshot)
         .join(Instrument, Instrument.symbol == UsSnapshot.symbol)
-        .where(Instrument.type.in_(US_STOCK_TYPES), UsSnapshot.prev_close > 0, UsSnapshot.split.is_(False))
+        .where(Instrument.type.in_(US_STOCK_TYPES), s.prev_close > 0, UsSnapshot.split.is_(False))
     ).one()
     return Breadth(row[0], row[1], row[2], row[3])
 
@@ -60,13 +62,16 @@ class SectorMove:
     changes: dict[str, float | None]  # period: % change in USD
 
 
-def rotation(session: Session, settings: Settings) -> list[SectorMove]:
+def rotation(session: Session, settings: Settings, closing: bool = False) -> list[SectorMove]:
     out = []
-    for etf, sector in SECTOR_ETFS.items():
+    loaded = {}
+    for etf in SECTOR_ETFS:
         try:
-            instruments.ensure_loaded(session, settings, etf)
+            loaded[etf] = instruments.ensure_loaded(session, settings, etf)
         except ProviderError:  # NotFoundError included
             continue
+    latest = live.quotes(session, list(loaded.values()), closing)
+    for etf in loaded:
         rows = session.execute(
             select(DailyPrice.date, DailyPrice.close)
             .where(DailyPrice.symbol == etf, DailyPrice.date >= dt.date.today() - dt.timedelta(days=100))
@@ -75,11 +80,13 @@ def rotation(session: Session, settings: Settings) -> list[SectorMove]:
         if not rows:
             continue
         last_date, last = rows[-1]
+        if q := latest.get(etf):
+            last_date, last = q.session_date, q.price_local
         changes = {}
         for name, days in PERIODS.items():
             start = [c for d, c in rows if d <= last_date - dt.timedelta(days=days)]
             changes[name] = (float(last) / float(start[-1]) - 1) * 100 if start else None
-        out.append(SectorMove(sector, etf, changes))
+        out.append(SectorMove(SECTOR_ETFS[etf], etf, changes))
     out.sort(key=lambda m: -(m.changes.get("1m") or -1e9))
     return out
 

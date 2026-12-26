@@ -472,7 +472,7 @@ class Chart(BaseModel):
 
 
 class LiveQuote(BaseModel):
-    """Current price, delayed up to ~15 minutes (Yahoo); only for a session not stored yet."""
+    """The latest price (Yahoo): the session in progress, delayed up to ~15 minutes, or a close."""
 
     symbol: str
     price: float | None  # EUR
@@ -482,5 +482,7 @@ class LiveQuote(BaseModel):
     as_of: dt.datetime
     session_date: dt.date
     volume: int | None = None  # shares traded in that session so far
-    # Traded within ~20 minutes: the market is open (or just closed).
+    # The price is one of a session still trading, not a close.
     recent: bool
+    # Its market trades right now, whatever price is given (see routers/deps.closing).
+    market_open: bool = False

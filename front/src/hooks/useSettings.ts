@@ -1,4 +1,4 @@
-/** Site settings kept in the browser (the settings page): theme and chart defaults. */
+/** Site settings kept in the browser (the settings page): theme, prices and chart defaults. */
 export type Theme = 'auto' | 'light' | 'dark'
 export const THEMES: Theme[] = ['auto', 'light', 'dark']
 export const CHART_RANGES = ['1D', '5D', '1M', '3M', '6M', 'YTD', '1Y', '5Y', 'MAX'] as const
@@ -8,6 +8,7 @@ export type ChartView = 'line' | 'candles'
 const THEME_KEY = 'theme'
 const RANGE_KEY = 'priceChart.range'
 export const VIEW_KEY = 'priceChart.view'
+const PRICE_KEY = 'priceMode'
 
 function get(key: string): string | null {
   try {
@@ -58,3 +59,12 @@ export function storedView(): ChartView | null {
 }
 
 export const setDefaultView = (view: ChartView) => put(VIEW_KEY, view)
+
+/** Which price the site shows while a market is open: the delayed price of the session in progress
+ * (default), or the last close. Once it is closed, both are its official close. */
+export type PriceMode = 'live' | 'close'
+export const PRICE_MODES: PriceMode[] = ['live', 'close']
+
+export const storedPriceMode = (): PriceMode => (get(PRICE_KEY) === 'close' ? 'close' : 'live')
+
+export const setPriceMode = (mode: PriceMode) => put(PRICE_KEY, mode === 'live' ? null : mode)

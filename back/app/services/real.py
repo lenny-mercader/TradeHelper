@@ -167,11 +167,11 @@ def journal(closed: list[Closed]) -> dict:
     }
 
 
-def summary(session: Session, user_id: str, account_id: int | None = None) -> Summary:
+def summary(session: Session, user_id: str, account_id: int | None = None, closing: bool = False) -> Summary:
     """One account, or all of them (the paper portfolio is never part of it)."""
     rows = trades(session, user_id, account_id)
     book = build(rows)
-    views = value_positions(session, {s: (p[0], p[1]) for s, p in book.holdings.items()})
+    views = value_positions(session, {s: (p[0], p[1]) for s, p in book.holdings.items()}, closing)
     value = sum(v.value or 0 for v in views)
     for v in views:
         v.weight = v.value / value * 100 if v.value is not None and value else None
