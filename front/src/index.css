@@ -9632,6 +9632,18 @@ button.link.book-more {
   outline-offset: 2px;
 }
 
+[data-chart-nav][data-fade]::after {
+  position: absolute;
+  z-index: 3;
+  bottom: 0;
+  left: 0;
+  width: 28px;
+  height: 26px;
+  background: linear-gradient(to right, var(--surface) 25%, transparent);
+  content: '';
+  pointer-events: none;
+}
+
 .curve-chart-tip {
   position: absolute;
   z-index: 3;

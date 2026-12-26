@@ -9,14 +9,24 @@ const CLOSEST = 5
 const PAUSE = 250
 /** Older bars are asked for when fewer than this are left before the screen. */
 const NEAR_START = 5
+/** Room before the first and after the last point of a line, one bar at most (px): half a date label. */
+const EDGE = 14
 /** Older bars that take longer than this (ms) no longer finish the move that asked for them. */
 const WAIT = 15_000
 
 /** The furthest one can go: every bar, and the margin the starting view leaves after the last. */
-const bounds = (length: number, home: View): View => ({
-  from: Math.min(-0.5, home.from),
-  to: Math.max(length - 0.5, home.to),
+const bounds = (home: View): View => ({
+  from: home.from < 1 ? home.from : -0.5, // below 1: the starting view already shows the first bar
+  to: home.to,
 })
+
+/** The starting view of a line: edge to edge, however few the points. */
+export function lineView(start: number, length: number, width: number): View {
+  const steps = length - start - 1
+  const margin = steps < 1 ? 1 : Math.min(1, (EDGE * steps) / ((width || 600) - 2 * EDGE))
+  // The library shows half a bar more on each side than the range it is given.
+  return { from: start + 0.5 - margin, to: length - 1.5 + margin }
+}
 
 function within(view: View, limit: View): View {
   const width = view.to - view.from
@@ -27,8 +37,8 @@ function within(view: View, limit: View): View {
 }
 
 /** `factor` above 1 shows more bars, below 1 fewer; the bar at `at` (0 left, 1 right) stays put. */
-export function zoomed(view: View, factor: number, at: number, length: number, home: View): View {
-  const limit = bounds(length, home)
+export function zoomed(view: View, factor: number, at: number, home: View): View {
+  const limit = bounds(home)
   const width = view.to - view.from
   const next = Math.max(Math.min(CLOSEST, width), Math.min(width * factor, limit.to - limit.from))
   const from = view.from + (width - next) * at
@@ -36,9 +46,9 @@ export function zoomed(view: View, factor: number, at: number, length: number, h
 }
 
 /** Moved by a share of the screen, to the past (negative) or the present. */
-export function panned(view: View, share: number, length: number, home: View): View {
+export function panned(view: View, share: number, home: View): View {
   const step = (view.to - view.from) * share
-  return within({ from: view.from + step, to: view.to + step }, bounds(length, home))
+  return within({ from: view.from + step, to: view.to + step }, bounds(home))
 }
 
 export const sameView = (a: View, b: View) => {
@@ -122,6 +132,8 @@ export function navigate(chart: IChartApi, el: HTMLElement, options: Options): N
   const freePrices = () => chart.panes().length > 0 && !chart.priceScale('right').options().autoScale
 
   const check = () => {
+    // Dates cut by the left edge fade out; with bars far apart they fit.
+    el.toggleAttribute('data-fade', scale.options().barSpacing < EDGE)
     const v = scale.getVisibleLogicalRange()
     if (!v || !touched || !options.length()) return
     setMoved(freePrices() || !sameView(v, options.home()))
@@ -131,11 +143,10 @@ export function navigate(chart: IChartApi, el: HTMLElement, options: Options): N
   /** False when there is nothing left to show. */
   function zoomAt(factor: number, at: number): boolean {
     const v = view()
-    const length = options.length()
-    if (!v || !length) return false
+    if (!v || !options.length()) return false
     touched = true
     waiting = null
-    const next = zoomed(v, factor, at, length, options.home())
+    const next = zoomed(v, factor, at, options.home())
     if (factor > 1 && next.from < NEAR_START) askMore()
     if (next.to - next.from < (v.to - v.from) * factor * 0.99) later(() => zoomAt(factor, at))
     if (Math.abs(next.from - v.from) < 1e-3 && Math.abs(next.to - v.to) < 1e-3) return factor > 1 && options.more()
@@ -145,11 +156,10 @@ export function navigate(chart: IChartApi, el: HTMLElement, options: Options): N
   }
   function panBy(share: number) {
     const v = view()
-    const length = options.length()
-    if (!v || !length) return
+    if (!v || !options.length()) return
     touched = true
     waiting = null
-    const next = panned(v, share, length, options.home())
+    const next = panned(v, share, options.home())
     if (share < 0 && next.from < NEAR_START) askMore()
     if (share < 0 && next.from > v.from + (v.to - v.from) * share * 0.99) later(() => panBy(share))
     show(next)

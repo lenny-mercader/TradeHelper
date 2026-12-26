@@ -15,7 +15,7 @@ import {
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useT } from '../i18n/context'
 import { intlTag } from '../i18n/locale'
-import { GESTURES, navigate, type Navigation, TIME_SCALE } from '../trading/navigate'
+import { GESTURES, lineView, navigate, type Navigation, TIME_SCALE } from '../trading/navigate'
 import { priceDecimals } from '../trading/scale'
 import { ChartControls } from './ChartControls'
 import { resolveColor } from './trading/resolveColor'
@@ -116,7 +116,7 @@ export function CurveChart(props: Props) {
     chart.priceScale('right').applyOptions({ visible: true, borderVisible: false, entireTextOnly: true, scaleMargins: { top: 0.06, bottom: 0.06 } })
     chartRef.current = chart
     const nav = navigate(chart, el, {
-      home: () => ({ from: latest.current.start - 0.5, to: latest.current.times.length - 0.5 }),
+      home: () => lineView(latest.current.start, latest.current.times.length, chart.timeScale().width()),
       length: () => latest.current.times.length,
       more: () => latest.current.more ?? false,
       onMore: () => latest.current.onMore?.(),
@@ -245,7 +245,11 @@ export function CurveChart(props: Props) {
 
   // Another chart (stock, period...): its starting view. More or newer points: the view stays.
   useEffect(() => navRef.current?.reset(), [viewKey])
-  useEffect(() => navRef.current?.settle(), [times, start])
+  useEffect(() => {
+    // Two points fill the width too: by default they are kept half of it apart at most.
+    chartRef.current?.timeScale().applyOptions({ maxBarSpacing: times.length - start === 2 ? 10_000 : 0 })
+    navRef.current?.settle()
+  }, [times, start])
 
   const content = hover && hover.index < times.length ? tooltip(hover.index, hover.near) : null
   return (
