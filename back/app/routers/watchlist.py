@@ -9,7 +9,8 @@ from sqlalchemy.dialects.postgresql import insert
 from app.auth import CurrentUser
 from app.models import Instrument, WatchlistItem
 from app.routers.deps import SessionDep, SettingsDep, load_instrument
-from app.schemas import Quote
+from app.schemas import Quote, WatchFigures
+from app.services import watch_figures
 from app.services.instruments import normalize_symbol
 from app.services.quotes import build_quote, with_live
 
@@ -28,6 +29,15 @@ def list_watchlist(session: SessionDep, user_id: CurrentUser) -> list[Quote]:
     ).all()
     quotes = [build_quote(session, i, followed=True, favorite=fav) for i, fav in rows]
     return with_live(session, [i for i, _ in rows], quotes)
+
+
+@router.get("/figures")
+def list_figures(session: SessionDep, user_id: CurrentUser) -> list[WatchFigures]:
+    """The advanced table's columns: apart from the prices above, which are asked for every 3 minutes."""
+    symbols = session.scalars(
+        select(WatchlistItem.symbol).where(WatchlistItem.user_id == user_id).order_by(WatchlistItem.symbol)
+    ).all()
+    return watch_figures.load(session, tuple(symbols))
 
 
 @router.post("/{symbol}")

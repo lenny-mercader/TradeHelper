@@ -1,14 +1,17 @@
 import { useAuth } from '@clerk/react'
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { api, type Period, type Quote } from '../api'
 import { assignSlot, SERIES_SLOTS, seriesColor } from '../chartColors'
+import { ColumnPicker } from '../components/ColumnPicker'
 import { PerformanceChart } from '../components/PerformanceChart'
 import { QuoteTable } from '../components/QuoteTable'
 import { SearchBox } from '../components/SearchBox'
 import { SelectionList } from '../components/SelectionList'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
+import { WatchFilters } from '../components/WatchFilters'
+import { WatchTable } from '../components/WatchTable'
 import { useApi } from '../hooks/useApi'
 import { usePolling } from '../hooks/usePolling'
 import { useProMode } from '../hooks/useProMode'
@@ -17,8 +20,32 @@ import { markFollowed } from '../hooks/useFollowed'
 import { useStoredState } from '../hooks/useStoredState'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useT } from '../i18n/context'
+import {
+  COLUMNS,
+  type ColumnStates,
+  columnState,
+  countFilters,
+  type Filters,
+  matches,
+  nextSort,
+  readFilters,
+  rowOf,
+  type Sort,
+  type SortKey,
+  sortRows,
+  type WatchRow,
+  writeFilters,
+} from '../watchTable'
+import { countryLabel } from '../countryGroups'
+import { sectorLabel } from '../sectors'
 
 const DEFAULT_CHECKED = 3
+
+/** The table's layout, kept for the next visit (its filters are in the address, like the catalogue's). */
+type TableState = { columns: ColumnStates; sort: Sort }
+const DEFAULT_TABLE: TableState = { columns: {}, sort: { by: 'name', order: 'asc' } }
+/** What simple mode's table can be sorted by. */
+const SIMPLE_SORTS: SortKey[] = ['name', 'price', 'change']
 
 type ViewState = {
   /** null until the user changes the selection: the first DEFAULT_CHECKED stocks are used. */
@@ -184,6 +211,12 @@ export function Watchlist({ userId }: { userId: string }) {
     `tradehelper:watchlist-view:${userId}`,
     DEFAULT_VIEW,
   )
+  const [table, updateTable] = useStoredState<TableState>(`tradehelper:watch-table:${userId}`, DEFAULT_TABLE)
+  const [params, setParams] = useSearchParams()
+  const [panel, setPanel] = useState<'filters' | 'columns' | null>(null)
+  // Asked for once per list, not with each refresh of the prices: they change once a day.
+  const followed = (watchlist.data ?? []).map((q) => q.symbol).join(',')
+  const figures = useApi(pro && followed ? `watch-figures:${userId}:${followed}` : null, api.watchFigures, { keepPrevious: true })
   // Always starts on "Liste" on every visit; not remembered across page loads.
   const [view, setView] = useState<'list' | 'chart'>('list')
   const [pending, setPending] = useState<string | null>(null)
@@ -233,6 +266,36 @@ export function Watchlist({ userId }: { userId: string }) {
   )
   const symbols = quotes.map((q) => q.symbol)
 
+  // Advanced mode: each stock with its figures; the filters only apply there.
+  const bySymbol = new Map((figures.data ?? []).map((f) => [f.symbol, f]))
+  const rows = quotes.map((q) => rowOf(q, pro ? bySymbol.get(q.symbol) : undefined))
+  const filters = readFilters(params)
+  const filterCount = pro ? countFilters(filters) : 0
+  const setFilters = (next: Filters) => setParams(writeFilters(next), { replace: true })
+  const sort: Sort = pro || SIMPLE_SORTS.includes(table.sort.by) ? table.sort : DEFAULT_TABLE.sort
+  const label = (row: WatchRow, by: SortKey) => {
+    if (by === 'name') return pro ? row.quote.symbol : (row.quote.name ?? row.quote.symbol)
+    const value = String(row.values[by])
+    return by === 'sector' ? sectorLabel(value) : countryLabel(value)
+  }
+  const shownRows = sortRows(filterCount ? rows.filter((r) => matches(r, filters)) : rows, sort, label)
+  const onSort = (by: SortKey) => updateTable({ sort: nextSort(sort, by) })
+  // The comparison takes the stocks on screen: filtering is a way to choose them.
+  const compared = (view === 'list' ? shownRows.map((r) => r.quote.symbol) : symbols).slice(0, 10)
+  const actions = {
+    favoriteCount: quotes.filter((q) => q.favorite).length,
+    onToggleFavorite: toggleFavorite,
+    onRemove: (symbol: string) => {
+      const favorite = quotes.find((q) => q.symbol === symbol)?.favorite ?? false
+      run(t.watchlist.removing(symbol), async () => {
+        await api.unfollow(symbol)
+        markFollowed(symbol, false)
+        // Removing is one click: it can be undone from the message above (E2).
+        setRemoved({ symbol, favorite })
+      })
+    },
+  }
+
   return (
     <div className="follow">
       <div className="page-head">
@@ -257,9 +320,23 @@ export function Watchlist({ userId }: { userId: string }) {
             )
           }}
         />
-        {symbols.length > 1 && (
-          <Link className="button secondary" to={compareUrl(symbols.slice(0, 10))}>
-            {t.watchlist.compare(Math.min(symbols.length, 10))}
+        {pro && view === 'list' && quotes.length > 0 && (
+          <>
+            <button type="button" className="secondary" aria-expanded={panel === 'filters'} onClick={() => setPanel(panel === 'filters' ? null : 'filters')}>
+              {t.catalog.filters}
+              {filterCount > 0 && ` (${filterCount})`}
+            </button>
+            <button type="button" className="secondary" aria-expanded={panel === 'columns'} onClick={() => setPanel(panel === 'columns' ? null : 'columns')}>
+              {t.watchTable.columnsButton(
+                COLUMNS.filter((id) => columnState(table.columns, id) !== 'hidden').length,
+                COLUMNS.length,
+              )}
+            </button>
+          </>
+        )}
+        {compared.length > 1 && (
+          <Link className="button secondary" to={compareUrl(compared)}>
+            {t.watchlist.compare(compared.length)}
           </Link>
         )}
       </div>
@@ -303,26 +380,53 @@ export function Watchlist({ userId }: { userId: string }) {
         </div>
       )}
 
-      {quotes.length > 0 && view === 'list' && (
-        <QuoteTable
-          quotes={quotes}
-          pro={pro}
-          onRemove={(symbol) => {
-            const favorite = quotes.find((q) => q.symbol === symbol)?.favorite ?? false
-            run(t.watchlist.removing(symbol), async () => {
-              await api.unfollow(symbol)
-              markFollowed(symbol, false)
-              // Removing is one click: it can be undone from the message above (E2).
-              setRemoved({ symbol, favorite })
-            })
-          }}
-          onToggleFavorite={toggleFavorite}
-        />
+      {quotes.length > 0 && view === 'list' && !pro && (
+        <QuoteTable quotes={shownRows.map((r) => r.quote)} sort={sort} onSort={onSort} {...actions} />
+      )}
+      {quotes.length > 0 && view === 'list' && pro && (
+        <>
+          {panel === 'filters' && (
+            <WatchFilters rows={rows} filters={filters} onChange={setFilters} onClear={() => setParams({}, { replace: true })} />
+          )}
+          {panel === 'columns' && (
+            <ColumnPicker columns={table.columns} onChange={(columns) => updateTable({ columns })} />
+          )}
+          {filterCount > 0 && (
+            <p className="muted small watch-count" role="status">
+              {t.watchTable.shownOf(shownRows.length, rows.length)}
+              {panel !== 'filters' && (
+                <button type="button" className="link" onClick={() => setParams({}, { replace: true })}>
+                  {t.catalog.clearFilters}
+                </button>
+              )}
+            </p>
+          )}
+          {figures.error && <p className="muted small">{t.watchTable.failed}</p>}
+          {shownRows.length > 0 ? (
+            <WatchTable
+              rows={shownRows}
+              columns={table.columns}
+              onColumn={(id, state) => updateTable({ columns: { ...table.columns, [id]: state } })}
+              sort={sort}
+              onSort={onSort}
+              {...actions}
+            />
+          ) : (
+            <div className="panel empty-state empty-panel">
+              <p className="muted">{t.watchTable.noneMatch}</p>
+            </div>
+          )}
+        </>
       )}
       {quotes.length > 0 && view === 'chart' && (
         <ChartView quotes={quotes} state={viewState} update={updateView} />
       )}
-      {quotes.length > 0 && <p className="muted small follow-note">{t.watchlist.updated}</p>}
+      {quotes.length > 0 && (
+        <p className="muted small follow-note">
+          {t.watchlist.updated}
+          {pro && view === 'list' && ` ${t.watchTable.note}`}
+        </p>
+      )}
     </div>
   )
 }

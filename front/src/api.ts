@@ -128,6 +128,38 @@ export type PerformanceSeries = {
   values: (number | null)[]
 }
 
+/** A followed stock's figures as of its last stored close (advanced table of "Ma liste"). */
+export type WatchFigures = {
+  symbol: string
+  /** EUR, like `market_cap`. */
+  close: number | null
+  close_local: number | null
+  country: string | null
+  sector: string | null
+  /** Change in % (EUR) over each period. */
+  perf_1m: number | null
+  perf_6m: number | null
+  perf_ytd: number | null
+  perf_1y: number | null
+  perf_5y: number | null
+  volatility_1y: number | null
+  /** In the stock's currency, like `low_52w` and `target_price`. */
+  high_52w: number | null
+  low_52w: number | null
+  market_cap: number | null
+  pe: number | null
+  forward_pe: number | null
+  price_to_book: number | null
+  /** In %; `profit_margin` and `return_on_equity` are fractions. */
+  dividend_yield: number | null
+  profit_margin: number | null
+  return_on_equity: number | null
+  average_volume: number | null
+  target_price: number | null
+  next_earnings: string | null
+  ex_dividend: string | null
+}
+
 export type Performance = {
   period: Period
   start: string | null
@@ -521,6 +553,7 @@ export const api = {
   profile: (symbol: string) =>
     request<InstrumentProfile>(`/api/instruments/${enc(symbol)}/profile`),
   watchlist: () => request<Quote[]>('/api/watchlist'),
+  watchFigures: () => request<WatchFigures[]>('/api/watchlist/figures'),
   follow: (symbol: string) => request<Quote>(`/api/watchlist/${enc(symbol)}`, { method: 'POST' }),
   unfollow: (symbol: string) =>
     request<void>(`/api/watchlist/${enc(symbol)}`, { method: 'DELETE' }),

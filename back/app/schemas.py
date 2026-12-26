@@ -87,6 +87,36 @@ class Heatmap(BaseModel):
     tiles: list[HeatmapTile]
 
 
+class WatchFigures(BaseModel):
+    """A followed stock's figures as of its last stored close (services/watch_figures.py)."""
+
+    symbol: str
+    close: float | None = None  # EUR
+    close_local: float | None = None
+    country: str | None = None
+    sector: str | None = None
+    # Change in % (EUR) over each period.
+    perf_1m: float | None = None
+    perf_6m: float | None = None
+    perf_ytd: float | None = None
+    perf_1y: float | None = None
+    perf_5y: float | None = None
+    volatility_1y: float | None = None
+    high_52w: float | None = None  # in the stock's currency, like low_52w and target_price
+    low_52w: float | None = None
+    market_cap: float | None = None  # EUR
+    pe: float | None = None
+    forward_pe: float | None = None
+    price_to_book: float | None = None
+    dividend_yield: float | None = None  # %
+    profit_margin: float | None = None  # fraction, like return_on_equity
+    return_on_equity: float | None = None
+    average_volume: float | None = None
+    target_price: float | None = None
+    next_earnings: dt.date | None = None
+    ex_dividend: dt.date | None = None
+
+
 class CompareRow(BaseModel):
     symbol: str
     name: str | None = None

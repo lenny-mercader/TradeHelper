@@ -8486,3 +8486,519 @@ button.link.book-more {
     grid-template-columns: minmax(0, 1fr) 212px;
   }
 }
+
+/* ---- Ma liste, advanced table: many columns between a pinned stock and pinned buttons ---- */
+
+.follow > .toolbar > button {
+  flex: none;
+  padding: 9px 16px;
+  font-size: 0.78rem;
+}
+
+.follow > .toolbar > button[aria-expanded='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Separate borders: pinned cells lose collapsed ones while the table scrolls. */
+.data.watch-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.data.watch-table th,
+.data.watch-table td {
+  padding-inline: 12px;
+}
+
+.data.watch-table thead th {
+  position: relative;
+  padding-block: 22px 10px;
+  vertical-align: bottom;
+}
+
+.data.watch-table th.left {
+  width: auto;
+}
+
+.data.watch-table .watch-star,
+.data.watch-table .watch-stock,
+.data.watch-table .watch-actions {
+  position: sticky;
+  z-index: 1;
+  background: var(--surface);
+}
+
+.data.watch-table thead .watch-star,
+.data.watch-table thead .watch-stock,
+.data.watch-table thead .watch-actions {
+  background: linear-gradient(
+      color-mix(in srgb, var(--surface-2) 55%, transparent),
+      color-mix(in srgb, var(--surface-2) 55%, transparent)
+    ),
+    var(--surface);
+}
+
+.data.watch-table tbody tr:hover :is(.watch-star, .watch-stock, .watch-actions) {
+  background: linear-gradient(var(--hover), var(--hover)), var(--surface);
+}
+
+.data.watch-table .watch-star {
+  left: 0;
+  width: 44px;
+  min-width: 44px;
+  padding-inline: 8px 0;
+}
+
+.data.watch-table .watch-stock {
+  left: 44px;
+  width: 180px;
+  min-width: 180px;
+  max-width: 180px;
+  border-right: 1px solid var(--grid);
+}
+
+.watch-table .instrument-cell :is(.symbol, .name) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.watch-table .follow-session {
+  display: block;
+  margin: 3px 0 0;
+}
+
+.data.watch-table .watch-actions {
+  right: 0;
+  padding-inline: 10px;
+  border-left: 1px solid var(--grid);
+}
+
+.watch-table .row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Reduce and close, above each title: quiet until the pointer or the focus is on the column. */
+.watch-tools {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  display: flex;
+  gap: 2px;
+}
+
+.data thead .watch-tools button {
+  width: 18px;
+  min-height: 0;
+  height: 18px;
+  padding: 0;
+  font-size: 0.85rem;
+  line-height: 1;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  opacity: 0.45;
+}
+
+.watch-table th:hover .watch-tools button,
+.watch-tools button:focus-visible {
+  opacity: 1;
+}
+
+.data thead .watch-tools button:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.data.watch-table .watch-reduced {
+  width: 26px;
+  min-width: 26px;
+  max-width: 26px;
+  padding: 0;
+  text-align: center;
+  background: color-mix(in srgb, var(--surface-2) 70%, transparent);
+  border-inline: 1px solid var(--surface);
+}
+
+.data thead .watch-reduced button {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 0;
+  padding: 4px 0;
+  font-size: 0.66rem;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.data thead .watch-reduced button:hover {
+  color: var(--accent);
+}
+
+.watch-reduced button span {
+  max-height: 100%;
+  overflow: hidden;
+  writing-mode: vertical-rl;
+}
+
+.watch-range {
+  position: relative;
+  display: inline-block;
+  width: 84px;
+  height: 4px;
+  vertical-align: middle;
+  background: var(--grid);
+  border-radius: 2px;
+}
+
+.watch-range > span {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  background: var(--accent);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.panel.watch-panel {
+  margin: 0 0 14px;
+  padding: 16px 18px;
+}
+
+.watch-panel input[type='checkbox'] {
+  flex: none;
+  accent-color: var(--accent);
+}
+
+.watch-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 20px;
+  margin: 0 0 12px;
+}
+
+.watch-panel-head > span {
+  display: flex;
+  gap: 16px;
+}
+
+.watch-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 16px 28px;
+}
+
+.watch-columns fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.watch-columns legend {
+  padding: 0 0 6px;
+  font-size: 0.74rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.watch-column {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 3px 0;
+  font-size: 0.85rem;
+}
+
+.watch-column label,
+.watch-filters-top label,
+.watch-countries label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.watch-column .link {
+  flex: none;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.watch-filters-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  font-size: 0.85rem;
+}
+
+.watch-filters-top .search {
+  flex: 1 1 200px;
+  max-width: 280px;
+}
+
+.watch-filters-top select {
+  max-width: 220px;
+}
+
+.watch-filters-top > .link {
+  margin-left: auto;
+}
+
+.watch-countries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 12px;
+  font-size: 0.85rem;
+}
+
+.watch-ranges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 0 32px;
+  margin-top: 14px;
+}
+
+.watch-ranges .screener-row > input {
+  grid-column: 3;
+}
+
+.watch-count {
+  display: flex;
+  gap: 14px;
+  margin: 0 0 10px;
+}
+
+@media (max-width: 767px) {
+  .follow > .toolbar:has(> button) {
+    flex-wrap: wrap;
+  }
+
+  .follow > .toolbar:has(> button) > :first-child {
+    flex: 1 0 100%;
+  }
+
+  .follow > .toolbar > button {
+    flex: 1;
+    padding-inline: 10px;
+    font-size: 0.7rem;
+    letter-spacing: 0.02em;
+  }
+
+  .data.watch-table {
+    table-layout: auto;
+  }
+
+  .data.watch-table th:first-child {
+    width: 40px;
+  }
+
+  .data.watch-table th:nth-child(3),
+  .data.watch-table th:last-child {
+    width: auto;
+    white-space: nowrap;
+  }
+
+  .data.watch-table .watch-star {
+    width: 40px;
+    min-width: 40px;
+    padding-inline: 0;
+  }
+
+  .data.watch-table .watch-stock {
+    left: 40px;
+    width: 116px;
+    min-width: 116px;
+    max-width: 116px;
+    padding-inline: 6px;
+  }
+
+  /* The room goes to the figures: the row's buttons come last, not pinned. */
+  .data.watch-table .watch-actions {
+    position: static;
+  }
+
+  /* Too small for a finger: the columns panel does the same. */
+  .watch-tools {
+    display: none;
+  }
+
+  .data.watch-table thead th {
+    padding-top: 10px;
+  }
+
+  .watch-ranges,
+  .watch-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Tighter than the other tables: as many columns on screen as can be read. */
+.data.watch-table {
+  font-size: 0.86rem;
+}
+
+.data.watch-table th,
+.data.watch-table td {
+  padding-inline: 9px;
+}
+
+.data.watch-table td {
+  padding-block: 8px;
+}
+
+.data.watch-table thead th {
+  padding-block: 24px 9px;
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+}
+
+.data.watch-table th button.sort-header {
+  min-height: 0;
+  gap: 4px;
+}
+
+/* The arrow only on the column that sorts: twenty of them would take a column's room. */
+.data.watch-table th button.sort-header:not(.current) span {
+  display: none;
+}
+
+.data.watch-table .watch-star {
+  width: 38px;
+  min-width: 38px;
+  padding-inline: 4px 0;
+}
+
+.data.watch-table .watch-stock {
+  left: 38px;
+  width: 158px;
+  min-width: 158px;
+  max-width: 158px;
+}
+
+.watch-table .instrument-cell .symbol {
+  font-size: 0.92rem;
+}
+
+.watch-table .instrument-cell .name,
+.watch-table .follow-session {
+  font-size: 0.74rem;
+}
+
+.watch-table .book-gain {
+  padding: 3px 8px;
+  font-size: inherit;
+}
+
+.data.watch-table .watch-actions {
+  padding-inline: 6px;
+}
+
+.data.watch-table td.remove-cell .remove-button {
+  min-width: 28px;
+}
+
+.watch-tools {
+  right: 5px;
+}
+
+.watch-range {
+  width: 72px;
+}
+
+.watch-columns {
+  grid-template-columns: repeat(auto-fill, minmax(214px, 1fr));
+  gap: 12px 26px;
+}
+
+.watch-column,
+.watch-column label,
+.watch-filters-top label,
+.watch-countries label {
+  align-items: center;
+}
+
+.watch-column {
+  min-height: 26px;
+  padding: 0;
+  font-size: 0.82rem;
+  line-height: 1.25;
+}
+
+.watch-panel .watch-column .link,
+.watch-panel-head .link {
+  min-height: 0;
+  padding: 2px 0;
+}
+
+.watch-panel input[type='checkbox'] {
+  margin: 0;
+}
+
+.watch-panel .screener-row:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 767px) {
+  .data.watch-table .watch-star {
+    width: 40px;
+    min-width: 40px;
+    padding-inline: 0;
+  }
+
+  .data.watch-table .watch-stock {
+    left: 40px;
+    width: 112px;
+    min-width: 112px;
+    max-width: 112px;
+  }
+
+  .data.watch-table thead th {
+    padding-top: 10px;
+  }
+
+  .watch-column {
+    min-height: 40px;
+  }
+
+  .watch-panel .watch-column .link {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 767px) {
+  .data.follow-table.watch-table :is(th, td).watch-stock {
+    width: 112px;
+    max-width: 112px;
+  }
+
+  .watch-table .follow-session {
+    white-space: normal;
+  }
+
+  .follow > .toolbar > button,
+  .follow > .toolbar:has(> button) > .button {
+    flex: 1 1 auto;
+    padding-inline: 9px;
+    white-space: nowrap;
+  }
+
+  .follow-table th button.sort-header {
+    min-height: 0;
+  }
+}

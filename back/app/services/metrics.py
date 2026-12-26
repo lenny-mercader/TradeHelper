@@ -8,7 +8,8 @@ import statistics
 TRADING_DAYS = 252
 
 
-def _perf(dates: list[dt.date], closes: list[float], days: int) -> float | None:
+def perf(dates: list[dt.date], closes: list[float], days: int) -> float | None:
+    """Change in % over the last `days`: None when the history doesn't go back that far."""
     target = dates[-1] - dt.timedelta(days=days)
     i = bisect.bisect_right(dates, target) - 1
     if i < 0:
@@ -37,9 +38,9 @@ def compute(points: list[tuple[dt.date, float]]) -> dict[str, float | None]:
     )
 
     return {
-        "perf_1m": _perf(dates, closes, 30),
-        "perf_1y": _perf(dates, closes, 365),
-        "perf_5y": _perf(dates, closes, 365 * 5),
+        "perf_1m": perf(dates, closes, 30),
+        "perf_1y": perf(dates, closes, 365),
+        "perf_5y": perf(dates, closes, 365 * 5),
         "volatility_1y": volatility,
         "high_52w": max(window),
         "low_52w": min(window),
