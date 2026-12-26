@@ -1,4 +1,4 @@
-import { type ReactNode, useRef } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { countryLabel } from '../countryGroups'
 import {
@@ -89,9 +89,29 @@ function cell(id: ColumnId, { quote, values }: WatchRow): ReactNode {
 export function WatchTable({ rows, columns, onColumn, sort, onSort, ...actions }: Props) {
   const t = useT()
   const shown = COLUMNS.map((id) => ({ id, state: columnState(columns, id) })).filter((c) => c.state !== 'hidden')
-  // The session most rows describe is said once; a row from another one says its own.
+  // The page says once the session most rows describe; a row from another one says its own.
   const session = mostCommonDate(rows.map((r) => r.quote.date))
   const head = useRef<HTMLTableRowElement>(null)
+  const frame = useRef<HTMLDivElement>(null)
+  // Which sides hide columns: their edge fades instead of cutting a figure.
+  const [hidden, setHidden] = useState('')
+
+  function measure() {
+    const el = frame.current
+    if (!el) return
+    const left = el.scrollLeft > 1
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+    setHidden(`${left ? ' more-left' : ''}${right ? ' more-right' : ''}`)
+  }
+
+  useEffect(() => {
+    const el = frame.current
+    if (!el) return
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    if (el.firstElementChild) observer.observe(el.firstElementChild)
+    return () => observer.disconnect()
+  }, [])
 
   /** The button just used disappears with its column's state: the keyboard goes on from the same place. */
   function change(id: ColumnId, state: ColumnState) {
@@ -103,7 +123,12 @@ export function WatchTable({ rows, columns, onColumn, sort, onSort, ...actions }
   }
 
   return (
-    <div className="table-wrap watch-wrap">
+    <div
+      ref={frame}
+      className={`table-wrap watch-wrap${hidden}`}
+      style={{ '--shown': shown.filter((c) => c.state === 'shown').length } as CSSProperties}
+      onScroll={measure}
+    >
       <table className="data follow-table watch-table">
         <thead>
           <tr ref={head}>
@@ -112,11 +137,6 @@ export function WatchTable({ rows, columns, onColumn, sort, onSort, ...actions }
             </th>
             <th data-column="name" className="left watch-stock" aria-sort={ariaSort(sort, 'name')}>
               <SortHeader by="name" label={t.quoteTable.stock} sort={sort} onSort={onSort} />
-              {session && (
-                <span className="follow-session">
-                  {t.quoteTable.session} : {formatDate(session)}
-                </span>
-              )}
             </th>
             {shown.map(({ id, state }) => {
               const { short, full } = t.watchTable.columns[id]

@@ -8563,11 +8563,6 @@ button.link.book-more {
   text-overflow: ellipsis;
 }
 
-.watch-table .follow-session {
-  display: block;
-  margin: 3px 0 0;
-}
-
 .data.watch-table .watch-actions {
   right: 0;
   padding-inline: 10px;
@@ -8580,32 +8575,39 @@ button.link.book-more {
   gap: 4px;
 }
 
-/* Reduce and close, above each title: quiet until the pointer or the focus is on the column. */
+/* Reduce and close hang under the title when the pointer or the keyboard is on it: no empty line kept for them. */
 .watch-tools {
   position: absolute;
-  top: 4px;
-  right: 8px;
+  top: calc(100% - 5px);
+  right: 4px;
   display: flex;
   gap: 2px;
+  padding: 2px;
+  background: var(--surface-2);
+  border: 1px solid var(--grid);
+  border-radius: 8px;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+
+.watch-table th:is(:hover, :has(:focus-visible)) .watch-tools {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .data thead .watch-tools button {
-  width: 18px;
+  width: 26px;
   min-height: 0;
-  height: 18px;
+  height: 24px;
   padding: 0;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   line-height: 1;
   color: var(--muted);
   background: none;
   border: 0;
-  border-radius: 4px;
-  opacity: 0.45;
-}
-
-.watch-table th:hover .watch-tools button,
-.watch-tools button:focus-visible {
-  opacity: 1;
+  border-radius: 6px;
 }
 
 .data thead .watch-tools button:hover {
@@ -8838,9 +8840,6 @@ button.link.book-more {
     display: none;
   }
 
-  .data.watch-table thead th {
-    padding-top: 10px;
-  }
 
   .watch-ranges,
   .watch-columns {
@@ -8855,7 +8854,7 @@ button.link.book-more {
 
 .data.watch-table th,
 .data.watch-table td {
-  padding-inline: 9px;
+  padding-inline: 8px;
 }
 
 .data.watch-table td {
@@ -8863,7 +8862,8 @@ button.link.book-more {
 }
 
 .data.watch-table thead th {
-  padding-block: 24px 9px;
+  padding-block: 11px;
+  vertical-align: middle;
   font-size: 0.72rem;
   letter-spacing: 0.03em;
 }
@@ -8895,8 +8895,7 @@ button.link.book-more {
   font-size: 0.92rem;
 }
 
-.watch-table .instrument-cell .name,
-.watch-table .follow-session {
+.watch-table .instrument-cell .name {
   font-size: 0.74rem;
 }
 
@@ -8911,10 +8910,6 @@ button.link.book-more {
 
 .data.watch-table td.remove-cell .remove-button {
   min-width: 28px;
-}
-
-.watch-tools {
-  right: 5px;
 }
 
 .watch-range {
@@ -8968,9 +8963,6 @@ button.link.book-more {
     max-width: 112px;
   }
 
-  .data.watch-table thead th {
-    padding-top: 10px;
-  }
 
   .watch-column {
     min-height: 40px;
@@ -8985,10 +8977,6 @@ button.link.book-more {
   .data.follow-table.watch-table :is(th, td).watch-stock {
     width: 112px;
     max-width: 112px;
-  }
-
-  .watch-table .follow-session {
-    white-space: normal;
   }
 
   .follow > .toolbar > button,
@@ -9045,4 +9033,98 @@ button.link.book-more {
 .watch-ranges .screener-row input {
   padding: 5px 6px;
   appearance: textfield;
+}
+
+/* The buttons close the row in as little room as they need. */
+.data.watch-table .watch-actions {
+  width: 66px;
+  padding-inline: 4px 2px;
+}
+
+.watch-table .row-actions {
+  gap: 0;
+}
+
+/* Where columns continue out of sight, the figures fade under the pinned cells. */
+.data.watch-table :is(.watch-stock, .watch-actions)::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.data.watch-table .watch-stock::after {
+  left: calc(100% + 1px);
+  background: linear-gradient(to left, transparent, var(--pinned));
+}
+
+.data.watch-table .watch-actions::after {
+  right: calc(100% + 1px);
+  background: linear-gradient(to right, transparent, var(--pinned));
+}
+
+.more-left .data.watch-table .watch-stock::after,
+.more-right .data.watch-table .watch-actions::after {
+  opacity: 1;
+}
+
+/* A reduced column's name runs down its own empty strip. */
+.data thead .watch-reduced button {
+  inset: 0 0 auto;
+  height: 94px;
+  place-items: start center;
+  padding: 10px 0 4px;
+}
+
+/* On a wide window the spare room goes to the names, cut elsewhere, not between the figures. */
+@media (min-width: 1500px) {
+  .data.watch-table .watch-stock {
+    width: 230px;
+    min-width: 230px;
+    max-width: 230px;
+  }
+}
+
+/* Pinned cells fall between two pixels at some zoom levels: a line of their own colour closes the slit. */
+.data.watch-table :is(.watch-star, .watch-stock, .watch-actions) {
+  --pinned: var(--surface);
+}
+
+.data.watch-table thead :is(.watch-star, .watch-stock, .watch-actions) {
+  --pinned: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
+}
+
+.data.watch-table .watch-star {
+  box-shadow: 1px 0 0 var(--pinned), -2px 0 0 var(--pinned);
+}
+
+@media (min-width: 768px) {
+  .data.watch-table .watch-actions {
+    box-shadow: 2px 0 0 var(--pinned);
+  }
+}
+
+@media (max-width: 767px) {
+  .data.watch-table .watch-actions::after {
+    display: none;
+  }
+}
+
+/* With few columns on a wide window, the table stops growing: the figures stay near one another. */
+@media (min-width: 768px) {
+  .watch-wrap {
+    max-width: calc(380px + 150px * var(--shown));
+  }
+}
+
+.data.watch-table th button.sort-header:hover {
+  background: none;
+  box-shadow: none;
+}
+
+.data thead .watch-reduced button:focus-visible {
+  outline-offset: -2px;
 }

@@ -19,6 +19,7 @@ import { compareUrl } from '../hooks/useCompareList'
 import { markFollowed } from '../hooks/useFollowed'
 import { useStoredState } from '../hooks/useStoredState'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { formatDate, mostCommonDate } from '../format'
 import { useT } from '../i18n/context'
 import {
   COLUMNS,
@@ -279,6 +280,7 @@ export function Watchlist({ userId }: { userId: string }) {
     return by === 'sector' ? sectorLabel(value) : countryLabel(value)
   }
   const shownRows = sortRows(filterCount ? rows.filter((r) => matches(r, filters)) : rows, sort, label)
+  const session = mostCommonDate(shownRows.map((r) => r.quote.date))
   const onSort = (by: SortKey) => updateTable({ sort: nextSort(sort, by) })
   // The comparison takes the stocks on screen: filtering is a way to choose them.
   const compared = (view === 'list' ? shownRows.map((r) => r.quote.symbol) : symbols).slice(0, 10)
@@ -423,6 +425,7 @@ export function Watchlist({ userId }: { userId: string }) {
       )}
       {quotes.length > 0 && (
         <p className="muted small follow-note">
+          {pro && view === 'list' && session && `${t.quoteTable.session} : ${formatDate(session)}. `}
           {t.watchlist.updated}
           {pro && view === 'list' && ` ${t.watchTable.note}`}
         </p>
