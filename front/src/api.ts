@@ -520,13 +520,21 @@ export type PriceAlert = {
   triggered_on: string | null
 }
 
-/** One price of the pro mode's market bar (Yahoo, delayed up to ~15 min). */
+/** One price of the market bar (Yahoo, delayed up to ~15 min), in its own currency. */
 export type MacroQuote = {
   id: string
   symbol: string
   price: number
   change_percent: number | null
   as_of: string
+  currency: string | null
+  /** "index" covers rates, currencies and commodities too. */
+  kind: 'index' | 'stock' | 'etf' | 'crypto'
+  /** The page a click opens: the ETF that follows an index, otherwise the instrument itself. */
+  opens: string
+  /** Popular stocks, ETFs and cryptocurrencies only: full name, and a short one for the bar. */
+  name: string | null
+  label: string | null
 }
 
 /** The signed-in account's settings. */

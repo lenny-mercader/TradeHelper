@@ -784,6 +784,7 @@ export const es: Messages = {
     asOf: (time: string) => `actualizado: ${time}`,
     bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} pb`),
     label: 'Mercados ahora (diferido hasta 15 min)',
+    opensEtf: (etf: string) => `Abrir el ETF ${etf}`,
     names: { us10y: 'Bono EE. UU. 10 años', gold: 'Oro', oil: 'Petróleo Brent' },
   },
   profilePage: {

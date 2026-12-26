@@ -11,7 +11,7 @@ from app.models import FxRate
 
 from app.routers.deps import DAILY, LIVE, ClosingDep, SessionDep, SettingsDep, cache_for
 from app.schemas import Heatmap, Movers
-from app.services import breadth, crypto, fx, live, market
+from app.services import breadth, crypto, fx, market, popular
 from app.services.memo import ttl_cache
 
 router = APIRouter(prefix="/market", tags=["market"])
@@ -72,13 +72,21 @@ class MacroQuoteOut(BaseModel):
     price: float
     change_percent: float | None
     as_of: dt.datetime
+    currency: str | None
+    kind: str  # "index" (rates, currencies and commodities too), "stock", "etf" or "crypto"
+    opens: str  # symbol of the page a click opens: the ETF following an index, else itself
+    name: str | None  # popular ones only
+    label: str | None
 
 
 @router.get("/macro", dependencies=[cache_for(LIVE)])
-def get_macro() -> list[MacroQuoteOut]:
-    """The pro mode's market bar: indices, VIX, US 10-year rate, EUR/USD, gold, oil, bitcoin
-    (Yahoo, delayed up to ~15 minutes)."""
-    return [MacroQuoteOut(**asdict(q)) for q in live.macro()]
+def get_macro(session: SessionDep) -> list[MacroQuoteOut]:
+    """The market bar: indices, VIX, US 10-year rate, EUR/USD, gold, oil, and a changing choice of
+    the most traded stocks, ETFs and cryptocurrencies (Yahoo, delayed up to ~15 minutes)."""
+    return [
+        MacroQuoteOut(**asdict(i.quote), kind=i.kind, opens=i.opens, name=i.name, label=i.label)
+        for i in popular.bar(session)
+    ]
 
 
 # Pro mode's display currencies (amounts are computed in EUR, then shown at the latest rate).

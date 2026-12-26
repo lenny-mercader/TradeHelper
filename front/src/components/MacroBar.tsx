@@ -1,8 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useAuth } from '@clerk/react'
 import { Link } from 'react-router'
 import { api } from '../api'
-import { formatPercent, formatWhen, trendClass } from '../format'
+import { formatLocal, formatPercent, formatWhen, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
 import { useProMode } from '../hooks/useProMode'
 import { useT } from '../i18n/context'
@@ -37,9 +37,10 @@ function basisPoints(rate: number, changePercent: number | null): number | null 
   return Math.round((rate - previous) * 1000) / 10
 }
 
-/** Indices, volatility (VIX), rates, currencies and commodities under the menu, for everyone,
- * refreshed every minute (Yahoo, delayed up to ~15 min). Advanced mode adds the
- * triggered alerts. */
+/** The markets under the menu, for everyone, refreshed every minute (Yahoo, delayed up to ~15 min):
+ * indices, rates, currencies and commodities, and among them popular stocks, ETFs and
+ * cryptocurrencies the server draws again every few minutes. Each one opens its page, an index the
+ * page of an ETF that follows it. Advanced mode adds the triggered alerts. */
 export function MacroBar() {
   const pro = useProMode()
   return <Bar pro={pro} />
@@ -56,32 +57,45 @@ function Bar({ pro }: { pro: boolean }) {
     return () => window.clearInterval(id)
   }, [reloadAlerts])
   const triggered = alerts.data?.filter((a) => a.triggered_on).length ?? 0
+  const bar = useRef<HTMLDivElement>(null)
   const data = useApi('macro', () => api.macro(), { keepPrevious: true })
   const { reload } = data
   useEffect(() => {
-    const id = window.setInterval(reload, 60_000)
+    // Not while someone points at the bar: what they are about to click must not change.
+    const id = window.setInterval(() => {
+      if (!bar.current?.matches(':hover, :focus-within')) reload()
+    }, 60_000)
     return () => window.clearInterval(id)
   }, [reload])
   if (!data.data?.length) return null
   const names: Record<string, string> = { ...NAMES, ...t.macro.names }
   const latest = data.data.reduce((a, q) => (q.as_of > a ? q.as_of : a), data.data[0].as_of)
   return (
-    <div className="macro-bar" role="region" aria-label={t.macro.label}>
+    <div ref={bar} className="macro-bar" role="region" aria-label={t.macro.label}>
       <span className="macro-time muted">{t.macro.asOf(formatWhen(latest))}</span>
       {triggered > 0 && (
         <Link to="/profile?tab=alerts" className="macro-alerts">
           {t.alerts.triggeredCount(triggered)}
         </Link>
       )}
-      {data.data.map((q) => (
-        <span key={q.id} className="macro-item" title={`${q.symbol} · ${formatWhen(q.as_of)}`}>
-          <span className="macro-name">{names[q.id] ?? q.symbol}</span>
-          <span className="macro-price">{price(q.id, q.price)}</span>
-          <span className={trendClass(q.change_percent)}>
-            {q.id === 'us10y' ? t.macro.bp(basisPoints(q.price, q.change_percent)) : formatPercent(q.change_percent)}
-          </span>
-        </span>
-      ))}
+      {data.data.map((q) => {
+        const name = q.label ?? names[q.id] ?? q.symbol
+        const opens = q.kind === 'index' ? t.macro.opensEtf(q.opens) : (q.name ?? name)
+        return (
+          <Link
+            key={q.id}
+            to={`/stock/${encodeURIComponent(q.opens)}`}
+            className="macro-item"
+            title={`${opens} · ${formatWhen(q.as_of)}`}
+          >
+            <span className="macro-name">{name}</span>
+            <span className="macro-price">{q.label ? formatLocal(q.price, q.currency) : price(q.id, q.price)}</span>
+            <span className={trendClass(q.change_percent)}>
+              {q.id === 'us10y' ? t.macro.bp(basisPoints(q.price, q.change_percent)) : formatPercent(q.change_percent)}
+            </span>
+          </Link>
+        )
+      })}
     </div>
   )
 }

@@ -787,6 +787,7 @@ export const fr = {
     asOf: (time: string) => `mis à jour : ${time}`,
     bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} pb`),
     label: 'Marchés en direct (différé jusqu’à 15 min)',
+    opensEtf: (etf: string) => `Ouvrir l’ETF ${etf}`,
     names: { us10y: 'Taux US 10 ans', gold: 'Or', oil: 'Pétrole Brent' },
   },
   profilePage: {

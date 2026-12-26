@@ -124,7 +124,7 @@ def _etfs(session: Session, **filters) -> EtfCatalog:
     )
 
 
-@ttl_cache(DAILY)
+@ttl_cache(DAILY, keep=bool)
 def _etf_exchanges(session: Session) -> list[ExchangeCount]:
     return [ExchangeCount(exchange=code, count=n) for code, n in etf.exchange_counts(session)]
 

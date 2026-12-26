@@ -757,6 +757,7 @@ export const zh: Messages = {
     asOf: (time: string) => `${time} 更新`,
     bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} 基点`),
     label: '市场行情（延迟最多 15 分钟）',
+    opensEtf: (etf: string) => `打开 ETF ${etf}`,
     names: { us10y: '美国 10 年期国债收益率', gold: '黄金', oil: '布伦特原油' },
   },
   profilePage: {

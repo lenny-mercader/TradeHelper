@@ -783,6 +783,7 @@ export const en: Messages = {
     asOf: (time: string) => `updated ${time}`,
     bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} bp`),
     label: 'Markets now (delayed up to 15 min)',
+    opensEtf: (etf: string) => `Open the ${etf} ETF`,
     names: { us10y: 'US 10-year yield', gold: 'Gold', oil: 'Brent oil' },
   },
   profilePage: {

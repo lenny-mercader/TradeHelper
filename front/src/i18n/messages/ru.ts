@@ -783,6 +783,7 @@ export const ru: Messages = {
     asOf: (time: string) => `обновлено: ${time}`,
     bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} б.п.`),
     label: 'Рынки сейчас (задержка до 15 мин)',
+    opensEtf: (etf: string) => `Открыть ETF ${etf}`,
     names: { us10y: 'Доходность 10-летних США', gold: 'Золото', oil: 'Нефть Brent' },
   },
   profilePage: {

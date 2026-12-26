@@ -199,19 +199,20 @@ def with_last(points: list[tuple[dt.date, float]], q: LiveQuote | None) -> list[
 
 
 # The pro mode's market bar: main indices, volatility, rates, currencies, commodities, bitcoin.
-# (id shown by the site, Yahoo symbol)
+# (id shown by the site, Yahoo symbol, what a click opens: the ETF that follows it, as an index cannot
+# be bought; volatility, rates and currencies only have funds that follow them loosely)
 MACRO = [
-    ("sp500", "^GSPC"),
-    ("nasdaq", "^IXIC"),
-    ("cac40", "^FCHI"),
-    ("stoxx50", "^STOXX50E"),
-    ("nikkei", "^N225"),
-    ("vix", "^VIX"),
-    ("us10y", "^TNX"),
-    ("eurusd", "EURUSD=X"),
-    ("gold", "GC=F"),
-    ("oil", "BZ=F"),
-    ("bitcoin", "BTC-USD"),
+    ("sp500", "^GSPC", "SPY"),
+    ("nasdaq", "^IXIC", "ONEQ"),  # the Nasdaq Composite, not the Nasdaq-100 (QQQ)
+    ("cac40", "^FCHI", "CAC.PA"),
+    ("stoxx50", "^STOXX50E", "EXW1.DE"),
+    ("nikkei", "^N225", "XDJP.DE"),
+    ("vix", "^VIX", "VIXY"),
+    ("us10y", "^TNX", "IEF"),
+    ("eurusd", "EURUSD=X", "FXE"),
+    ("gold", "GC=F", "GLD"),
+    ("oil", "BZ=F", "BNO"),
+    ("bitcoin", "BTC-USD", "BTC-USD"),
 ]
 
 
@@ -222,17 +223,19 @@ class MacroQuote:
     price: float  # in the instrument's own unit (points, %, USD…)
     change_percent: float | None  # vs the previous session's close
     as_of: dt.datetime
+    currency: str | None = None
 
 
-def macro() -> list[MacroQuote]:
-    """Delayed prices of the market bar (cached like the other live quotes); missing ones skipped."""
-    data = _intraday([symbol for _, symbol in MACRO])
+def raw_quotes(items: list[tuple[str, str]]) -> list[MacroQuote]:
+    """Delayed prices of these (id, Yahoo symbol), for the market bar (cached like the other live
+    quotes, no database); missing ones skipped."""
+    data = _intraday(list(dict.fromkeys(symbol for _, symbol in items)))
     out = []
-    for id_, symbol in MACRO:
+    for id_, symbol in items:
         q = data.get(symbol)
         if q is None:
             continue
         prev = q.previous_close
         change = float(q.price / prev - 1) * 100 if prev else None
-        out.append(MacroQuote(id_, symbol, float(q.price), change, q.as_of))
+        out.append(MacroQuote(id_, symbol, float(q.price), change, q.as_of, q.currency))
     return out
