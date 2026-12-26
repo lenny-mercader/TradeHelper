@@ -56,6 +56,8 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     title="TradeHelper API",
     lifespan=lifespan,
+    # "/api/portfolios/" is not found, rather than sent to the server's own address, past the site's.
+    redirect_slashes=False,
     **({"openapi_url": None, "docs_url": None, "redoc_url": None} if ON_RENDER else {}),
 )
 

@@ -21,7 +21,7 @@ def _complete(result: PerformanceOut) -> bool:
     return "source_unavailable" not in result.errors.values()
 
 
-@ttl_cache(PRICES, keep=_complete)
+@ttl_cache(PRICES, maxsize=32, keep=_complete)  # up to 1 MB each: 10 stocks over 5 years
 def _performance(
     session: Session, settings: Settings, wanted: tuple[str, ...], period: str, closing: bool, whole: bool
 ) -> PerformanceOut:

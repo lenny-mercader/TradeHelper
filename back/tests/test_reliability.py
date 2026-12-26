@@ -46,3 +46,8 @@ def test_the_charts_kept_in_memory_are_limited(monkeypatch):
     for n in range(20):
         chart._keep((f"S{n}", "1D"), None, SimpleNamespace(points=[0] * 300))
     assert [symbol for symbol, _ in chart._cache] == ["S17", "S18", "S19"]
+
+
+def test_a_trailing_slash_does_not_lead_to_the_servers_own_address():
+    answer = TestClient(app).get("/api/market/movers/", follow_redirects=False)
+    assert answer.status_code == 404

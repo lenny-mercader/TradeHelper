@@ -21,6 +21,7 @@ from app.providers.rss import Feed, FeedError, read
 from app.schemas import NewsArticle, NewsFeed
 
 CACHE_TTL = dt.timedelta(minutes=15)
+FAILURE_TTL = dt.timedelta(minutes=2)  # a source that did not answer is asked again soon
 # Fetched and cached once per address; the homepage (5) and the Actualité page (15) slice this.
 MAX_CACHED_ARTICLES = 15
 MAX_PARALLEL = 12
@@ -245,12 +246,16 @@ async def _refresh(
             return str(exc) or "unavailable"
 
 
+def _is_stale(hit: tuple[dt.datetime, Feed | str] | None, now: dt.datetime) -> bool:
+    return hit is None or now - hit[0] > (CACHE_TTL if isinstance(hit[1], Feed) else FAILURE_TTL)
+
+
 async def _feeds(urls: set[str], public_only: set[str] = frozenset()) -> dict[str, Feed | str]:
     """Each address's feed (or why it failed), refreshing cache entries older than CACHE_TTL.
 
     `public_only`: addresses typed by users, fetched with the private-network checks."""
     now = dt.datetime.now(dt.UTC)
-    stale = [u for u in urls if (hit := _cache.get(u)) is None or now - hit[0] > CACHE_TTL]
+    stale = [u for u in urls if _is_stale(_cache.get(u), now)]
     if stale:
         limiter = asyncio.Semaphore(MAX_PARALLEL)
         async with httpx.AsyncClient() as client:
