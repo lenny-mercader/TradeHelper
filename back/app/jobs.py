@@ -13,7 +13,9 @@ Needs DATABASE_URL (+ MASSIVE_API_KEY for `catalog`). Exits with status 1 if any
 
 import argparse
 import json
+import logging
 import sys
+import traceback
 
 from app.config import get_settings
 from app.db import get_session
@@ -38,15 +40,27 @@ JOBS = {
 }
 
 
+def _quiet() -> None:
+    """GitHub shows everything printed here to everybody: yfinance names the stock of each failed
+    call, and these are the stocks the users hold or follow."""
+    logging.getLogger("yfinance").setLevel(logging.CRITICAL + 1)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="python -m app.jobs")
     parser.add_argument("job", choices=sorted(JOBS))
     job = JOBS[parser.parse_args().job]
 
+    _quiet()
     settings = get_settings()
     session = next(get_session())
     try:
         results = job(session, settings)
+    except Exception as exc:
+        # Where it failed, without the message: it may quote a row (a user, a stock).
+        traceback.print_tb(exc.__traceback__)
+        print(f"error: {type(exc).__name__}")
+        return 1
     finally:
         session.close()
 

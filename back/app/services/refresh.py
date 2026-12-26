@@ -24,15 +24,21 @@ from app.services.world import refresh_world
 def daily_refresh(session: Session, settings: Settings) -> dict[str, str]:
     results: dict[str, str] = {}
 
-    def guard(name: str, fn: Callable[[], None]) -> None:
-        """Run one step; record its failure without stopping the others."""
+    def guard(name: str, fn: Callable[[], None], private: bool = False) -> None:
+        """Run one step; record its failure without stopping the others.
+
+        `private`: a step about the users' own stocks, orders or addresses. Only the kind of error is
+        kept: its text may quote them, and GitHub shows this output to everybody."""
         try:
             fn()
-        except ProviderError as exc:
-            session.rollback()
-            results[name] = redact(f"error: {exc}", settings.massive_api_key)
         except Exception as exc:
             session.rollback()
+            if private:
+                results[name] = f"error: {type(exc).__name__}"
+                return
+            if isinstance(exc, ProviderError):
+                results[name] = redact(f"error: {exc}", settings.massive_api_key)
+                return
             # First line only: database errors embed the whole SQL statement.
             first_line = str(exc).splitlines()[0][:300] if str(exc) else ""
             results[name] = redact(
@@ -104,23 +110,23 @@ def daily_refresh(session: Session, settings: Settings) -> dict[str, str]:
         # Pro mode's calendar (Yahoo refuses this call from the web server's host).
         results["calendar"] = calendar.refresh(session)
 
-    guard("calendar", events)
+    guard("calendar", events, private=True)
 
     def orders() -> None:
         # Last: needs today's bars and exchange rates, both refreshed above.
         results["orders"] = trading.process_all(session)
 
-    guard("orders", orders)
+    guard("orders", orders, private=True)
 
     def alert_emails() -> None:
         results["alerts"] = alerts.notify_all(session, settings)
 
-    guard("alerts", alert_emails)
+    guard("alerts", alert_emails, private=True)
 
     def unused() -> None:
         results["unused"] = forget_unused(session)
 
-    guard("unused", unused)
+    guard("unused", unused, private=True)
     return results
 
 

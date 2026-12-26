@@ -12,6 +12,7 @@ def get_engine() -> Engine:
     return create_engine(
         get_settings().sqlalchemy_url,
         pool_pre_ping=True,
+        hide_parameters=True,  # an error message must not quote what the users stored
         # As many as the requests answered at once (40 threads), or nearly; past that, a quick
         # refusal rather than half a minute of silence.
         pool_size=10,
