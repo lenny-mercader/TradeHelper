@@ -52,6 +52,11 @@ export const es: Messages = {
     wakingText:
       'TradeHelper se aloja gratis: tras un rato sin visitas, el servidor se suspende y tarda alrededor de un minuto en volver a arrancar. La página aparecerá sola.',
   },
+  pageError: {
+    title: 'No se ha podido mostrar esta página',
+    text: 'Puede que el sitio se acabe de actualizar o que se haya cortado la conexión. Recargue la página para continuar.',
+    reload: 'Recargar la página',
+  },
   signInPrompt: {
     default: 'Inicie sesión para usar su lista de seguimiento.',
   },

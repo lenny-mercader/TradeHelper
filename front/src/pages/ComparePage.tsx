@@ -12,9 +12,11 @@ import { COMPARE_MAX, useCompareList } from '../hooks/useCompareList'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useProMode } from '../hooks/useProMode'
 import { useT } from '../i18n/context'
+import { loadFresh } from '../loadFresh'
 
-// The trading grid (and its chart library) is only downloaded when the Graphiques tab opens.
-const ChartGrid = lazy(() => import('../components/trading/ChartGrid').then((m) => ({ default: m.ChartGrid })))
+// The trading grid (and its chart library) is a file of its own, for the Graphiques tab only.
+const loadGrid = () => import('../components/trading/ChartGrid')
+const ChartGrid = lazy(() => loadFresh(loadGrid).then((m) => ({ default: m.ChartGrid })))
 
 const MAX = COMPARE_MAX
 
@@ -50,6 +52,11 @@ export function ComparePage() {
     if (!focus && urlKey && urlKey !== compare.symbols.join(',')) compare.set(urlKey.split(','))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlKey])
+  // Downloaded once the page has settled: the tab opens at once, even if the site is updated meanwhile.
+  useEffect(() => {
+    const timer = setTimeout(() => void loadGrid().catch(() => {}), 1500)
+    return () => clearTimeout(timer)
+  }, [])
   const key = symbols.join(',')
   const view = params.get('view') === 'charts' ? 'charts' : 'table'
   const pro = useProMode()

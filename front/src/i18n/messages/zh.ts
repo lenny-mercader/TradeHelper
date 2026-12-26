@@ -49,6 +49,11 @@ export const zh: Messages = {
     wakingTitle: '正在唤醒服务器…',
     wakingText: 'TradeHelper 使用免费托管：一段时间无人访问后服务器会休眠，重新启动约需一分钟。页面会自动显示。',
   },
+  pageError: {
+    title: '无法显示此页面',
+    text: '网站可能刚刚更新，或网络连接已中断。请重新加载页面以继续。',
+    reload: '重新加载页面',
+  },
   signInPrompt: {
     default: '登录后即可使用自选股列表。',
   },

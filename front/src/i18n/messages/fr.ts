@@ -53,6 +53,11 @@ export const fr = {
     wakingText:
       'TradeHelper est hébergé gratuitement : après un moment sans visite, le serveur se met en veille et met environ une minute à redémarrer. La page s’affichera automatiquement.',
   },
+  pageError: {
+    title: 'Cette page n’a pas pu s’afficher',
+    text: 'Le site vient peut-être d’être mis à jour, ou la connexion a été coupée. Rechargez la page pour continuer.',
+    reload: 'Recharger la page',
+  },
   signInPrompt: {
     default: 'Connectez-vous pour accéder à la liste de suivi.',
   },

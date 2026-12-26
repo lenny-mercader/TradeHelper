@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { CompareTray } from './components/CompareTray'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { LanguagePicker, LanguageSelect } from './components/LanguagePicker'
 import { MacroBar } from './components/MacroBar'
 import { ModeSwitch } from './components/ModeSwitch'
@@ -28,7 +29,7 @@ import { WatchlistPage } from './pages/WatchlistPage'
 
 function App() {
   const navigate = useNavigate()
-  const { pathname } = useLocation()
+  const { pathname, key: visit } = useLocation()
   // The catalogue's own bar (stocks / crypto) stays open on every catalogue page.
   const inCatalog = pathname === '/catalog' || pathname.startsWith('/catalog/')
   const t = useT()
@@ -128,24 +129,26 @@ function App() {
 
       <main id="contenu" ref={mainRef} tabIndex={-1}>
         {server.state === 'ready' ? (
-          <Routes>
-            <Route path="/" element={<MarketPage />} />
-            <Route path="/watchlist" element={<WatchlistPage />} />
-            <Route path="/portfolio" element={<RealPortfolioPage />} />
-            <Route path="/simulator" element={<PortfolioPage />} />
-            <Route path="/stock/:symbol" element={<StockPage />} />
-            <Route path="/compare" element={<ComparePage />} />
-            <Route path="/catalog" element={<CatalogPage />} />
-            <Route path="/catalog/crypto" element={<CryptoCatalogPage />} />
-            <Route path="/news" element={<NewsPage />} />
-            <Route path="/glossary" element={<GlossaryPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/calendar" element={<CalendarPage />} />
-            <Route
-              path="*"
-              element={<NotFound />}
-            />
-          </Routes>
+          <ErrorBoundary resetKey={visit}>
+            <Routes>
+              <Route path="/" element={<MarketPage />} />
+              <Route path="/watchlist" element={<WatchlistPage />} />
+              <Route path="/portfolio" element={<RealPortfolioPage />} />
+              <Route path="/simulator" element={<PortfolioPage />} />
+              <Route path="/stock/:symbol" element={<StockPage />} />
+              <Route path="/compare" element={<ComparePage />} />
+              <Route path="/catalog" element={<CatalogPage />} />
+              <Route path="/catalog/crypto" element={<CryptoCatalogPage />} />
+              <Route path="/news" element={<NewsPage />} />
+              <Route path="/glossary" element={<GlossaryPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/calendar" element={<CalendarPage />} />
+              <Route
+                path="*"
+                element={<NotFound />}
+              />
+            </Routes>
+          </ErrorBoundary>
         ) : (
           <ServerWakeNotice state={server.state} onRetry={server.retry} />
         )}

@@ -51,6 +51,11 @@ export const en: Messages = {
     wakingText:
       'TradeHelper is hosted for free: after a while without visitors the server goes to sleep and takes about a minute to restart. The page will appear on its own.',
   },
+  pageError: {
+    title: 'This page couldn’t be displayed',
+    text: 'The site may have just been updated, or the connection dropped. Reload the page to continue.',
+    reload: 'Reload the page',
+  },
   signInPrompt: {
     default: 'Sign in to use your watchlist.',
   },

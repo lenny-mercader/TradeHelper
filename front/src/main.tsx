@@ -11,6 +11,7 @@ import '@fontsource/cormorant-garamond/cyrillic-500-italic.css'
 import './index.css'
 import './hooks/useSettings' // applies the chosen theme before the first render
 import App from './App.tsx'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import { I18nProvider } from './i18n/I18nProvider'
 import { LocalizedClerk } from './i18n/LocalizedClerk'
 
@@ -32,7 +33,9 @@ if (!publishableKey) {
       <I18nProvider>
         <LocalizedClerk publishableKey={publishableKey}>
           <BrowserRouter>
-            <App />
+            <ErrorBoundary>
+              <App />
+            </ErrorBoundary>
           </BrowserRouter>
         </LocalizedClerk>
       </I18nProvider>
