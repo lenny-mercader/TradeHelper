@@ -1,4 +1,5 @@
 import asyncio
+import datetime as dt
 from types import SimpleNamespace
 
 import pytest
@@ -87,3 +88,15 @@ def test_the_tools_stay_within_the_simulator():
     }
     assert "note" in tools["place_order"].input_schema["required"]
     assert settings.mcp_url.endswith("/mcp")
+
+
+def test_a_held_position_can_be_shown():
+    from dataclasses import fields
+
+    from app import mcp_server
+    from app.services.portfolio import PositionView
+
+    values = {f.name: None for f in fields(PositionView)} | {"symbol": "AAPL", "date": dt.date(2026, 12, 24)}
+    shown = mcp_server._position(PositionView(**values))
+    assert (shown["symbol"], shown["date"]) == ("AAPL", "2026-12-24")
+    assert set(shown) == set(mcp_server.POSITION)

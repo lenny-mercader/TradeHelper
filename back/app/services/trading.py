@@ -35,6 +35,7 @@ MAX_PORTFOLIOS = 10
 MAX_PENDING_ORDERS = 50
 MAX_ORDERS = 5000  # kept per portfolio, cancelled ones included; a reset clears them
 MAX_QUANTITY = 1_000_000
+MAX_PRICE = Decimal(10) ** 9  # in any currency: no real price comes near it
 # Cryptocurrencies: down to 8 decimals (a satoshi), and a buy of at least 1 EUR, so a tiny
 # fraction never costs 0.00 once rounded to the cent.
 FRACTION_DIGITS = 8
@@ -445,11 +446,11 @@ def place_order(
         )
     if (stop_loss is not None or take_profit is not None) and side != "buy":
         raise OrderError("exits_buy_only", "A stop-loss and a target can only be attached to a buy")
-    if (stop_loss is not None and stop_loss <= 0) or (take_profit is not None and take_profit <= 0):
+    if any(p is not None and not 0 < p <= MAX_PRICE for p in (stop_loss, take_profit)):
         raise OrderError("bad_price", "Enter a price above 0")
     if type_ == "market":
         price = None
-    elif price is None or price <= 0:
+    elif price is None or not 0 < price <= MAX_PRICE:
         raise OrderError("bad_price", "Enter a price above 0")
 
     portfolio = get_portfolio(session, user_id, portfolio_id, lock=True)

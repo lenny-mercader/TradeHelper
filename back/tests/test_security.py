@@ -10,7 +10,6 @@ from app.main import app
 
 # Market data, the same for everyone. A new route that is not listed here must need a session.
 PUBLIC = {
-    "/api/calendar",
     "/api/catalog",
     "/api/catalog/crypto",
     "/api/catalog/etf",

@@ -12,9 +12,9 @@ from dataclasses import asdict, dataclass
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from app.models import Instrument, Order, WatchlistItem
+from app.models import Instrument, Order, Portfolio, WatchlistItem
 from app.providers import yahoo
-from app.services import catalog_browse, trading
+from app.services import catalog_browse
 
 REFRESH_AFTER = dt.timedelta(hours=12)
 HORIZON = dt.timedelta(days=90)
@@ -76,7 +76,12 @@ def refresh(session: Session) -> str:
 
 def user_symbols(session: Session, user_id: str) -> set[str]:
     watched = session.scalars(select(WatchlistItem.symbol).where(WatchlistItem.user_id == user_id))
-    return trading.held_symbols(session, user_id) | set(watched)
+    traded = session.scalars(
+        select(Order.symbol)
+        .join(Portfolio, Portfolio.id == Order.portfolio_id)
+        .where(Portfolio.user_id == user_id, Order.status.in_(("pending", "filled")))
+    )
+    return set(watched) | set(traded)
 
 
 # Rate decision days (the last day of each meeting), from the official calendars: Federal Reserve

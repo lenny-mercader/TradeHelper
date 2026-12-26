@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from decimal import InvalidOperation
 from pathlib import Path
 
 from alembic import command
@@ -57,6 +58,7 @@ app = FastAPI(
 
 @app.exception_handler(InvalidSymbolError)
 @app.exception_handler(DataError)
+@app.exception_handler(InvalidOperation)
 async def impossible_value(request: Request, exc: Exception) -> JSONResponse:
     """A symbol that cannot exist, a number too big for its column, a null character in a text."""
     return JSONResponse({"detail": "Invalid value"}, status_code=422)

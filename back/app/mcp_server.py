@@ -228,6 +228,14 @@ def list_portfolios() -> list[dict[str, Any]]:
         ]
 
 
+POSITION = ("symbol", "name", "quantity", "average_cost", "close", "date", "value", "pnl", "pnl_percent", "weight")
+
+
+def _position(position: portfolio_service.PositionView) -> dict[str, Any]:
+    found = {k: getattr(position, k) for k in POSITION}
+    return {k: v.isoformat() if isinstance(v, dt.date) else v for k, v in found.items()}
+
+
 @server.tool(annotations=READ)
 def get_portfolio(portfolio_id: int) -> dict[str, Any]:
     """Value, gain, cash available, positions, pending orders and the last 20 closed orders. Amounts in EUR.
@@ -250,14 +258,7 @@ def get_portfolio(portfolio_id: int) -> dict[str, Any]:
             "available": float(s.available),
             "positions_value": round(float(s.positions_value), 2),
             "sp500_percent": s.benchmark_percent,
-            "positions": [
-                {
-                    k: (v.isoformat() if isinstance(v, dt.date) else v)
-                    for k, v in position.items()
-                    if k in ("symbol", "name", "quantity", "average_cost", "close", "date", "value", "pnl", "pnl_percent", "weight")
-                }
-                for position in s.positions
-            ],
+            "positions": [_position(p) for p in s.positions],
             "pending_orders": [_order(o) for o in orders if o.status == "pending"],
             "recent_orders": [_order(o) for o in orders if o.status != "pending"][:RECENT_ORDERS],
         }
