@@ -93,3 +93,23 @@ def test_what_everybody_shares_never_depends_on_who_asks():
                 shared += 1
                 assert optional_user not in asks, route.path
     assert shared > 15
+
+
+def test_two_requests_at_once_get_an_answer_not_a_server_error():
+    """The database refuses the second one (same file imported twice, account just deleted)."""
+    from sqlalchemy.exc import IntegrityError
+
+    from app.db import get_session
+
+    def refused():
+        raise IntegrityError("insert", {}, Exception("secret detail"))
+        yield
+
+    app.dependency_overrides[require_user] = lambda: "user_test"
+    app.dependency_overrides[get_session] = refused
+    try:
+        answer = client.get("/api/accounts")
+    finally:
+        app.dependency_overrides.clear()
+    assert answer.status_code == 409
+    assert "secret" not in answer.text

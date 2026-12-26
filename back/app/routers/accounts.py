@@ -317,6 +317,7 @@ def add_trade(
 ) -> TradeOut:
     account = _account(session, user_id, account_id)
     instrument = load_instrument(session, settings, body.symbol.strip().upper())
+    user_settings(session, user_id, lock=True)  # the same sale sent twice: the second finds no share left
     try:
         trade = real.add_trade(
             session,

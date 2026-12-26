@@ -6,7 +6,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import DataError
+from sqlalchemy.exc import DataError, IntegrityError
 from starlette.routing import Route
 
 from app import mcp_server
@@ -62,6 +62,12 @@ app = FastAPI(
 async def impossible_value(request: Request, exc: Exception) -> JSONResponse:
     """A symbol that cannot exist, a number too big for its column, a null character in a text."""
     return JSONResponse({"detail": "Invalid value"}, status_code=422)
+
+
+@app.exception_handler(IntegrityError)
+async def changed_meanwhile(request: Request, exc: IntegrityError) -> JSONResponse:
+    """Two requests at once: the account deleted, or the same file imported, while this one ran."""
+    return JSONResponse({"detail": "This has just changed: reload the page"}, status_code=409)
 
 
 @app.middleware("http")
