@@ -20,6 +20,9 @@ class Settings(BaseSettings):
         "https://trade-helper-rho.vercel.app",
     ]
 
+    # Who signs the user in for an AI assistant connected to /mcp (public: every visitor's browser knows it).
+    clerk_issuer: str = "https://needed-dory-2420.clerk.accounts.dev"
+
     # Brevo (e-mails of triggered price alerts): the API key and the verified sender address.
     # Optional: without them the jobs skip the e-mails.
     brevo_api_key: str | None = None
@@ -29,6 +32,11 @@ class Settings(BaseSettings):
 
     # Depth of the history loaded the first time an instrument is opened.
     history_years: int = 5
+
+    @property
+    def mcp_url(self) -> str:
+        """The address the user gives their AI assistant (front/vercel.json leads it here)."""
+        return f"{self.site_url}/mcp"
 
     @property
     def sqlalchemy_url(self) -> str:

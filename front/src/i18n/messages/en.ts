@@ -640,6 +640,12 @@ export const en: Messages = {
     resetFailed: 'The reset failed, the portfolio has not changed. Try again in a moment.',
     reset: (amount: string) => `Start again from ${amount}`,
     mainName: 'Main portfolio',
+    mcpOpen: 'Open to MCP',
+    mcpHelp:
+      'Your AI (Claude, ChatGPT…) will be able to read it and place paper orders in it. It sees nothing else of your account.',
+    mcpAddress: 'Address to give to your AI',
+    copy: 'Copy',
+    copied: 'Copied',
     which: 'Portfolio',
     add: 'New portfolio',
     name: 'Name',

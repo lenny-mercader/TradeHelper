@@ -619,6 +619,12 @@ export const zh: Messages = {
     resetFailed: '重置失败，投资组合没有变化。请稍后再试。',
     reset: (amount: string) => `从 ${amount} 重新开始`,
     mainName: '主投资组合',
+    mcpOpen: '向 MCP 开放',
+    mcpHelp:
+      '您的 AI（Claude、ChatGPT 等）可以查看该投资组合并在其中下模拟订单，看不到您账户中的其他内容。',
+    mcpAddress: '提供给您的 AI 的地址',
+    copy: '复制',
+    copied: '已复制',
     which: '投资组合',
     add: '新建投资组合',
     name: '名称',

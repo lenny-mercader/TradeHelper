@@ -2,6 +2,11 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://tradehelper-eu.onrender.com/api/:path*" },
+    { "source": "/mcp", "destination": "https://tradehelper-eu.onrender.com/mcp" },
+    {
+      "source": "/.well-known/oauth-protected-resource/mcp",
+      "destination": "https://tradehelper-eu.onrender.com/.well-known/oauth-protected-resource/mcp"
+    },
     { "source": "/((?!api/|assets/).*)", "destination": "/index.html" }
   ]
 }

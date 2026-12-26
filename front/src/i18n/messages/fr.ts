@@ -642,6 +642,12 @@ export const fr = {
     resetFailed: 'La réinitialisation a échoué, le portefeuille n’a pas changé. Réessayez dans un moment.',
     reset: (amount: string) => `Repartir de ${amount}`,
     mainName: 'Portefeuille principal',
+    mcpOpen: 'Ouvert au MCP',
+    mcpHelp:
+      'Votre IA (Claude, ChatGPT…) pourra le consulter et y passer des ordres fictifs. Elle ne voit rien d’autre de votre compte.',
+    mcpAddress: 'Adresse à donner à votre IA',
+    copy: 'Copier',
+    copied: 'Copié',
     which: 'Portefeuille',
     add: 'Nouveau portefeuille',
     name: 'Nom',

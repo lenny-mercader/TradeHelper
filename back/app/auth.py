@@ -3,7 +3,7 @@
 from typing import Annotated
 
 from clerk_backend_api.security import authenticate_request
-from clerk_backend_api.security.types import AuthenticateRequestOptions
+from clerk_backend_api.security.types import AuthenticateRequestOptions, TokenType
 from fastapi import Depends, HTTPException, Request, status
 
 from app.config import Settings, get_settings
@@ -21,6 +21,9 @@ def optional_user(
             secret_key=settings.clerk_secret_key,
             # Only tokens issued for our own front-end origins (CSRF protection recommended by Clerk).
             authorized_parties=settings.authorized_parties,
+            # Never an access given to another application (OAuth, API key): those only open the
+            # portfolios the user chose, through mcp_server.py.
+            accepts_token=[TokenType.SESSION_TOKEN.value],
         ),
     )
     if not state.is_signed_in or not state.payload:

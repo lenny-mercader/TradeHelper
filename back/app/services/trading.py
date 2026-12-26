@@ -280,7 +280,9 @@ def _new_portfolio(session: Session, user_id: str, name: str | None, initial_cas
     return portfolio
 
 
-def create_portfolio(session: Session, user_id: str, name: str, initial_cash: Decimal) -> Portfolio:
+def create_portfolio(
+    session: Session, user_id: str, name: str, initial_cash: Decimal, *, mcp: bool = False
+) -> Portfolio:
     if not MIN_INITIAL_CASH <= initial_cash <= MAX_INITIAL_CASH:
         raise OrderError(
             "bad_initial_cash",
@@ -292,6 +294,7 @@ def create_portfolio(session: Session, user_id: str, name: str, initial_cash: De
     if len(portfolios(session, user_id)) >= MAX_PORTFOLIOS:
         raise OrderError("too_many_portfolios", f"At most {MAX_PORTFOLIOS} portfolios", max=MAX_PORTFOLIOS)
     portfolio = _new_portfolio(session, user_id, name, money(initial_cash))
+    portfolio.mcp = mcp
     session.commit()
     return portfolio
 

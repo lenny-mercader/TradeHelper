@@ -132,6 +132,8 @@ class Portfolio(Base):
     cash: Mapped[Decimal] = mapped_column(MONEY)
     # Creation or last reset: performance and the value chart start that day.
     started_on: Mapped[dt.date] = mapped_column(Date)
+    # Open to the user's AI assistants (mcp_server.py): they see it and trade in it.
+    mcp: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

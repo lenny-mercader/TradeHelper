@@ -9957,3 +9957,49 @@ button.link.book-more {
 .is-sim .book-forms {
   margin-top: 0;
 }
+
+/* Opening a portfolio to the user's AI assistants: a line of its own in the creation form. */
+.mcp-box,
+.form-grid .mcp-box {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: inherit;
+  cursor: pointer;
+}
+
+.mcp-box input,
+.form-grid .mcp-box input:not([type='date']) {
+  flex: none;
+  width: auto;
+  margin: 2px 0 0;
+}
+
+.form-grid .mcp-box {
+  flex-basis: 100%;
+}
+
+.mcp-box small {
+  display: block;
+  margin-top: 2px;
+}
+
+.mcp-address {
+  margin: 0 0 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.mcp-address code {
+  overflow-wrap: anywhere;
+  color: var(--ink, inherit);
+}
+
+.mcp-address .link {
+  margin: 0;
+  font-size: inherit;
+}

@@ -542,7 +542,14 @@ export type MacroQuote = {
 export type Account = { pro_unlocked: boolean; alert_email?: string | null }
 
 /** One of the simulator's portfolios; `name` is null for the first one until it is renamed. */
-export type PortfolioItem = { id: number; name: string | null; initial_cash: number; started_on: string }
+export type PortfolioItem = {
+  id: number
+  name: string | null
+  initial_cash: number
+  started_on: string
+  /** Open to the user's AI assistants, through the MCP server. */
+  mcp: boolean
+}
 
 export type Portfolio = {
   initial_cash: number
@@ -699,9 +706,10 @@ export const api = {
     }),
   checkFeed: (url: string) => request<CustomFeed>('/api/news/feeds/check', json({ url })),
   portfolios: () => request<PortfolioItem[]>('/api/portfolios'),
-  createPortfolio: (p: { name: string; initial_cash: number }) => request<PortfolioItem>('/api/portfolios', json(p)),
-  renamePortfolio: (id: number, name: string) =>
-    request<PortfolioItem>(`/api/portfolios/${id}`, { ...json({ name }), method: 'PATCH' }),
+  createPortfolio: (p: { name: string; initial_cash: number; mcp: boolean }) =>
+    request<PortfolioItem>('/api/portfolios', json(p)),
+  changePortfolio: (id: number, change: { name?: string; mcp?: boolean }) =>
+    request<PortfolioItem>(`/api/portfolios/${id}`, { ...json(change), method: 'PATCH' }),
   deletePortfolio: (id: number) => request<void>(`/api/portfolios/${id}`, { method: 'DELETE' }),
   // `id`: which portfolio, null for the first one.
   portfolio: (benchmark: Benchmark = 'sp500', id: number | null = null) =>

@@ -4,7 +4,9 @@ from pathlib import Path
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
+from starlette.routing import Route
 
+from app import mcp_server
 from app.routers import (
     accounts,
     alerts,
@@ -36,7 +38,8 @@ def run_migrations() -> None:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     run_migrations()
-    yield
+    async with mcp_server.server.session_manager.run():
+        yield
 
 
 app = FastAPI(title="TradeHelper API", lifespan=lifespan)
@@ -66,3 +69,8 @@ for module in (
     webhooks,
 ):
     app.include_router(module.router, prefix="/api")
+
+# The whole MCP application answers on its own two addresses, and only there.
+mcp_app = mcp_server.build_app()
+for route in mcp_app.routes:
+    app.router.routes.append(Route(route.path, endpoint=mcp_app))

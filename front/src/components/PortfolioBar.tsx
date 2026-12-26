@@ -54,6 +54,7 @@ function NewPortfolio({ count, onCreated }: { count: number; onCreated: (id: num
   const t = useT()
   const [name, setName] = useState('')
   const [cash, setCash] = useState(DEFAULT_CASH)
+  const [mcp, setMcp] = useState(false)
   const { busy, error, run } = useAction()
   const example = t.portfolio.nameExample(count + 1)
   // "10 000", "10.000,50" would be ambiguous: spaces are dropped, a comma is a decimal point.
@@ -64,7 +65,7 @@ function NewPortfolio({ count, onCreated }: { count: number; onCreated: (id: num
     e.preventDefault()
     if (!valid) return
     void run(async () => {
-      const created = await api.createPortfolio({ name: name.trim() || example, initial_cash: amount })
+      const created = await api.createPortfolio({ name: name.trim() || example, initial_cash: amount, mcp })
       onCreated(created.id)
     })
   }
@@ -82,6 +83,7 @@ function NewPortfolio({ count, onCreated }: { count: number; onCreated: (id: num
       <button type="submit" disabled={busy || !valid}>
         {t.portfolio.create}
       </button>
+      <McpBox checked={mcp} onChange={setMcp} help={t.portfolio.mcpHelp} />
       <Problem text={error} />
     </form>
   )
@@ -114,8 +116,14 @@ export function PortfolioActions({
     e.preventDefault()
     if (!name?.trim()) return
     void run(async () => {
-      await api.renamePortfolio(current.id, name.trim())
+      await api.changePortfolio(current.id, { name: name.trim() })
       setName(null)
+      onChange()
+    })
+  }
+  function open(mcp: boolean) {
+    void run(async () => {
+      await api.changePortfolio(current.id, { mcp })
       onChange()
     })
   }
@@ -144,6 +152,7 @@ export function PortfolioActions({
         <button type="button" className="link" disabled={busy} onClick={reset}>
           {t.portfolio.reset(initialCash)}
         </button>
+        <McpBox checked={current.mcp} disabled={busy} onChange={open} title={t.portfolio.mcpHelp} />
         {!alone && (
           <button type="button" className="link account-delete" disabled={busy} onClick={remove}>
             {t.portfolio.remove}
@@ -161,8 +170,54 @@ export function PortfolioActions({
           </button>
         </form>
       )}
+      {current.mcp && <McpAddress />}
       <Problem text={error} />
     </>
+  )
+}
+
+/** Whether the user's AI assistants may see the portfolio and trade in it. */
+function McpBox({
+  checked,
+  disabled,
+  onChange,
+  title,
+  help,
+}: {
+  checked: boolean
+  disabled?: boolean
+  onChange: (checked: boolean) => void
+  title?: string
+  help?: string
+}) {
+  const t = useT()
+  return (
+    <label className="mcp-box" title={title}>
+      <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
+      <span>
+        {t.portfolio.mcpOpen}
+        {help && <small className="muted">{help}</small>}
+      </span>
+    </label>
+  )
+}
+
+/** Where the assistant connects: this site's own address (front/vercel.json leads it to the server). */
+function McpAddress() {
+  const t = useT()
+  const [copied, setCopied] = useState(false)
+  const address = `${location.origin}/mcp`
+  return (
+    <p className="mcp-address muted small">
+      {t.portfolio.mcpAddress} <code>{address}</code>
+      <button
+        type="button"
+        className="link"
+        onClick={() => void navigator.clipboard.writeText(address).then(() => setCopied(true))}
+      >
+        {copied ? t.portfolio.copied : t.portfolio.copy}
+      </button>
+    </p>
   )
 }
 

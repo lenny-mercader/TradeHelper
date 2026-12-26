@@ -641,6 +641,12 @@ export const es: Messages = {
     resetFailed: 'El reinicio ha fallado, la cartera no ha cambiado. Inténtelo de nuevo en un momento.',
     reset: (amount: string) => `Volver a ${amount}`,
     mainName: 'Cartera principal',
+    mcpOpen: 'Abierta al MCP',
+    mcpHelp:
+      'Su IA (Claude, ChatGPT…) podrá consultarla y enviar órdenes ficticias en ella. No ve nada más de su cuenta.',
+    mcpAddress: 'Dirección para su IA',
+    copy: 'Copiar',
+    copied: 'Copiado',
     which: 'Cartera',
     add: 'Nueva cartera',
     name: 'Nombre',

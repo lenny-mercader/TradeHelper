@@ -30,6 +30,15 @@ Modèle « à la demande » : on ne stocke pas tout le marché mondial.
   efface la liste de l'utilisateur supprimé.
 - Instance Clerk de **développement** pour l'instant (la production Clerk exige un nom de domaine).
 
+## Serveur MCP (`back/app/mcp_server.py`)
+
+- Adresse : `https://trade-helper-rho.vercel.app/mcp`. Une IA (Claude, ChatGPT...) y consulte les portefeuilles du
+  simulateur cochés « Ouvert au MCP » et y passe des ordres fictifs, rien d'autre : ni comptes réels, ni
+  réinitialisation, ni suppression. 60 appels par minute et 1000 par jour et par utilisateur.
+- Connexion par OAuth avec Clerk. Dans son tableau de bord, page OAuth applications, onglet Settings :
+  **Publish CIMD support** et **Include Audience** doivent être activés.
+- Les routes `/api` refusent ces jetons : elles n'acceptent que la session du site.
+
 ## Lancer en local
 
 1. Copier `back/.env.example` en `back/.env` et remplir `MASSIVE_API_KEY`, `CLERK_SECRET_KEY`
