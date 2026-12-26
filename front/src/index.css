@@ -6447,9 +6447,10 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
 /* Ticket head: the title on the left, today's price and change on the right. */
 .stock-ticket-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
   padding: 14px 22px 12px;
   border-bottom: 1px solid var(--grid);
 }
@@ -7607,10 +7608,6 @@ button.link.book-more {
 
 .book-stock .quick-action {
   flex: none;
-}
-
-.book-curve .recharts-text {
-  font-size: 0.75rem;
 }
 
 .book-curve .perf-chart-plot {
@@ -9610,5 +9607,106 @@ button.link.book-more {
 
   .cmp-table tbody tr {
     column-gap: 8px;
+  }
+}
+
+/* Charts one can move through (components/CurveChart, CandleChart) */
+.curve-chart {
+  position: relative;
+}
+
+.curve-chart-canvas {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  /* A sideways swipe moves the chart, a vertical one the page. */
+  touch-action: pan-y;
+}
+
+.curve-chart-canvas:active {
+  cursor: grabbing;
+}
+
+.curve-chart-canvas:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.curve-chart-tip {
+  position: absolute;
+  z-index: 3;
+  max-width: 70%;
+  pointer-events: none;
+}
+
+.chart-nav {
+  position: absolute;
+  z-index: 4;
+  bottom: 34px;
+  left: 50%;
+  display: flex;
+  gap: 4px;
+  transform: translateX(-50%);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.curve-chart:hover .chart-nav,
+.trading-chart-body:hover .chart-nav,
+.chart-nav:focus-within,
+.curve-chart-canvas:focus-visible ~ .chart-nav {
+  opacity: 1;
+}
+
+.chart-nav button {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0 8px;
+  background: var(--surface);
+  border: 1px solid var(--grid);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 0.78rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.chart-nav button:hover,
+.chart-nav button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Fingers pinch: only the way back and the kind of axis are worth a button. */
+@media (hover: none) {
+  .chart-nav {
+    left: 6px;
+    gap: 8px;
+    opacity: 1;
+    transform: none;
+  }
+
+  .chart-nav-zoom {
+    display: none;
+  }
+
+  .chart-nav button[type='button'] {
+    position: relative;
+    min-width: 0;
+    min-height: 26px;
+    padding: 0 8px;
+    color: var(--muted);
+    font-size: 0.68rem;
+  }
+
+  .chart-nav button[type='button'][aria-pressed='true'] {
+    color: var(--accent);
+  }
+
+  /* Small to the eye, still easy to touch. */
+  .chart-nav button::after {
+    position: absolute;
+    inset: -9px -4px;
+    content: '';
   }
 }

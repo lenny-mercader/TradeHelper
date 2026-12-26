@@ -10,10 +10,15 @@ import {
   type Time,
   type UTCTimestamp,
 } from 'lightweight-charts'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useApi } from '../../hooks/useApi'
 import { usePolling } from '../../hooks/usePolling'
-import { type BarSet, isIntradayStep, loadBars, type Timeframe, TRADING_DEFAULT_STEP } from '../../trading/bars'
+import { type BarSet, extend, isIntradayStep, loadBars, loadOlder, olderRange, type Timeframe, TRADING_DEFAULT_STEP } from '../../trading/bars'
+import { GESTURES, navigate, type Navigation, TIME_SCALE } from '../../trading/navigate'
+import { formatPercent } from '../../format'
+import { intlTag } from '../../i18n/locale'
+import { percentMarks } from '../../trading/scale'
+import { ChartControls } from '../ChartControls'
 import { DrawingLayer, TimeAxis } from '../../trading/drawings'
 import { Status } from '../Status'
 import type { DrawHub } from './sync'
@@ -83,6 +88,33 @@ export function OverlayChart({ symbols, timeframe: tf, colorOf, onLegend, active
       ? data.data
       : null
 
+  // Bars before the period, once the visitor scrolls back or zooms out to its start.
+  const step = TRADING_DEFAULT_STEP[tf]
+  const range = loaded?.find((l) => l.set)?.set?.range ?? null
+  const older = olderRange(step, range)
+  const olderKey = older ? `${symbols.join(',')}:${older}` : null
+  const [wanted, setWanted] = useState<string | null>(null)
+  const past = useApi(olderKey && wanted === olderKey ? olderKey : null, () =>
+    Promise.all(symbols.map((s) => loadOlder(s, step, older!).catch(() => []))),
+  )
+  const shown = useMemo(
+    () => (loaded && past.data ? loaded.map((l, i) => (l.set ? { ...l, set: extend(l.set, past.data![i] ?? []) } : l)) : loaded),
+    [loaded, past.data],
+  )
+  const viewKey = `${symbols.join(',')}|${tf}`
+  const navRef = useRef<Navigation | null>(null)
+  const [moved, setMoved] = useState(false)
+  /** Every time on the axis, and where the period starts. */
+  const drawnRef = useRef<{ key: string; times: number[]; start: number } | null>(null)
+  const moreRef = useRef<{ more: boolean; ask: () => void; busy: boolean }>({ more: false, ask: () => {}, busy: false })
+  useLayoutEffect(() => {
+    moreRef.current = {
+      more: olderKey !== null && !past.data && !past.error,
+      ask: () => setWanted(olderKey),
+      busy: tool !== null,
+    }
+  })
+
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<{ symbol: string; series: ISeriesApi<'Line'>; set: BarSet }[]>([])
@@ -106,15 +138,33 @@ export function OverlayChart({ symbols, timeframe: tf, colorOf, onLegend, active
         background: { type: ColorType.Solid, color: 'transparent' },
         textColor: colors.text,
         fontFamily: 'system-ui, sans-serif',
+        attributionLogo: false, // credited in the footer
       },
       grid: { vertLines: { color: colors.grid }, horzLines: { color: colors.grid } },
       crosshair: { mode: CrosshairMode.Normal },
       // Percentage: each line's change since the first bar on screen.
       rightPriceScale: { borderColor: colors.grid, mode: PriceScaleMode.Percentage },
-      timeScale: { borderColor: colors.grid, rightOffset: 4, lockVisibleTimeRangeOnResize: true },
+      localization: { locale: intlTag(), percentageFormatter: (v: number) => formatPercent(v), tickmarksPercentageFormatter: percentMarks },
+      timeScale: { ...TIME_SCALE, borderColor: colors.grid },
+      ...GESTURES,
     })
     chartRef.current = chart
+    const nav = navigate(chart, el, {
+      home: () => {
+        const { times, start } = drawnRef.current ?? { times: [], start: 0 }
+        return { from: start - 0.5, to: times.length + 2 }
+      },
+      length: () => drawnRef.current?.times.length ?? 0,
+      more: () => moreRef.current.more,
+      onMore: () => moreRef.current.ask(),
+      onMoved: setMoved,
+      busy: () => moreRef.current.busy,
+    })
+    navRef.current = nav
     return () => {
+      nav.dispose()
+      navRef.current = null
+      drawnRef.current = null
       chart.remove()
       chartRef.current = null
       seriesRef.current = []
@@ -145,13 +195,15 @@ export function OverlayChart({ symbols, timeframe: tf, colorOf, onLegend, active
   // Lines: rebuilt when the data changes. Drawings are anchored to the first line's prices.
   useEffect(() => {
     const chart = chartRef.current
-    if (!chart || !loaded) return
+    if (!chart || !shown) return
+    const before = drawnRef.current
+    const kept = before?.key === viewKey && navRef.current?.moved() ? chart.timeScale().getVisibleLogicalRange() : null
     for (const { series } of seriesRef.current) {
       if (seriesRef.current[0]?.series === series) series.detachPrimitive(layer)
       chart.removeSeries(series)
     }
     seriesRef.current = []
-    loaded.forEach((l) => {
+    shown.forEach((l) => {
       if (!l.set?.bars.length) return
       const series = chart.addSeries(LineSeries, {
         color: resolveColor(colorOf(l.symbol)),
@@ -168,10 +220,17 @@ export function OverlayChart({ symbols, timeframe: tf, colorOf, onLegend, active
       first.series.attachPrimitive(layer)
     }
     chart.timeScale().applyOptions({ timeVisible: isIntradayStep(TRADING_DEFAULT_STEP[tf]), secondsVisible: false })
-    chart.timeScale().fitContent()
+    const sets = seriesRef.current.map((s) => s.set)
+    const times = [...new Set(sets.flatMap((s) => s.bars.map((b) => b.time)))].sort((a, b) => a - b)
+    const from = Math.min(...sets.map((s) => s.bars[s.start].time))
+    drawnRef.current = { key: viewKey, times, start: Math.max(0, times.indexOf(from)) }
+    const shift = kept ? Math.max(0, times.indexOf(before!.times[0])) : 0
+    if (kept) chart.timeScale().setVisibleLogicalRange({ from: kept.from + shift, to: kept.to + shift })
+    else if (before?.key !== viewKey) navRef.current?.reset()
+    navRef.current?.settle()
     // A stock keeps its color as long as it is compared.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, layer, tf])
+  }, [shown, viewKey, layer, tf])
 
   // The stock pointed at in the bar above: its line comes forward, the others fade.
   useEffect(() => {
@@ -181,7 +240,7 @@ export function OverlayChart({ symbols, timeframe: tf, colorOf, onLegend, active
       series.applyOptions({ color: faded ? `${color}40` : color, lineWidth: active === symbol ? 3 : 2 })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, loaded])
+  }, [active, shown])
 
   // Legend: each stock's change since the first bar on screen, at the pointer or the last bar.
   useEffect(() => {
@@ -209,7 +268,7 @@ export function OverlayChart({ symbols, timeframe: tf, colorOf, onLegend, active
       chart.unsubscribeCrosshairMove(onMove)
       chart.timeScale().unsubscribeVisibleTimeRangeChange(onRange)
     }
-  }, [loaded, onLegend])
+  }, [shown, onLegend])
 
   const errors = (loaded ?? []).filter((l) => l.error)
 
@@ -224,7 +283,8 @@ export function OverlayChart({ symbols, timeframe: tf, colorOf, onLegend, active
       )}
 
       <div className="trading-chart-body">
-        <div ref={containerRef} className="trading-chart-canvas" />
+        <div ref={containerRef} className="trading-chart-canvas" tabIndex={0} role="group" aria-label={t.chartNav.help} />
+        <ChartControls nav={navRef} moved={moved} />
         {(!loaded || symbols.length === 0) && (
           <div className="trading-chart-overlay">
             {symbols.length === 0 ? (

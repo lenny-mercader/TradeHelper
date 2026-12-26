@@ -23,9 +23,9 @@ def _complete(result: PerformanceOut) -> bool:
 
 @ttl_cache(PRICES, keep=_complete)
 def _performance(
-    session: Session, settings: Settings, wanted: tuple[str, ...], period: str, closing: bool
+    session: Session, settings: Settings, wanted: tuple[str, ...], period: str, closing: bool, whole: bool
 ) -> PerformanceOut:
-    result = performance.compute(session, settings, list(wanted), period, closing)
+    result = performance.compute(session, settings, list(wanted), period, closing, whole)
     return PerformanceOut(
         period=period,
         start=result.start,
@@ -49,13 +49,14 @@ def get_performance(
     closing: ClosingDep,
     symbols: Annotated[str, Query(description="Comma-separated, e.g. AAPL,MC.PA")],
     period: Annotated[Literal["1M", "6M", "1Y", "5Y"], Query()] = "1Y",
+    whole: Annotated[bool, Query(description="The stored history before the period too")] = False,
 ) -> PerformanceOut:
     """Change in % (EUR) since the period start, one value per date of the shared axis."""
     wanted = tuple(dict.fromkeys(s.strip().upper() for s in symbols.split(",") if s.strip()))
     if not wanted or len(wanted) > MAX_SYMBOLS:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Give 1 to {MAX_SYMBOLS} symbols")
 
-    result = _performance(session, settings, wanted, period, closing)
+    result = _performance(session, settings, wanted, period, closing, whole)
     if _complete(result):
         shared_cache(response, PRICES)
     return result

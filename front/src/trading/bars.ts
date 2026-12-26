@@ -1,4 +1,4 @@
-import { api, type ChartRange } from '../api'
+import { api, type Chart, type ChartRange } from '../api'
 
 /** Chart periods, the same on a stock's page and in the comparator. */
 export type Timeframe = '1D' | '5D' | '1M' | '3M' | '6M' | 'YTD' | '1Y' | '5Y' | 'MAX'
@@ -65,6 +65,24 @@ export const TRADING_DEFAULT_STEP: Record<Timeframe, Step> = { ...DEFAULT_STEP, 
 export const INTRADAY_STEPS: Step[] = ['1m', '5m', '15m', '60m']
 export const isIntradayStep = (step: Step) => INTRADAY_STEPS.includes(step)
 
+/** The longest history of each bar length (null: the stored daily one, whole already). */
+const LONGEST: Record<Step, ChartRange | null> = {
+  '1m': '5D_1m',
+  '5m': '5D_5m',
+  '15m': '1M_15m',
+  '60m': '1Y_60m',
+  '1d': null,
+  '1wk': 'MAX',
+  '1mo': 'MAX_1mo',
+}
+
+/** What to load to scroll back before `range`; null when it is the longest already. Only a year of
+ * weeks exists in euros. */
+export function olderRange(step: Step, range: ChartRange | null, inEur = false): ChartRange | null {
+  const longest = step === '1wk' && inEur ? '1Y_1wk' : LONGEST[step]
+  return range === null || longest === range ? null : longest
+}
+
 /** The chosen bar length if the period offers it, the period's default otherwise. */
 export const stepFor = (tf: Timeframe, step: Step | undefined): Step =>
   step && STEPS[tf].some((o) => o.step === step) ? step : TRADING_DEFAULT_STEP[tf]
@@ -83,7 +101,17 @@ export type Bar = {
   volume: number
 }
 
-export type BarSet = { symbol: string; timeframe: Timeframe; step: Step; currency: string | null; bars: Bar[] }
+export type BarSet = {
+  symbol: string
+  timeframe: Timeframe
+  step: Step
+  currency: string | null
+  bars: Bar[]
+  /** Index of the period's first bar: the ones before are reached by scrolling back. */
+  start: number
+  /** The server's range the bars come from (null: the stored daily history, whole). */
+  range: ChartRange | null
+}
 
 const DAY = 86_400
 
@@ -115,47 +143,82 @@ function dailyStart(tf: Timeframe, lastTime: number): number {
   return d.getTime() / 1000
 }
 
+/** Fetched points as bars. */
+export const chartBars = (chart: Chart, stamp: (iso: string) => number): Bar[] =>
+  dedupe(
+    clean(
+      chart.points.map((p) => ({
+        time: stamp(p.time),
+        open: p.open_local,
+        high: p.high_local,
+        low: p.low_local,
+        close: p.close_local,
+        volume: p.volume,
+      })),
+    ),
+  )
+
 /** Loads the bars of one stock, period and bar length (the stock is opened server-side first). */
 export async function loadBars(symbol: string, tf: Timeframe, step: Step = TRADING_DEFAULT_STEP[tf]): Promise<BarSet> {
   const quote = await api.instrument(symbol)
   const remote = STEPS[tf].find((o) => o.step === step)?.remote ?? null
   if (remote) {
     const chart = await api.chart(symbol, remote)
-    const stamp = isIntradayStep(step) ? localTime : weekTime
     return {
       symbol: quote.symbol,
       timeframe: tf,
       step,
       currency: chart.currency,
-      bars: dedupe(
-        chart.points.map((p) => ({
-          time: stamp(p.time),
-          open: p.open_local,
-          high: p.high_local,
-          low: p.low_local,
-          close: p.close_local,
-          volume: p.volume,
-        })),
-      ),
+      bars: chartBars(chart, isIntradayStep(step) ? localTime : weekTime),
+      start: 0,
+      range: remote,
     }
   }
   const history = await api.history(symbol)
-  const bars = history.map((p) => ({
+  const bars = clean(
+    history.map((p) => ({
     time: dateTime(p.date),
     open: p.open_local,
     high: p.high_local,
     low: p.low_local,
     close: p.close_local,
     volume: p.volume,
-  }))
+    })),
+  )
   const start = bars.length ? dailyStart(tf, bars[bars.length - 1].time) : 0
   return {
     symbol: quote.symbol,
     timeframe: tf,
     step,
     currency: quote.currency,
-    bars: bars.filter((b) => b.time >= start),
+    bars,
+    start: Math.max(0, bars.findIndex((b) => b.time >= start)),
+    range: null,
   }
+}
+
+/** The same bars with older ones before, once loaded. */
+export async function loadOlder(symbol: string, step: Step, range: ChartRange): Promise<Bar[]> {
+  return chartBars(await api.chart(symbol, range), isIntradayStep(step) ? localTime : weekTime)
+}
+
+export function extend(set: BarSet, older: Bar[]): BarSet {
+  const bars = withOlder(older, set.bars)
+  return { ...set, bars, start: set.start + bars.length - set.bars.length }
+}
+
+/** Without the zeros some sources give for coins worth next to nothing (no bar can fall to 0). */
+export function clean(bars: Bar[]): Bar[] {
+  return bars.flatMap((b) => {
+    if (!(b.close > 0)) return []
+    const open = b.open > 0 ? b.open : b.close
+    return [{ ...b, open, high: Math.max(b.high, open, b.close), low: b.low > 0 ? b.low : Math.min(open, b.close) }]
+  })
+}
+
+/** Older bars put before the ones of the period. */
+export function withOlder(older: Bar[], bars: Bar[]): Bar[] {
+  return bars.length ? [...older.filter((b) => b.time < bars[0].time), ...bars] : bars
 }
 
 /** The chart library needs strictly increasing times (DST shifts can produce duplicates). */

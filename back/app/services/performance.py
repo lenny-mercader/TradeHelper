@@ -52,12 +52,13 @@ def load_all(session: Session, settings: Settings, symbols: list[str]) -> list[I
 
 
 def compute(
-    session: Session, settings: Settings, symbols: list[str], period: str, closing: bool = False
+    session: Session, settings: Settings, symbols: list[str], period: str, closing: bool = False, whole: bool = False
 ) -> Performance:
     """Each series starts at 0 % on the period start, then shows its change in EUR since then.
 
     Dates are the union of every series' trading days; on a day an exchange is closed,
-    its previous value is carried over (continuous lines).
+    its previous value is carried over (continuous lines). `whole`: the stored history before the
+    period too, measured from the same start (to scroll back in the chart).
     """
     days = PERIOD_DAYS[period]
     loaded: list[tuple[Instrument, list[tuple[dt.date, float]]]] = []
@@ -84,7 +85,7 @@ def compute(
     start = end - dt.timedelta(days=days)
 
     # Shared axis: every trading day of any series within the period.
-    axis = sorted({d for _, points in loaded for d, _ in points if start <= d <= end})
+    axis = sorted({d for _, points in loaded for d, _ in points if (whole or start <= d) and d <= end})
 
     series: list[Series] = []
     for instrument, points in loaded:
@@ -94,7 +95,7 @@ def compute(
         i0 = bisect.bisect_right(dates, start) - 1
         base_index = max(i0, 0)
         base = closes[base_index]
-        first_date = dates[base_index]
+        first_date = dates[0 if whole else base_index]
 
         values: list[float | None] = []
         for day in axis:

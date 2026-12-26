@@ -12,6 +12,7 @@ import type {
   Time,
 } from 'lightweight-charts'
 import { type Bar, barSpacing } from './bars'
+import { priceDecimals } from './scale'
 
 export type DrawingTool =
   | 'trend'
@@ -457,7 +458,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
         const pct = p0.price ? (Math.abs(change) / Math.abs(p0.price)) * 100 : 0
         const label = this.priceLabels
           ? `${sign}${formatPrice(Math.abs(change))} (${sign}${pct.toFixed(2)} %) · ${this.barsLabel(bars)}`
-          : `${sign}${Math.abs(change).toFixed(2)} · ${this.barsLabel(bars)}`
+          : `${sign}${formatPrice(Math.abs(change))} · ${this.barsLabel(bars)}`
         ctx.font = '12px system-ui, sans-serif'
         const w = ctx.measureText(label).width + 10
         // Above the box for a rise, below it for a fall.
@@ -543,7 +544,7 @@ export class DrawingLayer implements ISeriesPrimitive<Time> {
 }
 
 function formatPrice(price: number) {
-  return price >= 100 ? price.toFixed(2) : price >= 1 ? price.toFixed(3) : price.toPrecision(4)
+  return price >= 100 ? price.toFixed(2) : price >= 1 ? price.toFixed(3) : price.toFixed(priceDecimals(price))
 }
 
 export const newId = () => Math.random().toString(36).slice(2, 10)

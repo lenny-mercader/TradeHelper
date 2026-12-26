@@ -4,7 +4,9 @@ import type { Step, Timeframe } from './bars'
 export type ChartType = 'candles' | 'heikin' | 'bars' | 'line' | 'area'
 
 /** Price axis: plain prices, a logarithmic scale (equal % moves look equal) or % from the first visible bar. */
-export type ChartScale = 'normal' | 'log' | 'percent'
+export type ChartScale = 'auto' | 'linear' | 'log' | 'percent'
+/** Auto: logarithmic when prices grew tenfold over the period. Any other value (older visits) too. */
+export const CHART_SCALES: ChartScale[] = ['auto', 'linear', 'log', 'percent']
 
 export type Indicators = {
   volume: boolean
@@ -35,7 +37,7 @@ export type ChartSettings = {
 
 export const DEFAULT_SETTINGS: ChartSettings = {
   type: 'candles',
-  scale: 'normal',
+  scale: 'auto',
   timeframe: '1Y',
   dataWindow: true,
   indicators: {

@@ -9,20 +9,23 @@ import {
   type IChartApi,
   type ISeriesApi,
   LineSeries,
-  type LogicalRange,
   type MouseEventParams,
   PriceScaleMode,
   type SeriesType,
   type Time,
   type UTCTimestamp,
 } from 'lightweight-charts'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { formatCompact, formatLocal, formatPercent, trendClass } from '../../format'
 import { currentLocale } from '../../i18n/locale'
 import { useApi } from '../../hooks/useApi'
 import { usePolling } from '../../hooks/usePolling'
-import { type Bar, barSpacing, type BarSet, isIntradayStep, loadBars, stepFor } from '../../trading/bars'
+import { type Bar, barSpacing, type BarSet, extend, isIntradayStep, loadBars, loadOlder, olderRange, stepFor } from '../../trading/bars'
+import { GESTURES, navigate, type Navigation, TIME_SCALE } from '../../trading/navigate'
+import { numberMarks, percentMarks, priceDecimals, readsBetterInLog } from '../../trading/scale'
+import { intlTag } from '../../i18n/locale'
+import { ChartControls } from '../ChartControls'
 import { DrawingLayer, TimeAxis } from '../../trading/drawings'
 import {
   atr,
@@ -40,7 +43,7 @@ import {
   supertrend,
   vwap,
 } from '../../trading/indicators'
-import { type ChartScale, type ChartSettings, type ChartType, type Indicators } from '../../trading/settings'
+import { CHART_SCALES, type ChartScale, type ChartSettings, type ChartType, type Indicators } from '../../trading/settings'
 import { Status } from '../Status'
 import type { DrawHub, SyncHub } from './sync'
 import { useT } from '../../i18n/context'
@@ -123,7 +126,14 @@ export function TradingChart({
   const data = useApi(`${symbol}:${tf}:${barStep}:${tf === '1D' ? tick : 0}`, () => loadBars(symbol, tf, barStep), {
     keepPrevious: true,
   })
-  const set = data.data && data.data.symbol === symbol && data.data.timeframe === tf && data.data.step === barStep ? data.data : null
+  const loaded = data.data && data.data.symbol === symbol && data.data.timeframe === tf && data.data.step === barStep ? data.data : null
+  // Bars before the period, once the visitor scrolls back or zooms out to its start.
+  const older = loaded && olderRange(barStep, loaded.range)
+  const olderKey = older ? `${symbol}:${older}` : null
+  const [wanted, setWanted] = useState<string | null>(null)
+  const past = useApi(olderKey && wanted === olderKey ? olderKey : null, () => loadOlder(symbol, barStep, older!))
+  const set = useMemo(() => (loaded && past.data ? extend(loaded, past.data) : loaded), [loaded, past.data])
+  const viewKey = `${symbol}|${tf}|${barStep}`
 
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
@@ -146,8 +156,18 @@ export function TradingChart({
     [colors, t],
   )
   const axisRef = useRef(new TimeAxis([]))
-  /** The data already drawn on screen, whole or as the visitor left it. */
-  const paintedRef = useRef<BarSet | null>(null)
+  /** The bars drawn, and the chart (stock, period, bar length) they belong to. */
+  const drawnRef = useRef<{ key: string; bars: Bar[]; start: number; ahead: number } | null>(null)
+  const navRef = useRef<Navigation | null>(null)
+  const [moved, setMoved] = useState(false)
+  const moreRef = useRef<{ more: boolean; ask: () => void; busy: boolean }>({ more: false, ask: () => {}, busy: false })
+  useLayoutEffect(() => {
+    moreRef.current = {
+      more: olderKey !== null && !past.data && !past.error,
+      ask: () => setWanted(olderKey),
+      busy: tool !== null,
+    }
+  })
   const [hover, setHover] = useState<{ close: number; change: number | null } | null>(null)
   const labelsRef = useRef(new Map<ISeriesApi<SeriesType>, string>())
   const [readout, setReadout] = useState<Readout | null>(null)
@@ -162,16 +182,39 @@ export function TradingChart({
         background: { type: ColorType.Solid, color: 'transparent' },
         textColor: colors.text,
         fontFamily: 'system-ui, sans-serif',
+        attributionLogo: false, // credited in the footer
         panes: { separatorColor: colors.grid },
       },
       grid: { vertLines: { color: colors.grid }, horzLines: { color: colors.grid } },
       crosshair: { mode: CrosshairMode.Normal },
+      localization: {
+        locale: intlTag(),
+        tickmarksPriceFormatter: numberMarks,
+        percentageFormatter: (v: number) => formatPercent(v),
+        tickmarksPercentageFormatter: percentMarks,
+      },
       rightPriceScale: { borderColor: colors.grid },
       // Resizing (grid layout, expand, full screen) keeps the same period on screen, stretched.
-      timeScale: { borderColor: colors.grid, rightOffset: 4, lockVisibleTimeRangeOnResize: true },
+      timeScale: { ...TIME_SCALE, borderColor: colors.grid },
+      ...GESTURES,
     })
     chartRef.current = chart
+    const nav = navigate(chart, el, {
+      home: () => {
+        const { bars, start, ahead } = drawnRef.current ?? { bars: [], start: 0, ahead: 0 }
+        return { from: start - 0.5, to: bars.length + ahead + 2 }
+      },
+      length: () => drawnRef.current?.bars.length ?? 0,
+      more: () => moreRef.current.more,
+      onMore: () => moreRef.current.ask(),
+      onMoved: setMoved,
+      busy: () => moreRef.current.busy,
+    })
+    navRef.current = nav
     return () => {
+      nav.dispose()
+      navRef.current = null
+      drawnRef.current = null
       chart.remove()
       chartRef.current = null
       mainRef.current = null
@@ -201,9 +244,11 @@ export function TradingChart({
   useEffect(() => {
     const chart = chartRef.current
     if (!chart || !set) return
-    // Before its first picture the chart has no zoom of its own to keep: only a default one.
-    const sameData = mainRef.current && paintedRef.current === set
-    const range: LogicalRange | null = sameData ? chart.timeScale().getVisibleLogicalRange() : null
+    const bars = set.bars
+    const before = drawnRef.current
+    // The same chart with older or newer bars, or other indicators: the view the visitor chose stays.
+    const kept = before?.key === viewKey && navRef.current?.moved() ? chart.timeScale().getVisibleLogicalRange() : null
+    const shift = kept ? Math.max(0, bars.findIndex((b) => b.time === before!.bars[0]?.time)) : 0
 
     if (mainRef.current) {
       mainRef.current.detachPrimitive(layer)
@@ -213,11 +258,13 @@ export function TradingChart({
     extraRef.current = []
     for (let i = chart.panes().length - 1; i > 0; i--) chart.removePane(i)
 
-    const bars = set.bars
     const ind = settings.indicators
     const closes = bars.map((b) => b.close)
     const ohlc = bars.map((b) => ({ ...b, time: b.time as UTCTimestamp }))
-    const priceFormat = { type: 'price' as const, precision: closes.some((c) => c < 10) ? 3 : 2, minMove: 0.001 }
+    const digits = priceDecimals(closes.at(-1) ?? 1)
+    const priceFormat = { type: 'price' as const, precision: digits, minMove: 10 ** -digits }
+    // Room for what is drawn past the last bar (Ichimoku's cloud).
+    let spare = 0
 
     // A line takes the stock's color, the one it has in the bar above the charts.
     const own = (color && resolveColor(color)) || colors.accent
@@ -298,9 +345,13 @@ export function TradingChart({
       overlay(b.lower, colors.series[4], 'BB−')
     }
     // Only with volumes (none on some indices): VWAP of each day intraday, of the whole chart daily.
-    if (ind.vwap && bars.some((b) => b.volume > 0)) overlay(vwap(bars, intraday), colors.series[2], 'VWAP')
+    if (ind.vwap && bars.some((b) => b.volume > 0)) {
+      const from = intraday ? 0 : set.start
+      overlay([...new Array<null>(from).fill(null), ...vwap(bars.slice(from), intraday)], colors.series[2], 'VWAP')
+    }
     if (ind.ichimoku?.on) {
       const ich = ichimoku(bars, ind.ichimoku.tenkan, ind.ichimoku.kijun, ind.ichimoku.senkou)
+      spare = Math.max(0, ich.spanA.length - bars.length)
       // The leading spans go past the last bar: future times one bar apart, as the drawings' axis does.
       const step = barSpacing(bars)
       const lastTime = bars[bars.length - 1]?.time ?? 0
@@ -372,12 +423,12 @@ export function TradingChart({
             : [{ time: b.time as UTCTimestamp, value: m.histogram[i] as number, color: (m.histogram[i] as number) >= 0 ? `${colors.up}99` : `${colors.down}99` }],
         ),
       )
-      add(chart.addSeries(LineSeries, { color: colors.series[0], lineWidth: 1, title: 'MACD' }, pane)).setData(line(bars, m.macd))
-      add(chart.addSeries(LineSeries, { color: colors.series[1], lineWidth: 1, title: 'Signal' }, pane)).setData(line(bars, m.signal))
+      add(chart.addSeries(LineSeries, { color: colors.series[0], lineWidth: 1, title: 'MACD', priceFormat }, pane)).setData(line(bars, m.macd))
+      add(chart.addSeries(LineSeries, { color: colors.series[1], lineWidth: 1, title: 'Signal', priceFormat }, pane)).setData(line(bars, m.signal))
       pane++
     }
     if (ind.atr.on) {
-      add(chart.addSeries(LineSeries, { color: colors.series[2], lineWidth: 1, title: `ATR ${ind.atr.period}` }, pane)).setData(
+      add(chart.addSeries(LineSeries, { color: colors.series[2], lineWidth: 1, title: `ATR ${ind.atr.period}`, priceFormat }, pane)).setData(
         line(bars, atr(bars, ind.atr.period)),
       )
       pane++
@@ -407,32 +458,30 @@ export function TradingChart({
     axisRef.current = new TimeAxis(bars)
     layer.setAxis(axisRef.current)
     main.attachPrimitive(layer)
-    if (range && sameData) chart.timeScale().setVisibleLogicalRange(range)
-    else chart.timeScale().fitContent()
-  }, [set, settings.type, settings.indicators, colors, layer, intraday, color])
+    drawnRef.current = { key: viewKey, bars, start: set.start, ahead: spare }
+    if (kept) chart.timeScale().setVisibleLogicalRange({ from: kept.from + shift, to: kept.to + shift })
+    else if (before?.key !== viewKey) navRef.current?.reset()
+    navRef.current?.settle()
+  }, [set, viewKey, settings.type, settings.indicators, colors, layer, intraday, color])
 
   // Price axis of the main pane: plain, logarithmic or % from the first visible bar.
-  const scale: ChartScale = settings.scale ?? 'normal'
+  const scale: ChartScale = CHART_SCALES.includes(settings.scale) ? settings.scale : 'auto'
+  const steep = useMemo(() => (set ? readsBetterInLog(set.bars.slice(set.start).map((b) => b.close)) : false), [set])
   const dataWindow = tools && (settings.dataWindow ?? true)
   useEffect(() => {
-    const mode = { normal: PriceScaleMode.Normal, log: PriceScaleMode.Logarithmic, percent: PriceScaleMode.Percentage }[
-      scale
-    ]
+    const mode = {
+      auto: steep ? PriceScaleMode.Logarithmic : PriceScaleMode.Normal,
+      linear: PriceScaleMode.Normal,
+      log: PriceScaleMode.Logarithmic,
+      percent: PriceScaleMode.Percentage,
+    }[scale]
     const chart = chartRef.current
     if (!chart) return
     // Only the price pane: RSI, MACD and ATR keep their own values (rebuilt panes can inherit the mode).
     chart.panes().forEach((_, i) =>
       chart.priceScale('right', i).applyOptions({ mode: i === 0 ? mode : PriceScaleMode.Normal }),
     )
-  }, [scale, set, settings.type, settings.indicators])
-
-  // New data (another time frame, a refresh): show it whole.
-  useEffect(() => {
-    if (!set) return
-    chartRef.current?.timeScale().fitContent()
-    const frame = requestAnimationFrame(() => (paintedRef.current = set))
-    return () => cancelAnimationFrame(frame)
-  }, [set])
+  }, [scale, steep, set, settings.type, settings.indicators])
 
   // Price under the pointer, and the crosshair shared with the other charts when synchronized.
   useEffect(() => {
@@ -477,6 +526,7 @@ export function TradingChart({
       series: () => mainRef.current,
       bars: () => set.bars,
       axis: () => axisRef.current,
+      nav: () => navRef.current,
     })
     const onRange = () => {
       const r = chart.timeScale().getVisibleRange()
@@ -491,7 +541,7 @@ export function TradingChart({
 
   const bars = set?.bars ?? []
   const last = bars[bars.length - 1]
-  const first = bars[0]
+  const first = bars[set?.start ?? 0]
   const shown = hover ?? (last ? { close: last.close, change: null } : null)
   const periodChange = last && first ? (last.close / first.open - 1) * 100 : null
 
@@ -535,7 +585,8 @@ export function TradingChart({
               aria-label={t.chart.scale}
               title={t.chart.scaleHint}
             >
-              <option value="normal">{t.chart.scaleNormal}</option>
+              <option value="auto">{t.chartNav.scaleAuto}</option>
+              <option value="linear">{t.chart.scaleNormal}</option>
               <option value="log">{t.chart.scaleLog}</option>
               <option value="percent">{t.chart.scalePercent}</option>
             </select>
@@ -569,7 +620,8 @@ export function TradingChart({
       </header>
 
       <div className="trading-chart-body">
-        <div ref={containerRef} className="trading-chart-canvas" />
+        <div ref={containerRef} className="trading-chart-canvas" tabIndex={0} role="group" aria-label={t.chartNav.help} />
+        <ChartControls nav={navRef} moved={moved} />
         {set && dataWindow && readout && <DataWindow readout={readout} intraday={intraday} />}
         {!set && (
           <div className="trading-chart-overlay">
@@ -615,7 +667,7 @@ function readoutAt(
 }
 
 const formatValue = (v: number) =>
-  v.toLocaleString(currentLocale(), { maximumFractionDigits: Math.abs(v) < 10 ? 3 : 2, minimumFractionDigits: 2 })
+  v.toLocaleString(currentLocale(), { maximumFractionDigits: priceDecimals(v), minimumFractionDigits: 2 })
 
 /** The data window: date, OHLCV and the indicator values, over the top left of the chart. */
 function DataWindow({ readout, intraday }: { readout: Readout; intraday: boolean }) {

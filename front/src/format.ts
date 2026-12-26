@@ -78,10 +78,6 @@ export function formatPercent(n: number | null | undefined) {
   return `${rounded > 0 ? '+' : ''}${percent().format(rounded)}${percentSign()}`
 }
 
-/** Marks of a percentage axis: no needless decimals. */
-export const formatPercentAxis = (n: number) =>
-  `${n > 0 ? '+' : ''}${number().format(n)}${percentSign()}`
-
 export const formatRatio = (n: number | null | undefined) =>
   n == null ? DASH : `${number().format(n)}${percentSign()}`
 
@@ -170,12 +166,4 @@ export function formatWhen(iso: string | null | undefined) {
   return cached('when', (tag) =>
     new Intl.DateTimeFormat(tag, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
   ).format(when)
-}
-
-/** An amount in EUR without cents (chart axes), in pro mode's display currency when one is chosen. */
-export function formatEurRound(n: number) {
-  const { currency, rate } = displayCurrency()
-  return cached(`round-${currency}`, (tag) =>
-    new Intl.NumberFormat(tag, { style: 'currency', currency, maximumFractionDigits: 0 }),
-  ).format(n * rate)
 }

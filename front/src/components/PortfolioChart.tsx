@@ -1,17 +1,11 @@
 import { useMemo } from 'react'
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
 import { BENCHMARKS, type PortfolioHistory } from '../api'
 import { seriesColor } from '../chartColors'
-import { formatDate, formatEur, formatEurRound } from '../format'
+import { formatDate, formatEur } from '../format'
+import { displayCurrency } from '../hooks/useCurrency'
+import { dateTime } from '../trading/bars'
+import { moneyMarks } from '../trading/scale'
+import { type Curve, CurveChart, type Level } from './CurveChart'
 import { useT } from '../i18n/context'
 
 const PORTFOLIO_COLOR = seriesColor(0)
@@ -31,22 +25,28 @@ type Props = {
 export function PortfolioChart({ history, initialCash, benchmarkLabel, compact }: Props) {
   const t = useT()
   const index = BENCHMARKS[history.benchmark_key ?? 'sp500']
-  const rows = useMemo(
-    () =>
-      history.dates.map((date, i) => ({
-        date,
-        value: history.values[i],
-        benchmark: history.benchmark[i],
-      })),
-    [history],
+  const { rate } = displayCurrency()
+  const times = useMemo(() => history.dates.map(dateTime), [history])
+  const curves = useMemo<Curve[]>(
+    () => [
+      {
+        id: 'benchmark',
+        values: history.benchmark.map((v) => v && v * rate),
+        color: BENCHMARK_COLOR,
+        width: compact ? 1 : 2,
+      },
+      { id: 'mine', values: history.values.map((v) => v * rate), color: PORTFOLIO_COLOR, width: compact ? 3 : 2 },
+    ],
+    [history, compact, rate],
+  )
+  const levels = useMemo<Level[]>(
+    () => (initialCash == null ? [] : [{ value: initialCash * rate, dashed: true }]),
+    [initialCash, rate],
   )
 
   const latest = history.benchmark.findLast((v) => v != null)
-  // Cents on the axis only when the curves move within a few euros.
-  const all = [...history.values, ...history.benchmark.filter((v) => v != null)]
-  const whole = compact && Math.max(...all) - Math.min(...all) >= 8
 
-  if (rows.length < 2) {
+  if (times.length < 2) {
     return (
       <p className="muted">{t.portfolioChart.tooEarly}</p>
     )
@@ -63,64 +63,27 @@ export function PortfolioChart({ history, initialCash, benchmarkLabel, compact }
           {compact && latest != null && <strong> {formatEur(latest)}</strong>}
         </span>
       </div>
-      <div className="perf-chart-plot">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={rows} margin={{ top: 8, right: 16, bottom: compact ? 0 : 8, left: 8 }}>
-            <CartesianGrid stroke="var(--grid)" vertical={false} />
-            <XAxis
-              dataKey="date"
-              tickFormatter={formatDate}
-              minTickGap={60}
-              stroke="var(--muted)"
-              tickLine={false}
-            />
-            <YAxis
-              tickFormatter={whole ? formatEurRound : formatEur}
-              width={whole ? 64 : compact ? 80 : 96}
-              stroke="var(--muted)"
-              tickLine={false}
-              axisLine={false}
-              domain={['auto', 'auto']}
-            />
-            {initialCash != null && <ReferenceLine y={initialCash} stroke="var(--muted)" strokeDasharray="3 3" />}
-            <Tooltip
-              cursor={{ stroke: 'var(--muted)', strokeDasharray: '3 3' }}
-              content={({ active, payload, label }) => {
-                if (!active || !payload?.length) return null
-                const row = payload[0].payload as (typeof rows)[number]
-                return (
-                  <div className="chart-tooltip">
-                    <div className="muted">{formatDate(String(label))}</div>
-                    <div>
-                      <span className="swatch" style={{ background: PORTFOLIO_COLOR }} />
-                      {t.portfolioChart.mine} : <strong>{formatEur(row.value)}</strong>
-                    </div>
-                    <div>
-                      <span className="swatch" style={{ background: BENCHMARK_COLOR }} />
-                      {index} : <strong>{formatEur(row.benchmark)}</strong>
-                    </div>
-                  </div>
-                )
-              }}
-            />
-            <Line
-              dataKey="value"
-              stroke={PORTFOLIO_COLOR}
-              strokeWidth={compact ? 2.5 : 2}
-              dot={false}
-              isAnimationActive={false}
-            />
-            <Line
-              dataKey="benchmark"
-              stroke={BENCHMARK_COLOR}
-              strokeWidth={compact ? 1.5 : 2}
-              dot={false}
-              isAnimationActive={false}
-              connectNulls
-            />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+      <CurveChart
+        className="perf-chart-plot"
+        times={times}
+        curves={curves}
+        levels={levels}
+        viewKey={history.benchmark_key ?? 'sp500'}
+        marks={(v) => moneyMarks(v, displayCurrency().currency)}
+        tooltip={(i) => (
+          <div className="chart-tooltip">
+            <div className="muted">{formatDate(history.dates[i])}</div>
+            <div>
+              <span className="swatch" style={{ background: PORTFOLIO_COLOR }} />
+              {t.portfolioChart.mine} : <strong>{formatEur(history.values[i])}</strong>
+            </div>
+            <div>
+              <span className="swatch" style={{ background: BENCHMARK_COLOR }} />
+              {index} : <strong>{formatEur(history.benchmark[i])}</strong>
+            </div>
+          </div>
+        )}
+      />
     </>
   )
 }

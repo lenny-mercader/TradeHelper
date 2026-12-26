@@ -29,6 +29,7 @@ export const es: Messages = {
     signUp: 'Registrarse',
     createAccount: 'Crear una cuenta',
     footer: 'Datos de Massive, Yahoo Finance y el BCE, a título informativo. Cotizaciones diferidas, sin asesoramiento de inversión.',
+    chartsBy: 'Gráficos:',
     language: 'Idioma',
   },
   picker: {
@@ -802,6 +803,16 @@ export const es: Messages = {
     filter: 'Buscar un término',
     none: 'Ningún término coincide.',
     more: 'Ver el glosario →',
+  },
+  chartNav: {
+    label: 'Navegación del gráfico',
+    help: 'Gráfico: arrastre para recorrer el historial, rueda o pellizco para hacer zoom, doble clic para volver. Teclado: flechas, + y −, 0 para volver.',
+    zoomIn: 'Acercar',
+    zoomOut: 'Alejar',
+    reset: 'Volver',
+    resetHint: 'Volver al periodo elegido (doble clic)',
+    logHint: 'Escala logarítmica: una misma variación en % tiene siempre la misma altura',
+    scaleAuto: 'Auto',
   },
   priceChart: {
     changeIn: (pct: string, currency: string) => `(${pct} en ${currency})`,

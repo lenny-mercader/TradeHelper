@@ -7,6 +7,7 @@ from decimal import Decimal
 from typing import Any
 from zoneinfo import ZoneInfo
 
+import pandas as pd
 import yfinance as yf
 from yfinance import exceptions as yf_exc
 
@@ -46,6 +47,39 @@ def _call(fn: Any, *args: Any, **kwargs: Any) -> Any:
         raise ProviderError(f"Yahoo error ({type(exc).__name__})") from None
 
 
+# Yahoo rounds daily, weekly and monthly prices to 6 decimals: 0.000003 for days on end for some
+# coins, whose hourly prices are exact. It keeps those for 730 days.
+COARSE_BELOW = 1e-4
+HOURS_KEPT = dt.timedelta(days=728)
+OHLC = ["Open", "High", "Low", "Close"]
+
+
+def merge_hours(df: pd.DataFrame, hours: pd.DataFrame) -> pd.DataFrame:
+    """`df` (longer bars) with the prices of the hours each bar is made of; bars that started
+    before the first hour keep their own."""
+    if hours.empty:
+        return df
+    bar = df.index.searchsorted(hours.index, side="right") - 1
+    made = hours.groupby(bar).agg({"Open": "first", "High": "max", "Low": "min", "Close": "last"})
+    made = made[[i >= 0 and df.index[i] >= hours.index[0] for i in made.index]]
+    df = df.copy()
+    df.iloc[made.index, [df.columns.get_loc(c) for c in OHLC]] = made[OHLC].to_numpy()
+    return df
+
+
+def _exact(ticker: yf.Ticker, df: pd.DataFrame, meta: dict[str, Any]) -> pd.DataFrame:
+    """The bars of a coin worth a tiny fraction of a cent, with prices finer than 6 decimals."""
+    closes = df["Close"].dropna()
+    if meta.get("instrumentType") != "CRYPTOCURRENCY" or closes.empty or closes.iloc[-1] >= COARSE_BELOW:
+        return df
+    start = max(df.index[0].date(), dt.date.today() - HOURS_KEPT)
+    try:
+        hours = _call(ticker.history, start=start.isoformat(), interval="60m", auto_adjust=False)
+    except ProviderError:  # the rounded prices are better than none
+        return df
+    return merge_hours(df, hours.dropna(subset=OHLC))
+
+
 def fetch_history(symbol: str, start: dt.date) -> History:
     """Daily bars from `start` (split-adjusted, not dividend-adjusted), in the major currency unit."""
     ticker = yf.Ticker(symbol)
@@ -61,6 +95,7 @@ def fetch_history(symbol: str, start: dt.date) -> History:
     split_after_start = bool(splits is not None and (splits.iloc[1:].fillna(0) != 0).any())
     meta = ticker.history_metadata or {}
     currency, divisor = normalize_currency(meta.get("currency"))
+    df = _exact(ticker, df, meta)
 
     bars: list[Bar] = []
     for ts, row in df.iterrows():
@@ -243,6 +278,8 @@ def fetch_series(symbol: str, period: str, interval: str) -> Series:
     )
     meta = ticker.history_metadata or {}
     currency, divisor = normalize_currency(meta.get("currency"))
+    if interval in ("1wk", "1mo"):
+        df = _exact(ticker, df, meta)
     points: list[SeriesBar] = []
     for ts, row in df.iterrows():
         values = [row.get(c) for c in ("Open", "High", "Low", "Close")]

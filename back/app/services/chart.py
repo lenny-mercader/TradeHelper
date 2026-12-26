@@ -103,8 +103,10 @@ def _series(symbol: str, range_: str) -> yahoo.Series:
 
 
 def _price(value: object) -> float:
-    # Yahoo sends float32-like noise (350.3215026855469): 4 decimals are plenty.
-    return round(float(value), 4)  # type: ignore[arg-type]
+    """Without Yahoo's float32-like noise (350.3215026855469): 4 decimals, or 6 significant digits
+    below 1 (some coins trade at 0.000003)."""
+    price = float(value)  # type: ignore[arg-type]
+    return round(price, 4) if abs(price) >= 1 else float(f"{price:.6g}")
 
 
 def chart(session: Session, instrument: Instrument, range_: str) -> Chart:

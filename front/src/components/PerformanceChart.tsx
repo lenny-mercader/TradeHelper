@@ -1,17 +1,10 @@
 import { useMemo, useState } from 'react'
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
-import type { Performance, Period } from '../api'
-import { percentTicks } from '../chartTicks'
-import { formatDate, formatPercent, formatPercentAxis, trendClass } from '../format'
+import { api, type Performance, type Period } from '../api'
+import { useApi } from '../hooks/useApi'
+import { dateTime } from '../trading/bars'
+import { percentMarks } from '../trading/scale'
+import { type Curve, CurveChart, type Level } from './CurveChart'
+import { formatDate, formatPercent, trendClass } from '../format'
 import { coded } from '../i18n/errors'
 import { useT } from '../i18n/context'
 import { Status } from './Status'
@@ -32,7 +25,8 @@ type Props = {
   active?: string | null
 }
 
-type Row = { date: string } & Record<string, number | null | string>
+/** Where every curve starts. */
+const ZERO: Level[] = [{ value: 0 }]
 
 /**
  * Cumulative change (EUR, %) of several instruments over a period, on one shared axis.
@@ -40,27 +34,37 @@ type Row = { date: string } & Record<string, number | null | string>
  */
 export function PerformanceChart({ symbols, data, period, onPeriodChange, colorOf, together = false, active: brought = null }: Props) {
   const t = useT()
-  const [hovered, setHovered] = useState<number | null>(null)
-
-  // Recharts reads dotted keys as paths ("MC.PA"), so series are keyed by index.
-  const rows = useMemo<Row[]>(() => {
-    const perf = data.data
-    if (!perf) return []
-    return perf.dates.map((date, i) => {
-      const row: Row = { date }
-      perf.series.forEach((s, j) => {
-        row[`s${j}`] = s.values[i]
-      })
-      return row
-    })
-  }, [data.data])
-
-  const series = data.data?.series ?? []
-  const ticks = useMemo(
-    () => percentTicks((data.data?.series ?? []).flatMap((s) => s.values.filter((v) => v !== null))),
-    [data.data],
+  const key = `${symbols.join(',')}|${period}`
+  // Counts the clicks on a period: the one shown comes back to its starting view.
+  const [visit, setVisit] = useState(0)
+  // The history before the period, once the visitor scrolls back or zooms out to its start.
+  const [wanted, setWanted] = useState<string | null>(null)
+  const past = useApi(wanted === key ? key : null, () => api.performance(symbols, period, true))
+  const narrow = data.data
+  const series = useMemo(() => {
+    const shown = narrow?.series ?? []
+    const all = past.data?.series
+    return all ? shown.map((s) => all.find((o) => o.symbol === s.symbol) ?? s) : shown
+  }, [narrow, past.data])
+  // Both answers count from the same day: the longer one replaces the other as it is.
+  const whole = Boolean(past.data && series.every((s) => past.data!.series.includes(s)))
+  const perf = whole ? past.data : narrow
+  const times = useMemo(() => (perf?.dates ?? []).map(dateTime), [perf])
+  const start = narrow?.dates.length && perf ? Math.max(0, perf.dates.findIndex((d) => d >= narrow.dates[0])) : 0
+  const curves = useMemo<Curve[]>(
+    () =>
+      (whole ? series : (narrow?.series ?? [])).map((s) => ({
+        id: s.symbol,
+        values: s.values,
+        color: colorOf(s.symbol),
+        width: brought === s.symbol ? 3 : 2,
+        faded: brought !== null && brought !== s.symbol,
+      })),
+    // A stock keeps its color as long as it is shown.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [series, whole, narrow, brought],
   )
-  const errors = Object.entries(data.data?.errors ?? {})
+  const errors = Object.entries(narrow?.errors ?? {})
 
   return (
     <section className="perf-chart">
@@ -71,7 +75,10 @@ export function PerformanceChart({ symbols, data, period, onPeriodChange, colorO
               key={id}
               type="button"
               aria-pressed={id === period}
-              onClick={() => onPeriodChange(id)}
+              onClick={() => {
+                onPeriodChange(id)
+                setVisit((n) => n + 1)
+              }}
             >
               {t.ranges.short[id]}
             </button>
@@ -98,99 +105,51 @@ export function PerformanceChart({ symbols, data, period, onPeriodChange, colorO
         </div>
       )}
 
-      {rows.length > 0 && (
-        <div className="perf-chart-plot" aria-busy={data.loading} onMouseLeave={() => setHovered(null)}>
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={rows} margin={{ top: 8, right: 16, bottom: together ? 0 : 8, left: 8 }}>
-              <CartesianGrid stroke="var(--grid)" vertical={false} />
-              <XAxis
-                dataKey="date"
-                tickFormatter={formatDate}
-                minTickGap={60}
-                stroke="var(--muted)"
-                tickLine={false}
-              />
-              <YAxis
-                tickFormatter={formatPercentAxis}
-                ticks={ticks}
-                domain={[ticks[0], ticks[ticks.length - 1]]}
-                interval={0}
-                width={64}
-                stroke="var(--muted)"
-                tickLine={false}
-                axisLine={false}
-              />
-              <ReferenceLine y={0} stroke="var(--muted)" />
-              <Tooltip
-                cursor={{ stroke: 'var(--muted)', strokeDasharray: '3 3' }}
-                content={({ active, payload, label }) => {
-                  if (together) {
-                    const row = active ? rows.find((r) => r.date === label) : undefined
-                    if (!row) return null
-                    const values = series
-                      .map((s, j) => ({ symbol: s.symbol, value: row[`s${j}`] }))
-                      .filter((v): v is { symbol: string; value: number } => typeof v.value === 'number')
-                      .sort((a, b) => b.value - a.value)
-                    return (
-                      <div className="chart-tooltip chart-tooltip-list">
-                        <div className="muted">{formatDate(String(label))}</div>
-                        {values.map((v) => (
-                          <div key={v.symbol}>
-                            <span className="swatch" style={{ background: colorOf(v.symbol) }} /> {v.symbol}
-                            <strong className={trendClass(v.value)}>{formatPercent(v.value)}</strong>
-                          </div>
-                        ))}
-                      </div>
-                    )
-                  }
-                  if (!active || hovered === null || !payload) return null
-                  const s = series[hovered]
-                  const item = payload.find((p) => p.dataKey === `s${hovered}`)
-                  if (!s || !item || item.value == null) return null
-                  return (
-                    <div className="chart-tooltip">
-                      <div className="muted">{formatDate(String(label))}</div>
-                      <div>
-                        <span className="swatch" style={{ background: colorOf(s.symbol) }} />
-                        <strong>{s.symbol}</strong> {s.name ?? ''}
-                      </div>
-                      <strong>{formatPercent(Number(item.value))}</strong>
+      {times.length > 0 && (
+        <CurveChart
+          className="perf-chart-plot"
+          busy={data.loading}
+          times={times}
+          curves={curves}
+          levels={ZERO}
+          start={start}
+          viewKey={`${key}|${visit}`}
+          marks={percentMarks}
+          more={!whole && !past.error}
+          onMore={() => setWanted(key)}
+          tooltip={(i, near) => {
+            const date = perf!.dates[i]
+            if (together) {
+              const values = series
+                .map((s) => ({ symbol: s.symbol, value: s.values[i] }))
+                .filter((v): v is { symbol: string; value: number } => v.value !== null)
+                .sort((a, b) => b.value - a.value)
+              return (
+                <div className="chart-tooltip chart-tooltip-list">
+                  <div className="muted">{formatDate(date)}</div>
+                  {values.map((v) => (
+                    <div key={v.symbol}>
+                      <span className="swatch" style={{ background: colorOf(v.symbol) }} /> {v.symbol}
+                      <strong className={trendClass(v.value)}>{formatPercent(v.value)}</strong>
                     </div>
-                  )
-                }}
-              />
-              {series.map((s, j) => (
-                <Line
-                  key={s.symbol}
-                  dataKey={`s${j}`}
-                  name={s.symbol}
-                  stroke={colorOf(s.symbol)}
-                  strokeWidth={brought === s.symbol ? 3 : 2}
-                  strokeOpacity={brought && brought !== s.symbol ? 0.22 : 1}
-                  dot={false}
-                  activeDot={hovered === j ? { r: 4 } : false}
-                  isAnimationActive={false}
-                  connectNulls={false}
-                />
-              ))}
-              {/* Wide invisible copies of each line: the hover target for "which curve". */}
-              {series.map((s, j) => (
-                <Line
-                  key={`${s.symbol}-hit`}
-                  dataKey={`s${j}`}
-                  stroke="transparent"
-                  strokeWidth={14}
-                  dot={false}
-                  activeDot={false}
-                  isAnimationActive={false}
-                  legendType="none"
-                  onMouseEnter={() => setHovered(j)}
-                  onMouseLeave={() => setHovered(null)}
-                />
-              ))}
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+                  ))}
+                </div>
+              )
+            }
+            const s = series.find((one) => one.symbol === near)
+            if (!s) return null
+            return (
+              <div className="chart-tooltip">
+                <div className="muted">{formatDate(date)}</div>
+                <div>
+                  <span className="swatch" style={{ background: colorOf(s.symbol) }} />
+                  <strong>{s.symbol}</strong> {s.name ?? ''}
+                </div>
+                <strong>{formatPercent(s.values[i])}</strong>
+              </div>
+            )
+          }}
+        />
       )}
     </section>
   )

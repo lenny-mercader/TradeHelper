@@ -27,6 +27,7 @@ export const zh: Messages = {
     signUp: '注册',
     createAccount: '创建账户',
     footer: '数据来自 Massive、Yahoo Finance 和欧洲央行，仅供参考。行情有延迟，不构成投资建议。',
+    chartsBy: '图表：',
     language: '语言',
   },
   picker: {
@@ -776,6 +777,16 @@ export const zh: Messages = {
     filter: '查找术语',
     none: '没有匹配的术语。',
     more: '查看术语表 →',
+  },
+  chartNav: {
+    label: '图表导航',
+    help: '图表：拖动浏览历史，滚轮或双指缩放，双击返回。键盘：方向键、+ 和 −，0 返回。',
+    zoomIn: '放大',
+    zoomOut: '缩小',
+    reset: '返回',
+    resetHint: '返回所选时间段（双击）',
+    logHint: '对数坐标：相同的百分比变化高度相同',
+    scaleAuto: '自动',
   },
   priceChart: {
     changeIn: (pct: string, currency: string) => `（以 ${currency} 计 ${pct}）`,

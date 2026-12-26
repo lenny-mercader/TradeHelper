@@ -1,5 +1,6 @@
 import type { IChartApi, ISeriesApi, SeriesType, UTCTimestamp } from 'lightweight-charts'
 import type { Bar } from '../../trading/bars'
+import type { Navigation } from '../../trading/navigate'
 import {
   type Drawing,
   type Fraction,
@@ -14,6 +15,7 @@ type Member = {
   series: () => ISeriesApi<SeriesType> | null
   bars: () => Bar[]
   axis: () => TimeAxis
+  nav: () => Navigation | null
 }
 
 /** Ignore range events this long after setting a range ourselves (they echo asynchronously). */
@@ -36,9 +38,16 @@ export class SyncHub {
 
   range(from: string, range: { from: number; to: number }) {
     if ((this.mutedUntil.get(from) ?? 0) > Date.now()) return
+    // On its starting view: the others go to theirs, which other trading hours can make different.
+    const home = this.members.get(from)?.nav()?.atHome() ?? false
     for (const [id, m] of this.members) {
       if (id === from || !m.bars().length) continue
       this.mutedUntil.set(id, Date.now() + ECHO_MS)
+      if (home) {
+        m.nav()?.reset()
+        continue
+      }
+      m.nav()?.follow()
       try {
         m.chart.timeScale().setVisibleRange({ from: range.from as UTCTimestamp, to: range.to as UTCTimestamp })
       } catch {

@@ -29,6 +29,7 @@ export const fr = {
     signUp: 'S’inscrire',
     createAccount: 'Créer un compte',
     footer: 'Données Massive, Yahoo Finance et BCE, à titre informatif. Cours différés, aucun conseil en investissement.',
+    chartsBy: 'Graphiques :',
     language: 'Langue',
   },
   picker: {
@@ -805,6 +806,16 @@ export const fr = {
     filter: 'Chercher un terme',
     none: 'Aucun terme ne correspond.',
     more: 'Voir le glossaire →',
+  },
+  chartNav: {
+    label: 'Navigation dans le graphique',
+    help: 'Graphique : glissez pour parcourir l’historique, molette ou pincement pour zoomer, double-clic pour revenir. Au clavier : flèches, + et −, 0 pour revenir.',
+    zoomIn: 'Zoomer',
+    zoomOut: 'Dézoomer',
+    reset: 'Revenir',
+    resetHint: 'Revenir à la période choisie (double-clic)',
+    logHint: 'Échelle logarithmique : une même variation en % a toujours la même hauteur',
+    scaleAuto: 'Auto',
   },
   priceChart: {
     changeIn: (pct: string, currency: string) => `(soit ${pct} en ${currency})`,

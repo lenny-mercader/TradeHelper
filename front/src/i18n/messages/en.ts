@@ -28,6 +28,7 @@ export const en: Messages = {
     signUp: 'Sign up',
     createAccount: 'Create an account',
     footer: 'Data from Massive, Yahoo Finance and the ECB, for information only. Delayed prices, no investment advice.',
+    chartsBy: 'Charts:',
     language: 'Language',
   },
   picker: {
@@ -801,6 +802,16 @@ export const en: Messages = {
     filter: 'Find a term',
     none: 'No term matches.',
     more: 'See the glossary →',
+  },
+  chartNav: {
+    label: 'Chart navigation',
+    help: 'Chart: drag to go through the history, wheel or pinch to zoom, double-click to come back. Keyboard: arrows, + and −, 0 to come back.',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    reset: 'Reset',
+    resetHint: 'Back to the chosen period (double-click)',
+    logHint: 'Logarithmic scale: the same change in % always has the same height',
+    scaleAuto: 'Auto',
   },
   priceChart: {
     changeIn: (pct: string, currency: string) => `(${pct} in ${currency})`,

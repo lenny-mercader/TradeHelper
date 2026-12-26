@@ -605,8 +605,11 @@ export const api = {
     request<CompareRow[]>(priced(`/api/compare?symbols=${enc(symbols.join(','))}`)),
   compareFigures: (symbols: string[]) =>
     request<WatchFigures[]>(priced(`/api/compare/figures?symbols=${enc(symbols.join(','))}`)),
-  performance: (symbols: string[], period: Period) =>
-    request<Performance>(priced(`/api/performance?symbols=${enc(symbols.join(','))}&period=${period}`)),
+  /** `whole`: the stored history before the period too, counted from the same day. */
+  performance: (symbols: string[], period: Period, whole = false) =>
+    request<Performance>(
+      priced(`/api/performance?symbols=${enc(symbols.join(','))}&period=${period}${whole ? '&whole=true' : ''}`),
+    ),
   news: (limit: number) => request<NewsFeed[]>(`/api/news?limit=${limit}`),
   stockNews: (symbol: string) => request<NewsArticle[]>(`/api/news/stock/${encodeURIComponent(symbol)}`),
   newsCatalog: () => request<NewsCatalog>('/api/news/catalog'),

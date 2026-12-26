@@ -158,7 +158,12 @@ function App() {
         <span className="brand-small">
           Trade<em>Helper</em>
         </span>
-        <span className="muted">{t.site.footer}</span>
+        <span className="muted">
+          {t.site.footer} {t.site.chartsBy}{' '}
+          <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">
+            TradingView Lightweight Charts™
+          </a>
+        </span>
         <LanguageSelect />
       </footer>
       <CompareTray />
