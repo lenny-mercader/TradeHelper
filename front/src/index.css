@@ -1865,63 +1865,189 @@ button.market-picker-button:hover:not(:disabled) {
   gap: 6px;
 }
 
+/* Six columns to share: whatever the number of charts, no hole in the grid. */
 .chart-grid {
+  --rows: 1;
   display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-auto-rows: clamp(320px, 100vh - 385px, 760px);
   gap: 12px;
-  grid-auto-rows: 480px;
 }
 
-.chart-grid-one {
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: min(75vh, 720px);
+:root[data-mode='pro'] .chart-grid {
+  grid-auto-rows: clamp(340px, 100vh - 430px, 760px);
 }
 
-.chart-grid-two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.chart-grid > * {
+  grid-column: span 6;
 }
 
-.chart-grid-four {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.chart-grid[data-count='2'] > *,
+.chart-grid[data-count='4'] > *,
+.chart-grid[data-count='5'] > :nth-child(n + 4) {
+  grid-column: span 3;
 }
 
-.chart-grid-six {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+.chart-grid[data-count='3'] > *,
+.chart-grid[data-count='5'] > :nth-child(-n + 3),
+.chart-grid[data-count='6'] > * {
+  grid-column: span 2;
+}
+
+.chart-grid:is([data-count='4'], [data-count='5'], [data-count='6']) {
+  --rows: 2;
+  grid-auto-rows: clamp(230px, (100vh - 400px) / 2, 400px);
+}
+
+:root[data-mode='pro'] .chart-grid:is([data-count='4'], [data-count='5'], [data-count='6']) {
+  grid-auto-rows: clamp(320px, (100vh - 440px) / 2, 440px);
+}
+
+@media (max-width: 1199px) {
+  .chart-grid.chart-grid:is([data-count='3'], [data-count='5']) > :nth-child(n) {
+    grid-column: span 3;
+  }
+
+  .chart-grid.chart-grid:is([data-count='3'], [data-count='5']) > :last-child:last-child {
+    grid-column: span 6;
+  }
+
+  .chart-grid[data-count='6'] > * {
+    grid-column: span 3;
+  }
+
+  .chart-grid[data-count='3'] {
+    --rows: 2;
+    grid-auto-rows: clamp(260px, (100vh - 400px) / 2, 400px);
+  }
+
+  .chart-grid:is([data-count='5'], [data-count='6']) {
+    --rows: 3;
+  }
 }
 
 /* Full screen: the grid fills the screen, rows share its height. */
-.is-fullscreen .chart-grid {
+.is-fullscreen .chart-grid.chart-grid {
   flex: 1;
   min-height: 0;
-  grid-auto-rows: unset;
+  grid-template-rows: repeat(var(--rows), minmax(220px, 1fr));
 }
 
-.is-fullscreen .chart-grid-one,
-.is-fullscreen .chart-grid-two {
-  grid-template-rows: minmax(0, 1fr);
-}
-
-.is-fullscreen .chart-grid-four,
-.is-fullscreen .chart-grid-six {
-  grid-template-rows: repeat(2, minmax(0, 1fr));
-}
-
-@media (max-width: 1100px) {
-  .chart-grid-six {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 720px) {
-  .chart-grid-two,
-  .chart-grid-four,
-  .chart-grid-six {
+/* On a phone: one chart a line, as tall as it needs, the drawing tools under them. */
+@media (max-width: 767px) {
+  .chart-grid-root .chart-grid[data-count][data-count] {
+    order: 1;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-auto-rows: auto;
   }
+
+  .chart-grid-root .chart-grid[data-count][data-count] > :nth-child(n):nth-child(n) {
+    grid-column: 1;
+  }
+
+  .chart-grid .trading-chart-body {
+    flex: 1 0 240px;
+  }
+
+  .chart-grid[data-count='1'] .trading-chart-body {
+    flex-basis: 300px;
+  }
+
+  /* Two controls a line, the same size. */
+  .trading-chart-head .trading-toolbar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .trading-chart-head .trading-toolbar > .segmented:not(:last-child) {
+    grid-column: 1 / -1;
+  }
+
+  .trading-chart-head .indicator-menu summary {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+  }
+
+  .chart-grid-toolbar > .draw-tools {
+    border-radius: var(--radius);
+  }
+
+  .chart-grid-root > :is(.chart-grid-drawing, .trading-hint) {
+    order: 2;
+    margin-top: 10px;
+  }
+
+  .chart-grid-help {
+    order: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+}
+
+/* One row of controls for every chart, one of drawing tools. */
+.chart-grid-toolbar.chart-grid-toolbar {
+  gap: 8px 12px;
+  justify-content: flex-start;
+  margin: 0 0 10px;
+}
+
+.chart-grid-toolbar .segmented button {
+  padding: 4px 9px;
+  font-size: 0.8rem;
+}
+
+.chart-grid-toolbar .draw-tools button {
+  min-width: 30px;
+  padding: 4px 6px;
+}
+
+.chart-grid-toolbar .sync-toggle {
+  font-size: 0.86rem;
+}
+
+.chart-grid-toolbar .color-swatch {
+  width: 20px;
+  height: 20px;
+}
+
+.chart-grid-toolbar > :is(.chart-grid-full, .link):last-child {
+  margin-left: auto;
+}
+
+.chart-grid-full {
+  padding: 6px 14px;
+  font-size: 0.72rem;
+}
+
+.trading-chart-actions .icon-button {
+  display: inline-grid;
+  place-items: center;
+}
+
+.chart-grid-help {
+  margin: 10px 0 0;
+}
+
+.chart-grid-help > span {
+  display: inline-block;
+}
+
+.chart-grid-help > span::first-letter {
+  text-transform: uppercase;
+}
+
+.is-fullscreen .chart-grid-help {
+  display: none;
 }
 
 .trading-chart {
   display: flex;
   flex-direction: column;
+  container: trading-chart / inline-size;
   min-width: 0;
   min-height: 0;
   padding: 8px;
@@ -1930,15 +2056,41 @@ button.market-picker-button:hover:not(:disabled) {
   border-radius: var(--radius);
 }
 
+/* Its open menu passes over the next chart. */
+.trading-chart:has(.indicator-menu[open]) {
+  z-index: 2;
+}
+
 .trading-chart.drawing .trading-chart-canvas {
   cursor: crosshair;
 }
 
 .trading-chart-head {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 6px 12px;
+  margin-bottom: 6px;
+}
+
+.trading-chart-head > :last-child {
+  margin-left: auto;
+}
+
+.trading-chart-head .trading-toolbar {
+  margin: 0;
+}
+
+@container trading-chart (max-width: 860px) {
+  .trading-chart-title {
+    flex: 1 1 0;
+    gap: 2px 8px;
+  }
+
+  .trading-chart-head .trading-toolbar {
+    order: 1;
+    width: 100%;
+  }
 }
 
 .trading-chart-title {
@@ -2094,50 +2246,6 @@ button.market-picker-button:hover:not(:disabled) {
   border-radius: 4px;
 }
 
-.chart-add-tile {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 0;
-  border: 2px dashed var(--grid);
-  border-radius: var(--radius);
-}
-
-.chart-add-button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 100%;
-  justify-content: center;
-  color: var(--muted);
-  background: transparent;
-}
-
-.chart-add-button:hover {
-  color: var(--accent);
-  background: var(--hover);
-}
-
-.chart-add-plus {
-  font-size: 3rem;
-  line-height: 1;
-}
-
-.chart-add-search {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  width: min(360px, 90%);
-}
-
-.chart-add-search .search {
-  width: 100%;
-  flex: none;
-}
-
 /* Full screen fallback when the browser refuses its own (see ChartGrid). */
 .chart-grid-root.is-window-fullscreen {
   position: fixed;
@@ -2167,25 +2275,6 @@ button.market-picker-button:hover:not(:disabled) {
 .color-swatch[aria-pressed='true'] {
   border-color: var(--text);
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
-}
-
-/* Overlay chart (OverlayChart) */
-.overlay-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 16px;
-}
-
-.overlay-legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.overlay-legend .chart-add-search {
-  flex-direction: row;
-  width: min(420px, 100%);
 }
 
 /* ---- Quiet luxury layer: page intros, lists and empty states ---- */
@@ -2628,37 +2717,6 @@ button.link.read-more:hover:not(:disabled) {
 
 .search-results button > :first-child {
   font-weight: 600;
-}
-
-/* Trading grid: tool buttons stay small and square, the add tile stays a quiet dashed frame */
-.chart-add-tile {
-  border: 1px dashed color-mix(in srgb, var(--muted) 55%, transparent);
-  transition: border-color 0.15s ease;
-}
-
-.chart-add-tile:hover {
-  border-color: var(--accent);
-}
-
-.chart-add-button {
-  font-size: 0.8rem;
-  color: var(--muted);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius);
-}
-
-.chart-add-button:hover:not(:disabled) {
-  opacity: 1;
-  color: var(--accent);
-  background: var(--accent-soft);
-}
-
-.chart-add-plus {
-  font-family: var(--font-serif);
-  font-size: 3.2rem;
-  font-weight: 500;
-  letter-spacing: normal;
 }
 
 .icon-button,
@@ -4110,11 +4168,6 @@ input[type='radio'] {
   height: 16px;
 }
 
-button.chart-add-button {
-  letter-spacing: normal;
-  text-transform: none;
-}
-
 /* Compare tray chips: symbol link and remove button both reach 24 px (D1). */
 .compare-tray-chips a {
   display: inline-flex;
@@ -4556,7 +4609,7 @@ main > p,
     min-height: 44px;
   }
 
-  .chart-grid-toolbar > button.secondary,
+  .chart-grid-full,
   .trading-chart-actions .icon-button {
     min-height: 44px;
   }
@@ -4586,6 +4639,22 @@ main > p,
   .draw-colors {
     flex-wrap: wrap;
     gap: 8px;
+  }
+
+  .chart-grid-toolbar > .segmented {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+
+  .chart-grid-toolbar > .segmented button {
+    padding: 0;
+  }
+
+  .chart-grid-toolbar > .draw-tools {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 
   .draw-colors .color-swatch {

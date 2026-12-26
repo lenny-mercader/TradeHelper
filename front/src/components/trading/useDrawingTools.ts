@@ -20,6 +20,8 @@ const PEN_STEP_PX = 4
 const PEN_MAX_POINTS = 600
 
 type Options = {
+  /** The tool in hand, the same on every chart of the grid (which also puts it down on Esc). */
+  tool: Tool | null
   chartRef: RefObject<IChartApi | null>
   containerRef: RefObject<HTMLDivElement | null>
   layer: DrawingLayer
@@ -40,6 +42,7 @@ type Options = {
  * Esc to cancel, and the drawings saved in this browser under `storageKey`.
  */
 export function useDrawingTools({
+  tool,
   chartRef,
   containerRef,
   layer,
@@ -51,7 +54,6 @@ export function useDrawingTools({
 }: Options) {
   const [drawings, setDrawings] = useState<Drawing[]>(() => readDrawings(storageKey))
   const drawingsRef = useRef(drawings)
-  const [tool, setTool] = useState<Tool | null>(null)
   /** Points already placed of the drawing in progress (two- and three-click tools). */
   const pendingRef = useRef<Point[] | null>(null)
   // Latest callbacks, read by the chart event handlers without resubscribing them.
@@ -86,6 +88,7 @@ export function useDrawingTools({
     const el = containerRef.current
     if (!chart || !el) return
     layer.setErasing(tool === 'eraser')
+    const alive = () => chartRef.current === chart
     let downAt: { x: number; y: number } | null = null
     const at = (e: MouseEvent) => {
       const r = el.getBoundingClientRect()
@@ -139,6 +142,9 @@ export function useDrawingTools({
     el.addEventListener('click', click, true)
     chart.subscribeCrosshairMove(move)
     return () => {
+      // Another tool: the drawing in progress is dropped (a removed chart must not be redrawn).
+      if (pendingRef.current && alive()) layer.setPreview(null)
+      pendingRef.current = null
       el.removeEventListener('pointerdown', down, true)
       el.removeEventListener('click', click, true)
       chart.unsubscribeCrosshairMove(move)
@@ -151,6 +157,7 @@ export function useDrawingTools({
     const chart = chartRef.current
     if (tool !== 'pen' || !el || !chart) return
     chart.applyOptions({ handleScroll: { pressedMouseMove: false }, handleScale: { axisPressedMouseMove: false } })
+    const alive = () => chartRef.current === chart
     let stroke: Point[] | null = null
     let last: { x: number; y: number } | null = null
     const at = (e: PointerEvent) => {
@@ -202,32 +209,24 @@ export function useDrawingTools({
       el.removeEventListener('pointermove', move, true)
       el.removeEventListener('pointerup', up, true)
       el.removeEventListener('pointercancel', up, true)
+      if (!alive()) return
       layer.setPreview(null)
       chart.applyOptions({ handleScroll: { pressedMouseMove: true }, handleScale: { axisPressedMouseMove: true } })
     }
   }, [tool, layer, chartRef, containerRef])
 
-  // Esc cancels the drawing in progress, then the tool.
+  // Esc cancels the drawing in progress first. Heard before the grid, which would put the tool down.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      if (pendingRef.current) {
-        pendingRef.current = null
-        layer.setPreview(null)
-      } else {
-        setTool(null)
-      }
+      if (e.key !== 'Escape' || !pendingRef.current) return
+      pendingRef.current = null
+      layer.setPreview(null)
+      e.preventDefault()
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
   }, [layer])
 
-  function pickTool(next: Tool) {
-    pendingRef.current = null
-    layer.setPreview(null)
-    setTool(tool === next ? null : next)
-  }
-
-  return { drawings, setDrawings, tool, pickTool }
+  return { drawings, setDrawings }
 }
 

@@ -97,17 +97,18 @@ export function ComparePage() {
     </div>
   )
 
-  if (view === 'charts') {
+  // Without a stock, both views are the same invitation to pick some.
+  if (view === 'charts' && symbols.length > 0) {
     return (
-      <>
+      <div className="cmp">
         <div className="page-head">
           <h1>{t.compare.title}</h1>
           {tabs}
         </div>
         <Suspense fallback={<p className="muted">{t.compare.loadingCharts}</p>}>
-          <ChartGrid symbols={symbols} onChange={setSymbols} focus={focus} onLeave={leaveFocus} />
+          <ChartGrid symbols={symbols} onChange={setSymbols} colorOf={colorOf} focus={focus} onLeave={leaveFocus} />
         </Suspense>
-      </>
+      </div>
     )
   }
 

@@ -10,18 +10,17 @@ import {
   type Time,
   type UTCTimestamp,
 } from 'lightweight-charts'
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router'
-import { formatPercent, trendClass } from '../../format'
+import { useEffect, useMemo, useRef } from 'react'
 import { useApi } from '../../hooks/useApi'
 import { usePolling } from '../../hooks/usePolling'
-import { type BarSet, isIntradayStep, loadBars, type Timeframe, TIMEFRAMES, TRADING_DEFAULT_STEP } from '../../trading/bars'
+import { type BarSet, isIntradayStep, loadBars, type Timeframe, TRADING_DEFAULT_STEP } from '../../trading/bars'
 import { DrawingLayer, TimeAxis } from '../../trading/drawings'
 import { Status } from '../Status'
 import type { DrawHub } from './sync'
 import { useT } from '../../i18n/context'
-import { DrawingHint, DrawingToolbar } from './DrawingToolbar'
-import { useDrawingTools } from './useDrawingTools'
+import { ClearDrawings } from './DrawingToolbar'
+import { resolveColor } from './resolveColor'
+import { type Tool, useDrawingTools } from './useDrawingTools'
 
 /** Drawings of the overlay chart are its own, not any one stock's. */
 export const OVERLAY_DRAWINGS_KEY = '__overlay__'
@@ -42,13 +41,16 @@ function readColors() {
 type Props = {
   symbols: string[]
   timeframe: Timeframe
-  onTimeframe: (tf: Timeframe) => void
-  onRemove: (symbol: string) => void
+  colorOf: (symbol: string) => string
+  /** Each stock's change since the first bar on screen, at the pointer: shown by the bar of stocks. */
+  onLegend: (changes: Record<string, number | null>) => void
+  /** The stock whose line comes forward. */
+  active: string | null
+  /** The drawing tool in hand. */
+  tool: Tool | null
   drawColor: string | null
   /** The grid's drawings hub, so "clear all drawings" clears this chart too. */
   drawHub: DrawHub
-  /** Shown in the legend while more stocks can be added. */
-  addSlot?: ReactNode
 }
 
 /**
@@ -56,7 +58,7 @@ type Props = {
  * since the first bar on screen, so stocks of any price and currency compare directly (zooming
  * or scrolling moves the reference).
  */
-export function OverlayChart({ symbols, timeframe: tf, onTimeframe, onRemove, drawColor, drawHub, addSlot }: Props) {
+export function OverlayChart({ symbols, timeframe: tf, colorOf, onLegend, active, tool, drawColor, drawHub }: Props) {
   const t = useT()
   const tick = usePolling(120_000, tf === '1D')
   const key = `${symbols.join(',')}:${tf}:${tf === '1D' ? tick : 0}`
@@ -85,7 +87,6 @@ export function OverlayChart({ symbols, timeframe: tf, onTimeframe, onRemove, dr
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<{ symbol: string; series: ISeriesApi<'Line'>; set: BarSet }[]>([])
   const colors = useMemo(() => readColors(), [])
-  const colorOf = (i: number) => colors.series[i % colors.series.length]
   const layer = useMemo(
     // No prices in drawing labels: the axis is in %, and they would be the first stock's prices.
     () =>
@@ -95,7 +96,6 @@ export function OverlayChart({ symbols, timeframe: tf, onTimeframe, onRemove, dr
       ),
     [colors, t],
   )
-  const [legend, setLegend] = useState<Record<string, number | null>>({})
 
   useEffect(() => {
     const el = containerRef.current
@@ -121,7 +121,8 @@ export function OverlayChart({ symbols, timeframe: tf, onTimeframe, onRemove, dr
     }
   }, [colors])
 
-  const { drawings, setDrawings, tool, pickTool } = useDrawingTools({
+  const { drawings, setDrawings } = useDrawingTools({
+    tool,
     chartRef,
     containerRef,
     layer,
@@ -153,7 +154,7 @@ export function OverlayChart({ symbols, timeframe: tf, onTimeframe, onRemove, dr
     loaded.forEach((l) => {
       if (!l.set?.bars.length) return
       const series = chart.addSeries(LineSeries, {
-        color: colorOf(symbols.indexOf(l.symbol)),
+        color: resolveColor(colorOf(l.symbol)),
         lineWidth: 2,
         title: l.symbol,
         priceLineVisible: false,
@@ -168,9 +169,19 @@ export function OverlayChart({ symbols, timeframe: tf, onTimeframe, onRemove, dr
     }
     chart.timeScale().applyOptions({ timeVisible: isIntradayStep(TRADING_DEFAULT_STEP[tf]), secondsVisible: false })
     chart.timeScale().fitContent()
-    // colorOf only reads the constant palette.
+    // A stock keeps its color as long as it is compared.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loaded, layer, tf])
+
+  // The stock pointed at in the bar above: its line comes forward, the others fade.
+  useEffect(() => {
+    for (const { symbol, series } of seriesRef.current) {
+      const color = resolveColor(colorOf(symbol))
+      const faded = active !== null && active !== symbol && /^#[0-9a-f]{6}$/i.test(color)
+      series.applyOptions({ color: faded ? `${color}40` : color, lineWidth: active === symbol ? 3 : 2 })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, loaded])
 
   // Legend: each stock's change since the first bar on screen, at the pointer or the last bar.
   useEffect(() => {
@@ -187,7 +198,7 @@ export function OverlayChart({ symbols, timeframe: tf, onTimeframe, onRemove, dr
         const last = visible[visible.length - 1]?.close
         next[symbol] = base && last ? (last / base - 1) * 100 : null
       }
-      setLegend(next)
+      onLegend(next)
     }
     const onMove = (param: MouseEventParams<Time>) => update(param.time as number | undefined)
     const onRange = () => update()
@@ -198,48 +209,16 @@ export function OverlayChart({ symbols, timeframe: tf, onTimeframe, onRemove, dr
       chart.unsubscribeCrosshairMove(onMove)
       chart.timeScale().unsubscribeVisibleTimeRangeChange(onRange)
     }
-  }, [loaded])
+  }, [loaded, onLegend])
 
   const errors = (loaded ?? []).filter((l) => l.error)
 
   return (
     <article className={`trading-chart overlay-chart${tool ? ' drawing' : ''}`}>
-      <header className="overlay-legend">
-        {symbols.map((symbol, i) => (
-          <span key={symbol} className="overlay-legend-item">
-            <span className="swatch" style={{ background: colorOf(i) }} />
-            <Link to={`/stock/${encodeURIComponent(symbol)}`}>
-              <strong>{symbol}</strong>
-            </Link>
-            {legend[symbol] != null && (
-              <span className={`small ${trendClass(legend[symbol])}`}>{formatPercent(legend[symbol])}</span>
-            )}
-            <button type="button" className="link" title={t.chart.remove(symbol)} onClick={() => onRemove(symbol)}>
-              ×
-            </button>
-          </span>
-        ))}
-        {addSlot}
-      </header>
-
-      <div className="trading-toolbar">
-        <div className="segmented" role="group" aria-label={t.chart.timeframe}>
-          {TIMEFRAMES.map((id) => (
-            <button key={id} type="button" title={t.ranges.title[id]} aria-pressed={id === tf} onClick={() => onTimeframe(id)}>
-              {t.ranges.short[id]}
-            </button>
-          ))}
-        </div>
+      <header className="trading-chart-head">
         <span className="muted small">{t.chart.overlayAxis}</span>
-        <DrawingToolbar
-          tool={tool}
-          onPick={pickTool}
-          count={drawings.length}
-          onClear={() => setDrawings([])}
-          clearLabel={t.chart.overlayClear}
-        />
-      </div>
-      <DrawingHint tool={tool} />
+        <ClearDrawings count={drawings.length} label={t.chart.overlayClear} onClear={() => setDrawings([])} />
+      </header>
       {errors.length > 0 && (
         <p className="error small">{errors.map((e) => t.perfChart.error(e.symbol, e.error ?? "")).join(' · ')}</p>
       )}

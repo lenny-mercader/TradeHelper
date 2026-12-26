@@ -22,7 +22,7 @@ import { formatCompact, formatLocal, formatPercent, trendClass } from '../../for
 import { currentLocale } from '../../i18n/locale'
 import { useApi } from '../../hooks/useApi'
 import { usePolling } from '../../hooks/usePolling'
-import { type Bar, barSpacing, type BarSet, isIntradayStep, loadBars, STEPS, stepFor, TIMEFRAMES } from '../../trading/bars'
+import { type Bar, barSpacing, type BarSet, isIntradayStep, loadBars, stepFor } from '../../trading/bars'
 import { DrawingLayer, TimeAxis } from '../../trading/drawings'
 import {
   atr,
@@ -44,9 +44,10 @@ import { type ChartScale, type ChartSettings, type ChartType, type Indicators } 
 import { Status } from '../Status'
 import type { DrawHub, SyncHub } from './sync'
 import { useT } from '../../i18n/context'
-import { DrawingHint, DrawingToolbar } from './DrawingToolbar'
-import { useDrawingTools } from './useDrawingTools'
-
+import { ClearDrawings } from './DrawingToolbar'
+import { PeriodPicker } from './PeriodPicker'
+import { resolveColor } from './resolveColor'
+import { type Tool, useDrawingTools } from './useDrawingTools'
 
 type Colors = {
   text: string
@@ -77,9 +78,15 @@ type Props = {
   symbol: string
   settings: ChartSettings
   onSettings: (patch: Partial<ChartSettings>) => void
-  onRemove: () => void
-  onToggleExpand: () => void
+  /** Enlarges the chart, or puts it back among the others; none when it is alone by nature. */
+  onToggleExpand?: () => void
   expanded: boolean
+  /** Chart type, scale, indicators and data window: advanced mode, or an enlarged chart. */
+  tools: boolean
+  /** This chart has its own period (otherwise the grid's bar sets it for all). */
+  ownPeriod: boolean
+  /** The stock's color (a CSS value), for its name and its line. */
+  color?: string
   sync: SyncHub | null
   /** The grid's drawings hub (copies, erasing everything). */
   drawHub: DrawHub
@@ -87,6 +94,8 @@ type Props = {
   drawAll: boolean
   /** Color of new drawings (null: the default colors). */
   drawColor: string | null
+  /** The drawing tool in hand. */
+  tool: Tool | null
 }
 
 /** One stock in the trading grid: candlesticks, volume, indicators and drawings. */
@@ -94,13 +103,16 @@ export function TradingChart({
   symbol,
   settings,
   onSettings,
-  onRemove,
   onToggleExpand,
   expanded,
+  tools,
+  ownPeriod,
+  color,
   sync,
   drawHub,
   drawAll,
   drawColor,
+  tool,
 }: Props) {
   const t = useT()
   const tf = settings.timeframe
@@ -134,6 +146,8 @@ export function TradingChart({
     [colors, t],
   )
   const axisRef = useRef(new TimeAxis([]))
+  /** The data already drawn on screen, whole or as the visitor left it. */
+  const paintedRef = useRef<BarSet | null>(null)
   const [hover, setHover] = useState<{ close: number; change: number | null } | null>(null)
   const labelsRef = useRef(new Map<ISeriesApi<SeriesType>, string>())
   const [readout, setReadout] = useState<Readout | null>(null)
@@ -167,7 +181,8 @@ export function TradingChart({
 
   // Drawing tools (after the chart is created: their effects need it). With "draw on all", each
   // new drawing is copied to the other charts, and erasing it erases its copies.
-  const { drawings, setDrawings, tool, pickTool } = useDrawingTools({
+  const { drawings, setDrawings } = useDrawingTools({
+    tool,
     chartRef,
     containerRef,
     layer,
@@ -186,7 +201,8 @@ export function TradingChart({
   useEffect(() => {
     const chart = chartRef.current
     if (!chart || !set) return
-    const sameData = axisRef.current && mainRef.current
+    // Before its first picture the chart has no zoom of its own to keep: only a default one.
+    const sameData = mainRef.current && paintedRef.current === set
     const range: LogicalRange | null = sameData ? chart.timeScale().getVisibleLogicalRange() : null
 
     if (mainRef.current) {
@@ -203,16 +219,18 @@ export function TradingChart({
     const ohlc = bars.map((b) => ({ ...b, time: b.time as UTCTimestamp }))
     const priceFormat = { type: 'price' as const, precision: closes.some((c) => c < 10) ? 3 : 2, minMove: 0.001 }
 
+    // A line takes the stock's color, the one it has in the bar above the charts.
+    const own = (color && resolveColor(color)) || colors.accent
     let main: ISeriesApi<SeriesType>
     if (settings.type === 'line') {
-      main = chart.addSeries(LineSeries, { color: colors.accent, lineWidth: 2, priceFormat })
+      main = chart.addSeries(LineSeries, { color: own, lineWidth: 2, priceFormat })
       main.setData(ohlc.map((b) => ({ time: b.time, value: b.close })))
     } else if (settings.type === 'area') {
       main = chart.addSeries(AreaSeries, {
-        lineColor: colors.accent,
-        // The theme's accent is a #rrggbb colour: an alpha suffix fades it (the canvas has no color-mix).
-        topColor: /^#[0-9a-f]{6}$/i.test(colors.accent) ? `${colors.accent}59` : colors.accent,
-        bottomColor: /^#[0-9a-f]{6}$/i.test(colors.accent) ? `${colors.accent}00` : 'transparent',
+        lineColor: own,
+        // The theme's colors are #rrggbb: an alpha suffix fades it (the canvas has no color-mix).
+        topColor: /^#[0-9a-f]{6}$/i.test(own) ? `${own}59` : own,
+        bottomColor: /^#[0-9a-f]{6}$/i.test(own) ? `${own}00` : 'transparent',
         lineWidth: 2,
         priceFormat,
       })
@@ -391,11 +409,11 @@ export function TradingChart({
     main.attachPrimitive(layer)
     if (range && sameData) chart.timeScale().setVisibleLogicalRange(range)
     else chart.timeScale().fitContent()
-  }, [set, settings.type, settings.indicators, colors, layer, intraday])
+  }, [set, settings.type, settings.indicators, colors, layer, intraday, color])
 
   // Price axis of the main pane: plain, logarithmic or % from the first visible bar.
   const scale: ChartScale = settings.scale ?? 'normal'
-  const dataWindow = settings.dataWindow ?? true
+  const dataWindow = tools && (settings.dataWindow ?? true)
   useEffect(() => {
     const mode = { normal: PriceScaleMode.Normal, log: PriceScaleMode.Logarithmic, percent: PriceScaleMode.Percentage }[
       scale
@@ -410,7 +428,10 @@ export function TradingChart({
 
   // New data (another time frame, a refresh): show it whole.
   useEffect(() => {
-    if (set) chartRef.current?.timeScale().fitContent()
+    if (!set) return
+    chartRef.current?.timeScale().fitContent()
+    const frame = requestAnimationFrame(() => (paintedRef.current = set))
+    return () => cancelAnimationFrame(frame)
   }, [set])
 
   // Price under the pointer, and the crosshair shared with the other charts when synchronized.
@@ -478,6 +499,7 @@ export function TradingChart({
     <article className={`trading-chart${tool ? ' drawing' : ''}`}>
       <header className="trading-chart-head">
         <div className="trading-chart-title">
+          {color && <span className="swatch" style={{ background: color }} />}
           <Link to={`/stock/${encodeURIComponent(symbol)}`}>
             <strong>{symbol}</strong>
           </Link>
@@ -493,83 +515,58 @@ export function TradingChart({
             <span className={`small ${trendClass(periodChange)}`}>{t.chart.periodChange(formatPercent(periodChange))}</span>
           )}
         </div>
+        {tools && (
+          <div className="trading-toolbar">
+            {ownPeriod && <PeriodPicker value={settings} onChange={onSettings} />}
+            <select
+              value={settings.type}
+              onChange={(e) => onSettings({ type: e.target.value as ChartType })}
+              aria-label={t.chart.chartType}
+            >
+              <option value="candles">{t.chart.candles}</option>
+              <option value="heikin">{t.chart.heikin}</option>
+              <option value="bars">{t.chart.bars}</option>
+              <option value="line">{t.chart.line}</option>
+              <option value="area">{t.chart.area}</option>
+            </select>
+            <select
+              value={scale}
+              onChange={(e) => onSettings({ scale: e.target.value as ChartScale })}
+              aria-label={t.chart.scale}
+              title={t.chart.scaleHint}
+            >
+              <option value="normal">{t.chart.scaleNormal}</option>
+              <option value="log">{t.chart.scaleLog}</option>
+              <option value="percent">{t.chart.scalePercent}</option>
+            </select>
+            <IndicatorMenu value={settings.indicators} onChange={(indicators) => onSettings({ indicators })} />
+            <div className="segmented">
+              <button
+                type="button"
+                aria-pressed={dataWindow}
+                title={t.chart.dataWindowHint}
+                onClick={() => onSettings({ dataWindow: !dataWindow })}
+              >
+                {t.chart.dataWindow}
+              </button>
+            </div>
+          </div>
+        )}
         <div className="trading-chart-actions">
-          <button type="button" className="icon-button" title={expanded ? t.chart.shrink : t.chart.expand} onClick={onToggleExpand}>
-            {expanded ? '⤡' : '⤢'}
-          </button>
-          <button type="button" className="icon-button" title={t.chart.removeChart} onClick={onRemove}>
-            ×
-          </button>
+          <ClearDrawings count={drawings.length} label={t.chart.clearOf(symbol)} onClear={() => setDrawings([])} />
+          {onToggleExpand && (
+            <button
+              type="button"
+              className="icon-button"
+              title={expanded ? t.chart.shrink : tools ? t.chart.expand : t.grid.expandTools}
+              aria-label={expanded ? t.chart.shrink : tools ? t.chart.expand : t.grid.expandTools}
+              onClick={onToggleExpand}
+            >
+              {expanded ? '⤡' : '⤢'}
+            </button>
+          )}
         </div>
       </header>
-
-      <div className="trading-toolbar">
-        <div className="segmented" role="group" aria-label={t.chart.timeframe}>
-          {TIMEFRAMES.map((id) => (
-            <button
-              key={id}
-              type="button"
-              title={t.ranges.title[id]}
-              aria-pressed={id === tf}
-              onClick={() => onSettings({ timeframe: id })}
-            >
-              {t.ranges.short[id]}
-            </button>
-          ))}
-        </div>
-        <div className="segmented trading-steps" role="group" aria-label={t.priceChart.stepLabel}>
-          {STEPS[tf].map(({ step: s }) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={s === barStep}
-              onClick={() => onSettings({ steps: { ...settings.steps, [tf]: s } })}
-            >
-              {t.priceChart.steps[s]}
-            </button>
-          ))}
-        </div>
-        <select
-          value={settings.type}
-          onChange={(e) => onSettings({ type: e.target.value as ChartType })}
-          aria-label={t.chart.chartType}
-        >
-          <option value="candles">{t.chart.candles}</option>
-          <option value="heikin">{t.chart.heikin}</option>
-          <option value="bars">{t.chart.bars}</option>
-          <option value="line">{t.chart.line}</option>
-          <option value="area">{t.chart.area}</option>
-        </select>
-        <select
-          value={scale}
-          onChange={(e) => onSettings({ scale: e.target.value as ChartScale })}
-          aria-label={t.chart.scale}
-          title={t.chart.scaleHint}
-        >
-          <option value="normal">{t.chart.scaleNormal}</option>
-          <option value="log">{t.chart.scaleLog}</option>
-          <option value="percent">{t.chart.scalePercent}</option>
-        </select>
-        <IndicatorMenu value={settings.indicators} onChange={(indicators) => onSettings({ indicators })} />
-        <div className="segmented">
-          <button
-            type="button"
-            aria-pressed={dataWindow}
-            title={t.chart.dataWindowHint}
-            onClick={() => onSettings({ dataWindow: !dataWindow })}
-          >
-            {t.chart.dataWindow}
-          </button>
-        </div>
-        <DrawingToolbar
-          tool={tool}
-          onPick={pickTool}
-          count={drawings.length}
-          onClear={() => setDrawings([])}
-          clearLabel={t.chart.clearOf(symbol)}
-        />
-      </div>
-      <DrawingHint tool={tool} />
 
       <div className="trading-chart-body">
         <div ref={containerRef} className="trading-chart-canvas" />
