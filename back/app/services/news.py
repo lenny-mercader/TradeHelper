@@ -24,6 +24,7 @@ CACHE_TTL = dt.timedelta(minutes=15)
 # Fetched and cached once per address; the homepage (5) and the Actualité page (15) slice this.
 MAX_CACHED_ARTICLES = 15
 MAX_PARALLEL = 12
+MAX_PARALLEL_ADDED = 8  # addresses typed by users, over the whole server
 
 THEMES = ("markets", "us", "europe", "asia", "economy", "tech", "finance", "energy", "health", "crypto")
 
@@ -231,10 +232,13 @@ def _keep(url: str, at: dt.datetime, feed: Feed | str) -> None:
         _cache.pop(next(iter(_cache)))
 
 
+_added = asyncio.Semaphore(MAX_PARALLEL_ADDED)
+
+
 async def _refresh(
     client: httpx.AsyncClient, limiter: asyncio.Semaphore, url: str, public_only: bool
 ) -> Feed | str:
-    async with limiter:
+    async with _added if public_only else limiter:
         try:
             return await read(client, url, MAX_CACHED_ARTICLES, public_only=public_only)
         except FeedError as exc:
@@ -371,7 +375,7 @@ async def get_personal_news(choices: Choices, limit: int) -> list[NewsFeed]:
 
 async def inspect_feed(url: str) -> Feed:
     """Read an address typed by a user (public internet only). Raises FeedError."""
-    async with httpx.AsyncClient() as client:
+    async with _added, httpx.AsyncClient() as client:
         feed = await read(client, url, MAX_CACHED_ARTICLES, public_only=True)
     _keep(url, dt.datetime.now(dt.UTC), feed)
     return feed

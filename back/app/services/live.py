@@ -58,6 +58,10 @@ class LiveQuote:
 # {symbol: (fetched_at, Intraday or None on failure)}
 _cache: dict[str, tuple[dt.datetime, yahoo.Intraday | None]] = {}
 _lock = threading.Lock()
+MAX_CACHED = 5000  # symbols: the oldest leave
+# Requests waiting for Yahoo at once: when it is slow, the rest of the site must keep threads to answer.
+_slots = threading.BoundedSemaphore(16)
+SLOT_WAIT = 3  # seconds
 
 
 def _cached(symbol: str, now: dt.datetime) -> tuple[bool, yahoo.Intraday | None]:
@@ -76,7 +80,10 @@ def _fetch(symbol: str) -> yahoo.Intraday | None:
     except ProviderError:
         value = None
     with _lock:
+        _cache.pop(symbol, None)
         _cache[symbol] = (dt.datetime.now(dt.UTC), value)
+        while len(_cache) > MAX_CACHED:
+            _cache.pop(next(iter(_cache)))
     return value
 
 
@@ -91,9 +98,12 @@ def _intraday(symbols: list[str]) -> dict[str, yahoo.Intraday | None]:
             out[symbol] = value
         else:
             stale.append(symbol)
-    if stale:
-        with ThreadPoolExecutor(max_workers=min(MAX_WORKERS, len(stale))) as pool:
-            out.update(zip(stale, pool.map(_fetch, stale), strict=True))
+    if stale and _slots.acquire(timeout=SLOT_WAIT):  # otherwise the stored bars stand
+        try:
+            with ThreadPoolExecutor(max_workers=min(MAX_WORKERS, len(stale))) as pool:
+                out.update(zip(stale, pool.map(_fetch, stale), strict=True))
+        finally:
+            _slots.release()
     return out
 
 

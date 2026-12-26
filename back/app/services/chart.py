@@ -11,6 +11,7 @@ Daily ranges (1 month to 5 years) come from the stored history (GET .../history)
 
 import datetime as dt
 import threading
+from collections import OrderedDict
 from dataclasses import dataclass
 from zoneinfo import ZoneInfo
 
@@ -18,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Instrument
 from app.providers import yahoo
+from app.providers.common import ProviderError
 from app.services import fx
 
 
@@ -84,8 +86,22 @@ class Chart:
     previous_close_local: float | None
 
 
-_cache: dict[tuple[str, str], tuple[dt.datetime, yahoo.Series]] = {}
+# The last charts asked for. A stock's charts weigh about 8 MB in all, on a server of 512 MB.
+MAX_POINTS = 60_000  # about 40 MB
+_cache: OrderedDict[tuple[str, str], tuple[dt.datetime, yahoo.Series]] = OrderedDict()
 _lock = threading.Lock()
+# Asked of Yahoo at once: when it is slow, the rest of the site must keep threads to answer.
+_slots = threading.BoundedSemaphore(16)
+SLOT_WAIT = 3  # seconds
+
+
+def _keep(key: tuple[str, str], at: dt.datetime, series: yahoo.Series) -> None:
+    with _lock:
+        _cache[key] = (at, series)
+        _cache.move_to_end(key)
+        kept = sum(len(s.points) for _, s in _cache.values())
+        while kept > MAX_POINTS and len(_cache) > 1:
+            kept -= len(_cache.popitem(last=False)[1][1].points)
 
 
 def _series(symbol: str, range_: str) -> yahoo.Series:
@@ -96,9 +112,13 @@ def _series(symbol: str, range_: str) -> yahoo.Series:
         hit = _cache.get((symbol, range_))
     if hit and now - hit[0] < spec.ttl:
         return hit[1]
-    series = yahoo.fetch_series(symbol, spec.period, spec.interval)
-    with _lock:
-        _cache[(symbol, range_)] = (now, series)
+    if not _slots.acquire(timeout=SLOT_WAIT):
+        raise ProviderError("too many charts loading")
+    try:
+        series = yahoo.fetch_series(symbol, spec.period, spec.interval)
+    finally:
+        _slots.release()
+    _keep((symbol, range_), now, series)
     return series
 
 

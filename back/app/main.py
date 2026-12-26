@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 from decimal import InvalidOperation
 from pathlib import Path
@@ -6,7 +7,8 @@ from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import DataError, IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError, OperationalError
+from sqlalchemy.exc import TimeoutError as BusyError
 from starlette.routing import Route
 
 from app import mcp_server
@@ -30,6 +32,8 @@ from app.routers import (
     webhooks,
 )
 from app.services.instruments import InvalidSymbolError
+
+log = logging.getLogger(__name__)
 
 BACK_DIR = Path(__file__).resolve().parent.parent
 
@@ -70,6 +74,15 @@ async def changed_meanwhile(request: Request, exc: IntegrityError) -> JSONRespon
     return JSONResponse({"detail": "This has just changed: reload the page"}, status_code=409)
 
 
+@app.exception_handler(BusyError)
+@app.exception_handler(OperationalError)
+async def database_unavailable(request: Request, exc: Exception) -> JSONResponse:
+    """No connection free, or the database is away for a moment: worth another try."""
+    log.warning("Database unavailable: %s", type(exc).__name__)
+    detail = {"code": "source_unavailable", "params": {}, "message": "Data source unavailable, try again later"}
+    return JSONResponse({"detail": detail}, status_code=503)
+
+
 @app.middleware("http")
 async def nothing_kept_by_default(request: Request, call_next):
     """Answers are only stored (browser, Vercel's network) when their route says so (deps.cache_for):
@@ -85,9 +98,10 @@ app.add_middleware(RequestLimits)
 
 
 @app.get("/api/health", tags=["health"])
-def health() -> dict[str, str]:
+async def health() -> dict[str, str]:
     """Liveness probe for the keep-alive ping. Touches no database or provider, so pinging it
-    keeps the Render instance awake without waking Neon or spending API quotas."""
+    keeps the Render instance awake without waking Neon or spending API quotas. Async: it answers even when every
+    thread is waiting for something, or Render would restart a server that is only busy."""
     return {"status": "ok"}
 
 for module in (

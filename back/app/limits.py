@@ -51,6 +51,30 @@ new_stocks = Budget(300, 86_400)
 remote_searches = Budget(120, 60)
 
 
+class CallLimit:
+    """At most so many calls per user, per minute and per day (in memory: one server instance)."""
+
+    def __init__(self, per_minute: int, per_day: int) -> None:
+        self.windows = ((60, per_minute), (86400, per_day))
+        self._calls: dict[str, deque[float]] = {}
+        self._lock = threading.Lock()  # called from several threads
+
+    def wait(self, user_id: str, now: float | None = None) -> int:
+        """Counts a call and returns 0, or refuses it and returns the seconds to wait."""
+        now = time.monotonic() if now is None else now
+        with self._lock:
+            calls = self._calls.setdefault(user_id, deque(maxlen=self.windows[-1][1]))
+            for seconds, most in self.windows:
+                if len(calls) >= most and now - calls[-most] < seconds:
+                    return max(1, round(seconds - (now - calls[-most])))
+            calls.append(now)
+            return 0
+
+
+# Feeds a user adds or tries: the server downloads each one, wherever it is.
+added_feeds = CallLimit(30, 500)
+
+
 class RequestLimits:
     """ASGI middleware: how often someone may ask, and how much they may send."""
 

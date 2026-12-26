@@ -27,6 +27,11 @@ def run(coro):
     return asyncio.run(coro)
 
 
+def answer(content: bytes) -> httpx.Response:
+    """As from the network: to be read piece by piece."""
+    return httpx.Response(200, stream=httpx.ByteStream(content))
+
+
 def client(handler) -> httpx.AsyncClient:
     return httpx.AsyncClient(transport=httpx.MockTransport(handler))
 
@@ -95,7 +100,7 @@ def test_public_addresses_pass_the_shape_check():
 
 def test_reading_keeps_web_links_only_and_gives_name_site_and_language():
     feed = run(
-        rss.read(client(lambda r: httpx.Response(200, text=RSS)), "https://example.com/rss", 10)
+        rss.read(client(lambda r: answer(RSS.encode())), "https://example.com/rss", 10)
     )
     assert feed.title == "Example News"
     assert feed.link == "https://example.com/"
@@ -109,7 +114,7 @@ def test_a_redirect_to_a_private_address_is_refused(monkeypatch):
     def handler(request):
         if request.headers["host"] == "news.example":
             return httpx.Response(302, headers={"location": "http://inside.example/secret"})
-        return httpx.Response(200, text=RSS)
+        return answer(RSS.encode())
 
     with pytest.raises(rss.UnsafeUrlError):
         run(rss.read(client(handler), "https://news.example/rss", 10, public_only=True))
@@ -121,7 +126,7 @@ def test_a_redirect_to_a_public_address_is_followed(monkeypatch):
     def handler(request):
         if request.headers["host"] == "old.example":
             return httpx.Response(301, headers={"location": "https://new.example/rss"})
-        return httpx.Response(200, text=RSS)
+        return answer(RSS.encode())
 
     feed = run(rss.read(client(handler), "https://old.example/rss", 10, public_only=True))
     assert len(feed.entries) == 2
@@ -139,7 +144,7 @@ def test_the_connection_goes_to_the_address_that_was_checked(monkeypatch):
 
     def handler(request):
         asked.append(request)
-        return httpx.Response(200, text=RSS)
+        return answer(RSS.encode())
 
     run(rss.read(client(handler), "https://rebind.example/rss", 10, public_only=True))
     assert [r.url.host for r in asked] == ["93.184.216.34"]
@@ -152,7 +157,7 @@ def test_a_feed_sent_drop_by_drop_is_given_up(monkeypatch):
 
     async def handler(request):
         await asyncio.sleep(5)
-        return httpx.Response(200, text=RSS)
+        return answer(RSS.encode())
 
     with pytest.raises(rss.FeedError, match="too_slow"):
         run(rss.read(client(handler), "https://example.com/slow", 10))
@@ -168,7 +173,7 @@ def test_endless_redirects_stop():
 
 def test_a_huge_answer_is_cut_off():
     def handler(request):
-        return httpx.Response(200, content=b"x" * (rss.MAX_BYTES + 1))
+        return answer(b"x" * (rss.MAX_BYTES + 1))
 
     with pytest.raises(rss.FeedError, match="too_large"):
         run(rss.read(client(handler), "https://example.com/big", 10))
@@ -176,7 +181,7 @@ def test_a_huge_answer_is_cut_off():
 
 def test_a_page_that_is_not_a_feed_is_an_error():
     def handler(request):
-        return httpx.Response(200, text="<html><body>Hello</body></html>")
+        return answer(b"<html><body>Hello</body></html>")
 
     with pytest.raises(rss.FeedError):
         run(rss.read(client(handler), "https://example.com/", 10))

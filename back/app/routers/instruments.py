@@ -100,6 +100,7 @@ def get_live(symbol: str, session: SessionDep, closing: ClosingDep) -> LiveQuote
         instrument = session.get(Instrument, normalize_symbol(symbol))
     if instrument is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown symbol")
+    session.commit()  # gives the database connection back while we wait for Yahoo
     q = live.quote(session, instrument, closing)
     if q is None:
         return None
@@ -133,6 +134,7 @@ def get_chart(
         instrument = session.get(Instrument, normalize_symbol(symbol))
         if instrument is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Unknown symbol")
+        session.commit()  # gives the database connection back while we wait for Yahoo
         c = chart_service.chart(session, instrument, range_)
     return Chart(
         symbol=instrument.symbol,

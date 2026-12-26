@@ -48,7 +48,9 @@ def _primary_email(secret_key: str, user_id: str) -> str | None:
     user = Clerk(bearer_auth=secret_key).users.get(user_id=user_id)
     for address in user.email_addresses or []:
         if address.id == user.primary_email_address_id:
-            return address.email_address
+            # Never an address whose owner did not confirm it: it could be anybody's.
+            confirmed = getattr(address.verification, "status", "verified") == "verified"
+            return address.email_address if confirmed else None
     return None
 
 

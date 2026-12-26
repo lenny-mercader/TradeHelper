@@ -10,11 +10,9 @@ import datetime as dt
 import hashlib
 import logging
 import time
-from collections import deque
 from collections.abc import Iterator
 from contextlib import contextmanager
 from decimal import Decimal
-from threading import Lock
 from typing import Annotated, Any, Literal
 
 import httpx
@@ -33,6 +31,7 @@ from starlette.applications import Starlette
 
 from app.config import Settings, get_settings
 from app.db import get_session
+from app.limits import CallLimit
 from app.models import Instrument, Order, Portfolio
 from app.routers.deps import load_instrument
 from app.routers.search import search
@@ -102,27 +101,7 @@ class ClerkTokens:
         )
 
 
-class CallLimit:
-    """At most so many calls per user, per minute and per day (in memory: one server instance)."""
-
-    def __init__(self, per_minute: int = CALLS_PER_MINUTE, per_day: int = CALLS_PER_DAY) -> None:
-        self.windows = ((60, per_minute), (86400, per_day))
-        self._calls: dict[str, deque[float]] = {}
-        self._lock = Lock()  # tools run in threads
-
-    def wait(self, user_id: str, now: float | None = None) -> int:
-        """Counts a call and returns 0, or refuses it and returns the seconds to wait."""
-        now = time.monotonic() if now is None else now
-        with self._lock:
-            calls = self._calls.setdefault(user_id, deque(maxlen=self.windows[-1][1]))
-            for seconds, most in self.windows:
-                if len(calls) >= most and now - calls[-most] < seconds:
-                    return max(1, round(seconds - (now - calls[-most])))
-            calls.append(now)
-            return 0
-
-
-limit = CallLimit()
+limit = CallLimit(CALLS_PER_MINUTE, CALLS_PER_DAY)
 
 
 @contextmanager

@@ -4,7 +4,9 @@ import json
 import logging
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import delete
+from sqlalchemy.orm import Session
 from svix.webhooks import Webhook, WebhookVerificationError
 
 from app.models import Account, NewsPreference, PriceAlert, UserSettings, WatchlistItem
@@ -14,6 +16,16 @@ router = APIRouter(prefix="/webhooks", tags=["webhooks"])
 log = logging.getLogger(__name__)
 
 SVIX_HEADERS = ("svix-id", "svix-timestamp", "svix-signature")
+
+
+def _erase(session: Session, user_id: str) -> None:
+    """Account deleted (by the user or an admin): erase their data (GDPR)."""
+    result = session.execute(delete(WatchlistItem).where(WatchlistItem.user_id == user_id))
+    # Portfolios and their orders, real accounts and their trades go with them (ON DELETE CASCADE).
+    for model in (UserSettings, Account, PriceAlert, NewsPreference):
+        session.execute(delete(model).where(model.user_id == user_id))
+    session.commit()
+    log.info("Deleted %s watchlist items of a deleted Clerk user", result.rowcount)
 
 
 @router.post("/clerk", status_code=status.HTTP_204_NO_CONTENT)
@@ -33,11 +45,5 @@ async def clerk_webhook(request: Request, session: SessionDep, settings: Setting
     if event.get("type") == "user.deleted":
         user_id = (event.get("data") or {}).get("id")
         if user_id:
-            # Account deleted (by the user or an admin): erase their data (GDPR).
-            result = session.execute(delete(WatchlistItem).where(WatchlistItem.user_id == user_id))
-            # Portfolios and their orders, real accounts and their trades go with them (ON DELETE CASCADE).
-            for model in (UserSettings, Account, PriceAlert, NewsPreference):
-                session.execute(delete(model).where(model.user_id == user_id))
-            session.commit()
-            log.info("Deleted %s watchlist items of a deleted Clerk user", result.rowcount)
+            await run_in_threadpool(_erase, session, user_id)  # the others are answered meanwhile
     return Response(status_code=status.HTTP_204_NO_CONTENT)

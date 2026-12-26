@@ -12,8 +12,12 @@ address that was checked: a name that changes its answer in between leads nowher
 
 import asyncio
 import datetime as dt
+import io
 import ipaddress
+import re
 import socket
+import threading
+import zlib
 from dataclasses import dataclass, field
 
 import feedparser
@@ -24,6 +28,9 @@ TIMEOUT_S = 10
 TOTAL_TIMEOUT_S = 25  # redirects included: a feed sent drop by drop must not hold on for ever
 MAX_BYTES = 3_000_000  # larger than any real feed: stops a huge or endless download
 MAX_REDIRECTS = 3
+# What is kept of a text: a feed may put megabytes in a title, and hundreds of feeds are kept.
+MAX_TITLE = 300
+MAX_LINK = 2000
 _NAT64 = ipaddress.ip_network("64:ff9b::/96")
 
 
@@ -46,7 +53,7 @@ class Feed:
 
 def is_web_url(url: str | None) -> bool:
     """http(s) only: a feed could hand us javascript: or data: links."""
-    if not url:
+    if not url or len(url) > MAX_LINK:
         return False
     try:
         parsed = httpx.URL(url)
@@ -96,10 +103,28 @@ async def _check_public(url: httpx.URL) -> str:
     return str(min(found, key=lambda ip: ip.version))  # IPv4 first: not every host has IPv6
 
 
+async def _body(response: httpx.Response) -> bytes:
+    """The content, decompressed here: a few kilobytes can expand to gigabytes, so the size is limited
+    while decompressing, not after."""
+    encoding = response.headers.get("content-encoding", "identity").strip().lower()
+    if encoding not in ("identity", "", "gzip", "x-gzip", "deflate"):
+        raise FeedError("unknown_encoding")
+    unzip = None if encoding in ("identity", "") else zlib.decompressobj(wbits=47)  # gzip or zlib
+    body = bytearray()
+    async for chunk in response.aiter_raw():
+        try:
+            body += unzip.decompress(chunk, MAX_BYTES + 1 - len(body)) if unzip else chunk
+        except zlib.error:
+            raise FeedError("unreadable") from None
+        if len(body) > MAX_BYTES:
+            raise FeedError("too_large")
+    return bytes(body)
+
+
 async def _download(client: httpx.AsyncClient, url: str, public_only: bool) -> bytes:
     current = check_address(url) if public_only else httpx.URL(url)
     for _ in range(MAX_REDIRECTS + 1):
-        target, headers, extensions = current, {"User-Agent": USER_AGENT}, {}
+        target, headers, extensions = current, {"User-Agent": USER_AGENT, "Accept-Encoding": "gzip"}, {}
         if public_only:
             # The name still goes in the Host header and in the certificate check.
             target = current.copy_with(host=await _check_public(current))
@@ -121,15 +146,15 @@ async def _download(client: httpx.AsyncClient, url: str, public_only: bool) -> b
                     current = check_address(str(following)) if public_only else following
                     continue
                 response.raise_for_status()
-                body = bytearray()
-                async for chunk in response.aiter_bytes():
-                    body += chunk
-                    if len(body) > MAX_BYTES:
-                        raise FeedError("too_large")
-                return bytes(body)
+                return await _body(response)
         except httpx.HTTPError as exc:
             raise FeedError(f"{type(exc).__name__}") from None
     raise FeedError("too_many_redirects")
+
+
+def _text(value: str | None, most: int) -> str | None:
+    text = (value or "").strip()
+    return (text if len(text) <= most else text[: most - 1].rstrip() + "…") or None
 
 
 def _entry_image(entry: feedparser.FeedParserDict) -> str | None:
@@ -149,6 +174,27 @@ def _entry_date(entry: feedparser.FeedParserDict) -> dt.datetime | None:
     return dt.datetime(*parsed[:6], tzinfo=dt.UTC)
 
 
+_ITEM_END = re.compile(rb"</(?:\w+:)?(?:item|entry)\s*>", re.IGNORECASE)
+_parsing = threading.Lock()
+
+
+def _first_items(content: bytes, most: int) -> bytes:
+    """The feed without the items past the first `most`: nobody reads them, and parsing thousands takes
+    seconds."""
+    ends = [m.end() for m in _ITEM_END.finditer(content)]
+    return content if len(ends) <= most else content[: ends[most - 1]] + content[ends[-1] :]
+
+
+def _parse(content: bytes, most: int) -> feedparser.FeedParserDict:
+    """Always handed over as a file object: given bytes, feedparser first tries to open the file of that
+    name, so a feed made of a path would have the server read its own files. Descriptions are not
+    used: cleaning their HTML is what costs. One feed at a time, to leave the processor to the pages."""
+    with _parsing:
+        return feedparser.parse(
+            io.BytesIO(_first_items(content, most)), sanitize_html=False, resolve_relative_uris=False
+        )
+
+
 async def read(
     client: httpx.AsyncClient, url: str, limit: int, *, public_only: bool = False
 ) -> Feed:
@@ -159,7 +205,7 @@ async def read(
             content = await _download(client, url, public_only)
     except TimeoutError:
         raise FeedError("too_slow") from None
-    parsed = feedparser.parse(content)
+    parsed = await asyncio.to_thread(_parse, content, 3 * limit)  # the rest of the site goes on
     if parsed.bozo and not parsed.entries:
         raise FeedError("flux illisible")
     if not parsed.entries:
@@ -167,7 +213,7 @@ async def read(
 
     entries = []
     for e in parsed.entries:
-        title, link = e.get("title", "").strip(), e.get("link", "")
+        title, link = _text(e.get("title"), MAX_TITLE) or "", e.get("link", "")
         if not title or not is_web_url(link):
             continue
         image = _entry_image(e)
@@ -184,9 +230,9 @@ async def read(
 
     meta = parsed.get("feed", {})
     link = meta.get("link")
-    language = (meta.get("language") or "").split("-")[0].lower() or None
+    language = (meta.get("language") or "").split("-")[0].lower()[:8] or None
     return Feed(
-        title=(meta.get("title") or "").strip() or None,
+        title=_text(meta.get("title"), MAX_TITLE),
         link=link if is_web_url(link) else None,
         language=language,
         entries=entries,

@@ -2,12 +2,13 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.auth import CurrentUser
+from app.limits import added_feeds, remote_searches
 from app.models import Instrument, NewsPreference
 from app.providers.rss import FeedError, UnsafeUrlError, check_address
 from app.routers.deps import DAILY, NEWS, SessionDep, cache_for
@@ -46,17 +47,27 @@ async def news(limit: Annotated[int, Query(ge=1, le=15)] = 5) -> list[NewsFeed]:
     return await news_service.get_news(limit)
 
 
-@router.get("/stock/{symbol}", dependencies=[cache_for(NEWS)])
-async def stock_news(
-    symbol: str, session: SessionDep, limit: Annotated[int, Query(ge=1, le=15)] = 6
-) -> list[NewsArticle]:
-    """Latest headlines that name one stock (in English). Public, no login needed."""
+def _stock(symbol: str, session: SessionDep) -> tuple[str, str | None]:
+    """The symbol and its company name. Not in the route itself: an async route that waits for the
+    database holds everybody else up, whereas FastAPI runs this in a thread."""
     try:
         symbol = normalize_symbol(symbol)
     except InvalidSymbolError:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid symbol") from None
-    name = session.scalar(select(Instrument.name).where(Instrument.symbol == symbol))
-    return await news_service.get_stock_news(symbol, name, limit)
+    row = session.execute(select(Instrument.name).where(Instrument.symbol == symbol)).first()
+    session.commit()  # gives the connection back while the feed is read
+    if row is None and not remote_searches.take():  # made-up symbols, one after the other
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Data source unavailable, try again later")
+    return symbol, row.name if row else None
+
+
+@router.get("/stock/{symbol}", dependencies=[cache_for(NEWS)])
+async def stock_news(
+    stock: Annotated[tuple[str, str | None], Depends(_stock)],
+    limit: Annotated[int, Query(ge=1, le=15)] = 6,
+) -> list[NewsArticle]:
+    """Latest headlines that name one stock (in English). Public, no login needed."""
+    return await news_service.get_stock_news(*stock, limit)
 
 
 @router.get("/catalog", dependencies=[cache_for(DAILY)])
@@ -95,14 +106,22 @@ def _preferences(session: Session, row: NewsPreference | None) -> NewsPreference
     )
 
 
-@router.get("/mine")
-async def mine(
-    session: SessionDep, user_id: CurrentUser, limit: Annotated[int, Query(ge=1, le=15)] = 15
-) -> PersonalNews:
-    """The signed-in user's feed. Until they choose anything: the visitors' 5 sources."""
+def _chosen(session: SessionDep, user_id: CurrentUser) -> tuple[NewsPreferences, bool]:
+    """The user's choice, and whether they made one (in a thread: see _stock)."""
     row = session.get(NewsPreference, user_id)
     preferences = _preferences(session, row)
-    if row is None:
+    session.commit()  # gives the connection back while the feeds are read
+    return preferences, row is not None
+
+
+@router.get("/mine")
+async def mine(
+    chosen: Annotated[tuple[NewsPreferences, bool], Depends(_chosen)],
+    limit: Annotated[int, Query(ge=1, le=15)] = 15,
+) -> PersonalNews:
+    """The signed-in user's feed. Until they choose anything: the visitors' 5 sources."""
+    preferences, personalised = chosen
+    if not personalised:
         return PersonalNews(
             preferences=preferences,
             personalised=False,
@@ -119,6 +138,15 @@ async def mine(
         personalised=True,
         feeds=await news_service.get_personal_news(choices, limit),
     )
+
+
+def _may_add_feeds(user_id: CurrentUser) -> None:
+    if seconds := added_feeds.wait(user_id):
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            {"code": "too_many_requests", "params": {}, "message": "Too many requests: wait a minute"},
+            headers={"Retry-After": str(seconds)},
+        )
 
 
 def _clean_feed(feed: CustomFeed) -> dict:
@@ -143,7 +171,7 @@ def _clean_feed(feed: CustomFeed) -> dict:
     }
 
 
-@router.put("/preferences")
+@router.put("/preferences", dependencies=[Depends(_may_add_feeds)])
 def save_preferences(
     body: NewsPreferencesIn, session: SessionDep, user_id: CurrentUser
 ) -> NewsPreferences:
@@ -182,7 +210,7 @@ def save_preferences(
     return _preferences(session, session.get(NewsPreference, user_id, populate_existing=True))
 
 
-@router.post("/feeds/check")
+@router.post("/feeds/check", dependencies=[Depends(_may_add_feeds)])
 async def check_feed(body: FeedCheckIn, user_id: CurrentUser) -> CustomFeed:
     """Read an RSS/Atom address before adding it: its name, site and language."""
     url = body.url.strip()
