@@ -60,3 +60,14 @@ export function yearPosition(r: CompareRow): number | null {
   if (close == null || low == null || high == null || high <= low) return null
   return Math.min(100, Math.max(0, ((close - low) / (high - low)) * 100))
 }
+
+/** The blocks without the lines no stock has anything for (an ETF has no earnings date, a crypto
+ * no P/E): a row of dashes tells nothing. */
+export function filledSheet(stocks: { r: CompareRow; row: WatchRow }[]): typeof SHEET {
+  const valueOf = (line: SheetLine, { r, row }: { r: CompareRow; row: WatchRow }) =>
+    line === 'high' ? r.high_52w : line === 'low' ? r.low_52w : row.values[line]
+  return SHEET.map(({ group, lines }) => ({
+    group,
+    lines: lines.filter((line) => stocks.some((s) => valueOf(line, s) != null)),
+  })).filter(({ lines }) => lines.length > 0)
+}

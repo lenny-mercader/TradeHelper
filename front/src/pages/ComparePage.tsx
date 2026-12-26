@@ -68,6 +68,8 @@ export function ComparePage() {
   // The answers of the previous selection stay while the new ones load, without what was removed.
   const rows = symbols.flatMap((s) => (data.data ?? []).filter((r) => r.symbol === s))
   const shown = curves.data && { ...curves.data, series: curves.data.series.filter((s) => symbols.includes(s.symbol)) }
+  // A stock never opened takes a few seconds: it says so instead of being missing.
+  const pending = data.loading ? symbols.filter((s) => !rows.some((r) => r.symbol === s)) : []
   // After the comparison, which loads the stocks never opened: these figures only read what is stored.
   const ready = pro && rows.length === symbols.length && !data.loading
   const figures = useApi(overview && ready ? `figures|${key}` : null, () => api.compareFigures(symbols), { keepPrevious: true })
@@ -157,12 +159,12 @@ export function ComparePage() {
             together
             active={pointed}
           />
-          <Status loading={data.loading && rows.length === 0} error={data.error} loadingText={t.compare.computing} />
+          <Status loading={pending.length > 0 && (pro || rows.length === 0)} error={data.error} loadingText={t.compare.computing} />
           {rows.length > 0 &&
             (pro ? (
-              <CompareSheet rows={rows} figures={figures.data ?? []} colorOf={colorOf} onPoint={setPointed} />
+              <CompareSheet rows={rows} figures={figures.data ?? (figures.error ? [] : null)} colorOf={colorOf} onPoint={setPointed} />
             ) : (
-              <CompareTable rows={rows} colorOf={colorOf} onPoint={setPointed} />
+              <CompareTable rows={rows} pending={pending} colorOf={colorOf} onPoint={setPointed} />
             ))}
           {figures.error && <p className="muted small">{t.compare.sheetFailed}</p>}
           {rows.length === 1 && <p className="muted small">{t.compare.addAnother}</p>}

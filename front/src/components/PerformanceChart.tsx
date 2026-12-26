@@ -101,7 +101,7 @@ export function PerformanceChart({ symbols, data, period, onPeriodChange, colorO
       {rows.length > 0 && (
         <div className="perf-chart-plot" aria-busy={data.loading} onMouseLeave={() => setHovered(null)}>
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={rows} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
+            <LineChart data={rows} margin={{ top: 8, right: 16, bottom: together ? 0 : 8, left: 8 }}>
               <CartesianGrid stroke="var(--grid)" vertical={false} />
               <XAxis
                 dataKey="date"
