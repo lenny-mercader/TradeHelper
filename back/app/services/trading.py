@@ -21,13 +21,17 @@ from dataclasses import dataclass, field
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
 from sqlalchemy import delete, select, tuple_
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.models import DailyPrice, Instrument, Order, Portfolio
 from app.services import crypto, fx
+from app.services.profile import user_settings
 
-INITIAL_CASH = Decimal("10000.00")
+INITIAL_CASH = Decimal("10000.00")  # of the portfolio everybody starts with
+# What the others may start with, in EUR.
+MIN_INITIAL_CASH = Decimal("100")
+MAX_INITIAL_CASH = Decimal("10000000")
+MAX_PORTFOLIOS = 10
 MAX_PENDING_ORDERS = 50
 MAX_QUANTITY = 1_000_000
 # Cryptocurrencies: down to 8 decimals (a satoshi), and a buy of at least 1 EUR, so a tiny
@@ -254,37 +258,78 @@ def build_book(fills: list[Fill]) -> Book:
 # --- Database ------------------------------------------------------------------------------
 
 
-def get_portfolio(session: Session, user_id: str, *, lock: bool = False) -> Portfolio:
-    """The user's portfolio, created with INITIAL_CASH on first use.
+def portfolios(session: Session, user_id: str) -> list[Portfolio]:
+    """The user's portfolios, oldest first; the first one is created with INITIAL_CASH on first use."""
+    stmt = select(Portfolio).where(Portfolio.user_id == user_id).order_by(Portfolio.id)
+    found = list(session.scalars(stmt))
+    if not found:
+        # The lock on their settings: two first requests at once must not create two.
+        user_settings(session, user_id, lock=True)
+        found = list(session.scalars(stmt))
+        if not found:
+            found = [_new_portfolio(session, user_id, None, INITIAL_CASH)]
+    return found
 
-    `lock` takes a row lock until commit: every write path locks it, so two requests of the same
-    user (or a request and the nightly job) never fill or reserve against the same cash twice.
-    """
-    stmt = select(Portfolio).where(Portfolio.user_id == user_id)
-    if lock:
-        stmt = stmt.with_for_update()
-    portfolio = session.scalar(stmt)
-    if portfolio is None:
-        # ON CONFLICT: two first requests of the same user at once must not both fail.
-        session.execute(
-            insert(Portfolio)
-            .values(
-                user_id=user_id,
-                initial_cash=INITIAL_CASH,
-                cash=INITIAL_CASH,
-                started_on=dt.date.today(),
-            )
-            .on_conflict_do_nothing(index_elements=["user_id"])
-        )
-        portfolio = session.scalar(stmt)
-        assert portfolio is not None
+
+def _new_portfolio(session: Session, user_id: str, name: str | None, initial_cash: Decimal) -> Portfolio:
+    portfolio = Portfolio(
+        user_id=user_id, name=name, initial_cash=initial_cash, cash=initial_cash, started_on=dt.date.today()
+    )
+    session.add(portfolio)
+    session.flush()
     return portfolio
 
 
-def fills(session: Session, user_id: str) -> list[Fill]:
+def create_portfolio(session: Session, user_id: str, name: str, initial_cash: Decimal) -> Portfolio:
+    if not MIN_INITIAL_CASH <= initial_cash <= MAX_INITIAL_CASH:
+        raise OrderError(
+            "bad_initial_cash",
+            f"Start with {eur(MIN_INITIAL_CASH)} to {eur(MAX_INITIAL_CASH)}",
+            min=float(MIN_INITIAL_CASH),
+            max=float(MAX_INITIAL_CASH),
+        )
+    user_settings(session, user_id, lock=True)  # two creations at once: counted one after the other
+    if len(portfolios(session, user_id)) >= MAX_PORTFOLIOS:
+        raise OrderError("too_many_portfolios", f"At most {MAX_PORTFOLIOS} portfolios", max=MAX_PORTFOLIOS)
+    portfolio = _new_portfolio(session, user_id, name, money(initial_cash))
+    session.commit()
+    return portfolio
+
+
+def delete_portfolio(session: Session, user_id: str, portfolio_id: int) -> None:
+    """Its orders go with it. The last one stays: it can be reset instead."""
+    user_settings(session, user_id, lock=True)
+    portfolio = get_portfolio(session, user_id, portfolio_id, lock=True)
+    if len(portfolios(session, user_id)) == 1:
+        raise OrderError("last_portfolio", "Keep at least one portfolio")
+    session.delete(portfolio)
+    session.commit()
+
+
+def get_portfolio(
+    session: Session, user_id: str, portfolio_id: int | None = None, *, lock: bool = False
+) -> Portfolio:
+    """One of the user's portfolios (their first by default); someone else's is "not found".
+
+    `lock` takes a row lock until commit: every write path locks it, so two requests on the same
+    portfolio (or a request and the nightly job) never fill or reserve against the same cash twice.
+    """
+    if portfolio_id is None:
+        portfolio_id = portfolios(session, user_id)[0].id
+    stmt = select(Portfolio).where(Portfolio.id == portfolio_id, Portfolio.user_id == user_id)
+    if lock:
+        # populate_existing: the cash as it is once the lock is ours, not as first read.
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
+    portfolio = session.scalar(stmt)
+    if portfolio is None:
+        raise OrderError("no_portfolio", "Portfolio not found")
+    return portfolio
+
+
+def fills(session: Session, portfolio_id: int) -> list[Fill]:
     rows = session.scalars(
         select(Order)
-        .where(Order.user_id == user_id, Order.status == "filled")
+        .where(Order.portfolio_id == portfolio_id, Order.status == "filled")
         .order_by(Order.filled_on, Order.closed_at, Order.id)
     ).all()
     keys = {(o.symbol, o.filled_on) for o in rows}
@@ -314,11 +359,11 @@ def fills(session: Session, user_id: str) -> list[Fill]:
     ]
 
 
-def pending_orders(session: Session, user_id: str) -> list[Order]:
+def pending_orders(session: Session, portfolio_id: int) -> list[Order]:
     return list(
         session.scalars(
             select(Order)
-            .where(Order.user_id == user_id, Order.status == "pending")
+            .where(Order.portfolio_id == portfolio_id, Order.status == "pending")
             .order_by(Order.placed_at, Order.id)
         )
     )
@@ -370,6 +415,7 @@ def place_order(
     *,
     stop_loss: Decimal | None = None,
     take_profit: Decimal | None = None,
+    portfolio_id: int | None = None,
 ) -> Order:
     """Validate and record a pending order. `instrument` must have its history loaded.
 
@@ -402,8 +448,8 @@ def place_order(
     elif price is None or price <= 0:
         raise OrderError("bad_price", "Enter a price above 0")
 
-    portfolio = get_portfolio(session, user_id, lock=True)
-    pending = pending_orders(session, user_id)
+    portfolio = get_portfolio(session, user_id, portfolio_id, lock=True)
+    pending = pending_orders(session, portfolio.id)
     if len(pending) >= MAX_PENDING_ORDERS:
         raise OrderError(
             "too_many_pending",
@@ -421,12 +467,12 @@ def place_order(
         raise OrderError("target_below_price", "The target must be above the buy price", price=float(reference))
     today = dt.date.today()
     reserved: Decimal | None = None
-    book = build_book(fills(session, user_id))
+    book = build_book(fills(session, portfolio.id))
     held = book.positions.get(instrument.symbol)
     held_qty = held.quantity if held else Decimal(0)
 
     if side == "short":
-        if not portfolio.pro_unlocked:
+        if not user_settings(session, user_id).pro_unlocked:
             raise OrderError("pro_required", "Short selling needs pro mode")
         if held_qty > 0:
             raise OrderError("short_while_long", "Sell the shares you hold before shorting", symbol=instrument.symbol)
@@ -503,7 +549,7 @@ def place_order(
             )
 
     order = Order(
-        user_id=user_id,
+        portfolio_id=portfolio.id,
         symbol=instrument.symbol,
         side=side,
         type=type_,
@@ -522,9 +568,16 @@ def place_order(
 
 
 def cancel_order(session: Session, user_id: str, order_id: int) -> Order:
-    get_portfolio(session, user_id, lock=True)
+    portfolio_id = session.scalar(
+        select(Order.portfolio_id)
+        .join(Portfolio, Portfolio.id == Order.portfolio_id)
+        .where(Order.id == order_id, Portfolio.user_id == user_id)
+    )
+    if portfolio_id is None:
+        raise OrderError("order_not_found", "Order not found")
+    get_portfolio(session, user_id, portfolio_id, lock=True)
     order = session.get(Order, order_id)
-    if order is None or order.user_id != user_id:
+    if order is None:
         raise OrderError("order_not_found", "Order not found")
     if order.status != "pending":
         raise OrderError("order_not_pending", "This order is no longer pending")
@@ -535,11 +588,11 @@ def cancel_order(session: Session, user_id: str, order_id: int) -> Order:
     return order
 
 
-def reset_portfolio(session: Session, user_id: str) -> Portfolio:
-    portfolio = get_portfolio(session, user_id, lock=True)
-    session.execute(delete(Order).where(Order.user_id == user_id))
-    portfolio.initial_cash = INITIAL_CASH
-    portfolio.cash = INITIAL_CASH
+def reset_portfolio(session: Session, user_id: str, portfolio_id: int | None = None) -> Portfolio:
+    """Every order deleted, back to the portfolio's own starting cash."""
+    portfolio = get_portfolio(session, user_id, portfolio_id, lock=True)
+    session.execute(delete(Order).where(Order.portfolio_id == portfolio.id))
+    portfolio.cash = portfolio.initial_cash
     portfolio.started_on = dt.date.today()
     session.commit()
     return portfolio
@@ -559,7 +612,7 @@ def _place_exits(session: Session, buy: Order) -> None:
         if price is not None:
             session.add(
                 Order(
-                    user_id=buy.user_id,
+                    portfolio_id=buy.portfolio_id,
                     symbol=buy.symbol,
                     side="sell",
                     type=type_,
@@ -581,15 +634,15 @@ def _cancel_siblings(session: Session, exit_: Order) -> None:
         other.closed_at = dt.datetime.now(dt.UTC)
 
 
-def process_user(session: Session, user_id: str) -> tuple[int, int]:
-    """Fill (or reject) the user's pending orders against the bars stored since they were placed.
+def process_portfolio(session: Session, user_id: str, portfolio_id: int) -> tuple[int, int]:
+    """Fill (or reject) the portfolio's pending orders against the bars stored since they were placed.
 
     Orders are applied in the order they would have happened: by fill day, sells before buys on
     the same day (their cash is available at the open), then by placement time.
     Returns (filled, rejected).
     """
-    portfolio = get_portfolio(session, user_id, lock=True)
-    pending = pending_orders(session, user_id)
+    portfolio = get_portfolio(session, user_id, portfolio_id, lock=True)
+    pending = pending_orders(session, portfolio_id)
     if not pending:
         session.commit()
         return 0, 0
@@ -635,7 +688,7 @@ def process_user(session: Session, user_id: str) -> tuple[int, int]:
 
         if order.side == "short":
             session.flush()
-            book = build_book(fills(session, user_id))
+            book = build_book(fills(session, portfolio.id))
             still_pending = [o for o in pending if o.status == "pending"]
             needed = money(amount * (SHORT_MARGIN - 1)) + fee
             available = (
@@ -659,7 +712,7 @@ def process_user(session: Session, user_id: str) -> tuple[int, int]:
             portfolio.cash += amount - fee
         elif order.side == "cover":
             session.flush()
-            held = build_book(fills(session, user_id)).positions.get(order.symbol)
+            held = build_book(fills(session, portfolio.id)).positions.get(order.symbol)
             if not held or order.quantity > -held.quantity:
                 _reject(order, "not_enough_shares")
                 rejected += 1
@@ -691,7 +744,7 @@ def process_user(session: Session, user_id: str) -> tuple[int, int]:
             portfolio.cash -= amount + fee
         else:
             session.flush()
-            held = build_book(fills(session, user_id)).positions.get(order.symbol)
+            held = build_book(fills(session, portfolio.id)).positions.get(order.symbol)
             if order.quantity > (held.sellable(is_fractional(instrument_type)) if held else 0):
                 _reject(order, "not_enough_shares")
                 rejected += 1
@@ -720,22 +773,30 @@ def process_user(session: Session, user_id: str) -> tuple[int, int]:
 
 
 def process_all(session: Session) -> str:
-    """Nightly job step: every user with pending orders."""
-    users = session.scalars(select(Order.user_id).where(Order.status == "pending").distinct()).all()
+    """Nightly job step: every portfolio with pending orders."""
+    found = session.execute(
+        select(Portfolio.user_id, Portfolio.id).where(
+            Portfolio.id.in_(select(Order.portfolio_id).where(Order.status == "pending"))
+        )
+    ).all()
     filled = rejected = 0
-    for user_id in users:
-        f, r = process_user(session, user_id)
+    for user_id, portfolio_id in found:
+        try:
+            f, r = process_portfolio(session, user_id, portfolio_id)
+        except OrderError:  # deleted since the list was read
+            session.rollback()
+            continue
         filled += f
         rejected += r
-    return f"ok: {len(users)} portfolios, {filled} filled, {rejected} rejected"
+    return f"ok: {len(found)} portfolios, {filled} filled, {rejected} rejected"
 
 
-def held_symbols(session: Session, user_id: str) -> set[str]:
-    """Symbols the user holds or has pending orders on (to refresh before valuing them)."""
+def held_symbols(session: Session, portfolio_id: int) -> set[str]:
+    """Symbols the portfolio holds or has pending orders on (to refresh before valuing them)."""
     return set(
         session.scalars(
             select(Order.symbol)
-            .where(Order.user_id == user_id, Order.status.in_(("pending", "filled")))
+            .where(Order.portfolio_id == portfolio_id, Order.status.in_(("pending", "filled")))
             .distinct()
         )
     )

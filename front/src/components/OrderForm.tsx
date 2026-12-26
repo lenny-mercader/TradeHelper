@@ -14,12 +14,14 @@ type Props = {
   quote: Quote
   /** Shares currently held (negative: sold short), when known. */
   held?: number
+  /** Which of the simulator's portfolios (null: the first one). */
+  portfolio?: number | null
   onPlaced?: () => void
 }
 
 /** Paper-trading order form for one stock or coin: whole shares, or coins down to 8 decimals
  * (the server checks the same rules); prices in the instrument's currency. */
-export function OrderForm({ quote, held, onPlaced }: Props) {
+export function OrderForm({ quote, held, portfolio = null, onPlaced }: Props) {
   const t = useT()
   const pro = useProMode()
   const [side, setSide] = useState<OrderSide>('buy')
@@ -66,16 +68,19 @@ export function OrderForm({ quote, held, onPlaced }: Props) {
     setError(null)
     setDone(null)
     try {
-      await api.placeOrder({
-        symbol: quote.symbol,
-        side,
-        type,
-        quantity: qty,
-        price: needsPrice ? priceValue : null,
-        note: note.trim() || null,
-        stop_loss: stopValue,
-        take_profit: targetValue,
-      })
+      await api.placeOrder(
+        {
+          symbol: quote.symbol,
+          side,
+          type,
+          quantity: qty,
+          price: needsPrice ? priceValue : null,
+          note: note.trim() || null,
+          stop_loss: stopValue,
+          take_profit: targetValue,
+        },
+        portfolio,
+      )
       setNote('')
       setStop('')
       setTarget('')

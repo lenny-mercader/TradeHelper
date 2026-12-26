@@ -541,6 +541,9 @@ export type MacroQuote = {
 /** `alert_email`: where triggered price alerts are e-mailed (null: off). */
 export type Account = { pro_unlocked: boolean; alert_email?: string | null }
 
+/** One of the simulator's portfolios; `name` is null for the first one until it is renamed. */
+export type PortfolioItem = { id: number; name: string | null; initial_cash: number; started_on: string }
+
 export type Portfolio = {
   initial_cash: number
   cash: number
@@ -636,6 +639,8 @@ const enc = encodeURIComponent
 const priced = (path: string) =>
   storedPriceMode() === 'close' ? `${path}${path.includes('?') ? '&' : '?'}price=close` : path
 
+const inPortfolio = (id: number | null, sign: '?' | '&' = '?') => (id == null ? '' : `${sign}portfolio=${id}`)
+
 export const api = {
   search: (q: string, signal?: AbortSignal) =>
     request<SearchResult[]>(`/api/search?q=${enc(q)}`, { signal }),
@@ -693,13 +698,22 @@ export const api = {
       method: 'PUT',
     }),
   checkFeed: (url: string) => request<CustomFeed>('/api/news/feeds/check', json({ url })),
-  portfolio: (benchmark: Benchmark = 'sp500') => request<Portfolio>(priced(`/api/portfolio?benchmark=${benchmark}`)),
-  portfolioHistory: (benchmark: Benchmark = 'sp500') =>
-    request<PortfolioHistory>(priced(`/api/portfolio/history?benchmark=${benchmark}`)),
-  orders: () => request<Order[]>('/api/portfolio/orders'),
-  placeOrder: (order: OrderInput) => request<Order>('/api/portfolio/orders', json(order)),
+  portfolios: () => request<PortfolioItem[]>('/api/portfolios'),
+  createPortfolio: (p: { name: string; initial_cash: number }) => request<PortfolioItem>('/api/portfolios', json(p)),
+  renamePortfolio: (id: number, name: string) =>
+    request<PortfolioItem>(`/api/portfolios/${id}`, { ...json({ name }), method: 'PATCH' }),
+  deletePortfolio: (id: number) => request<void>(`/api/portfolios/${id}`, { method: 'DELETE' }),
+  // `id`: which portfolio, null for the first one.
+  portfolio: (benchmark: Benchmark = 'sp500', id: number | null = null) =>
+    request<Portfolio>(priced(`/api/portfolio?benchmark=${benchmark}${inPortfolio(id, '&')}`)),
+  portfolioHistory: (benchmark: Benchmark = 'sp500', id: number | null = null) =>
+    request<PortfolioHistory>(priced(`/api/portfolio/history?benchmark=${benchmark}${inPortfolio(id, '&')}`)),
+  orders: (id: number | null = null) => request<Order[]>(`/api/portfolio/orders${inPortfolio(id)}`),
+  placeOrder: (order: OrderInput, id: number | null = null) =>
+    request<Order>(`/api/portfolio/orders${inPortfolio(id)}`, json(order)),
   cancelOrder: (id: number) => request<Order>(`/api/portfolio/orders/${id}`, { method: 'DELETE' }),
-  resetPortfolio: () => request<Portfolio>(priced('/api/portfolio/reset'), { method: 'POST' }),
+  resetPortfolio: (id: number | null = null) =>
+    request<Portfolio>(priced(`/api/portfolio/reset${inPortfolio(id)}`), { method: 'POST' }),
   account: () => request<Account>('/api/profile'),
   unlockPro: (answers: Record<string, string>) =>
     request<Account>('/api/profile/pro', json({ answers })),

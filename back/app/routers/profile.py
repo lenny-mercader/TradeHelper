@@ -6,8 +6,7 @@ from pydantic import BaseModel
 
 from app.auth import CurrentUser
 from app.routers.deps import SessionDep, SettingsDep
-from app.services import trading
-from app.services.profile import quiz_passed
+from app.services.profile import quiz_passed, user_settings
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 
@@ -28,9 +27,9 @@ class ProQuizIn(BaseModel):
 
 @router.get("")
 def get_profile(session: SessionDep, user_id: CurrentUser) -> ProfileOut:
-    portfolio = trading.get_portfolio(session, user_id)
+    account = user_settings(session, user_id)
     session.commit()  # the account row may have just been created
-    return ProfileOut(pro_unlocked=portfolio.pro_unlocked, alert_email=portfolio.alert_email)
+    return ProfileOut(pro_unlocked=account.pro_unlocked, alert_email=account.alert_email)
 
 
 @router.post("/pro")
@@ -38,10 +37,10 @@ def unlock_pro(body: ProQuizIn, session: SessionDep, user_id: CurrentUser) -> Pr
     """Unlock pro mode if every quiz answer is right (400 otherwise, nothing stored)."""
     if not quiz_passed(body.answers):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, {"code": "quiz_failed"})
-    portfolio = trading.get_portfolio(session, user_id, lock=True)
-    portfolio.pro_unlocked = True
+    account = user_settings(session, user_id, lock=True)
+    account.pro_unlocked = True
     session.commit()
-    return ProfileOut(pro_unlocked=True, alert_email=portfolio.alert_email)
+    return ProfileOut(pro_unlocked=True, alert_email=account.alert_email)
 
 
 def _primary_email(secret_key: str, user_id: str) -> str | None:
@@ -58,8 +57,8 @@ def set_alert_email(
     body: AlertEmailIn, session: SessionDep, settings: SettingsDep, user_id: CurrentUser
 ) -> ProfileOut:
     """Turn the e-mails of triggered price alerts on (to the account's primary address) or off."""
-    portfolio = trading.get_portfolio(session, user_id, lock=True)
-    if not portfolio.pro_unlocked:
+    account = user_settings(session, user_id, lock=True)
+    if not account.pro_unlocked:
         raise HTTPException(status.HTTP_403_FORBIDDEN, {"code": "pro_required", "params": {}})
     email = None
     if body.enabled:
@@ -69,6 +68,6 @@ def set_alert_email(
             raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Clerk unavailable, try again") from None
         if not email:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, {"code": "no_email", "params": {}})
-    portfolio.alert_email = email
+    account.alert_email = email
     session.commit()
     return ProfileOut(pro_unlocked=True, alert_email=email)

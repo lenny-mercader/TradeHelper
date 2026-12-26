@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { api, BENCHMARKS, type AllocationSlice, type Order, type Portfolio, type Quote } from '../api'
 import { Figures, Positions, Section } from '../components/Book'
 import { OrderForm } from '../components/OrderForm'
+import { PortfolioActions, PortfolioBar } from '../components/PortfolioBar'
 import { PortfolioChart } from '../components/PortfolioChart'
 import { SearchBox } from '../components/SearchBox'
 import { SignInPrompt } from '../components/SignInPrompt'
@@ -17,13 +18,14 @@ import { compareUrl, COMPARE_MAX } from '../hooks/useCompareList'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useFirstRows } from '../hooks/useFirstRows'
 import { usePolling } from '../hooks/usePolling'
+import { usePortfolios } from '../hooks/usePortfolios'
 import { useProMode } from '../hooks/useProMode'
 import { useT } from '../i18n/context'
 import { orderReason } from '../i18n/errors'
 import { intlTag } from '../i18n/locale'
 import { sectorLabel } from '../sectors'
 
-/** The simulator: a made-up 10,000 € invested at real prices. */
+/** The simulator: made-up money invested at real prices, in one or several portfolios. */
 export function PortfolioPage() {
   const t = useT()
   useDocumentTitle(t.portfolio.title)
@@ -52,41 +54,35 @@ export function PortfolioPage() {
 export function Simulator({ userId }: { userId: string }) {
   const t = useT()
   const pro = useProMode()
-  const [resetError, setResetError] = useState<string | null>(null)
   // The order form; until the user opens or closes it, open only while there is nothing else to show.
   const [ordering, setOrdering] = useState<boolean | null>(null)
   // Bumped after every action: reloads the summary first (it fills pending orders), then the rest.
   const [version, setVersion] = useState(0)
   const reload = () => setVersion((v) => v + 1)
+  const portfolios = usePortfolios(userId, version)
+  const { id } = portfolios
+  // Another portfolio: the order form opens or not by what that one holds.
+  function show(next: number | null) {
+    portfolios.choose(next)
+    setOrdering(null)
+  }
 
   // keepPrevious: after an action the page stays on screen (and the order form keeps its
   // confirmation) while it reloads.
   // Re-valued every 3 minutes while visible: positions use intraday prices during sessions.
   const tick = usePolling(180_000, true)
   const [benchmark] = useBenchmark() // picked in the compare bar at the bottom
-  const key = `${userId}:${version}:${tick}:${benchmark}`
-  const portfolio = useApi(key, () => api.portfolio(benchmark), { keepPrevious: true })
+  const key = `${userId}:${id}:${version}:${tick}:${benchmark}`
+  const portfolio = useApi(key, () => api.portfolio(benchmark, id), { keepPrevious: true })
   // History and orders wait for the summary, which fills pending orders first.
   const ready = portfolio.loading ? null : key
-  const history = useApi(ready, () => api.portfolioHistory(benchmark), { keepPrevious: true })
-  const orders = useApi(ready, () => api.orders(), { keepPrevious: true })
+  const history = useApi(ready, () => api.portfolioHistory(benchmark, id), { keepPrevious: true })
+  const orders = useApi(ready, () => api.orders(id), { keepPrevious: true })
 
   const p = portfolio.data
   const formOpen = ordering ?? (p != null && p.positions.length === 0 && orders.data?.length === 0)
   const curveLoading = p != null && !history.data && !history.error
   const hasCurve = history.data != null && history.data.dates.length >= 2
-
-  async function reset() {
-    if (!window.confirm(t.portfolio.resetConfirm)) return
-    setResetError(null)
-    try {
-      await api.resetPortfolio()
-      setOrdering(null)
-      reload()
-    } catch {
-      setResetError(t.portfolio.resetFailed)
-    }
-  }
 
   return (
     <div className="book is-single is-sim">
@@ -123,6 +119,14 @@ export function Simulator({ userId }: { userId: string }) {
         )}
       </header>
 
+      {portfolios.current && (
+        <PortfolioBar
+          all={portfolios.all}
+          current={portfolios.current}
+          onChoose={show}
+          onCreated={(created) => (show(created), reload())}
+        />
+      )}
       <Status loading={portfolio.loading && !p} error={portfolio.error} loadingText={t.portfolio.updating} />
       {p && (
         <>
@@ -131,7 +135,7 @@ export function Simulator({ userId }: { userId: string }) {
               <div>
                 <h2 className="section-title">{t.portfolio.placeOrder}</h2>
                 {/* Kept open after an order, for its confirmation. */}
-                <NewOrder p={p} onPlaced={() => (setOrdering(true), reload())} />
+                <NewOrder key={id} p={p} portfolio={id} onPlaced={() => (setOrdering(true), reload())} />
               </div>
             </section>
           )}
@@ -188,16 +192,16 @@ export function Simulator({ userId }: { userId: string }) {
           </div>
 
           <footer className="book-foot">
-            <div className="account-bar">
-              <strong className="book-account">{t.portfolio.eyebrow}</strong>
-              <button type="button" className="link account-delete" onClick={reset}>
-                {t.portfolio.reset}
-              </button>
-            </div>
-            {resetError && (
-              <p className="status status-error" role="alert">
-                {resetError}
-              </p>
+            {portfolios.current && (
+              <PortfolioActions
+                key={portfolios.current.id}
+                current={portfolios.current}
+                alone={portfolios.all.length === 1}
+                initialCash={formatEur(portfolios.current.initial_cash)}
+                onChange={reload}
+                onReset={() => (setOrdering(null), reload())}
+                onDeleted={() => (show(null), reload())}
+              />
             )}
             <p className="muted small">
               {t.trading.disclaimer}
@@ -329,7 +333,7 @@ function Journal({ p, folded }: { p: Portfolio; folded: boolean }) {
   )
 }
 
-function NewOrder({ p, onPlaced }: { p: Portfolio; onPlaced: () => void }) {
+function NewOrder({ p, portfolio, onPlaced }: { p: Portfolio; portfolio: number | null; onPlaced: () => void }) {
   const t = useT()
   const [symbol, setSymbol] = useState<string | null>(null)
   const quote = useApi<Quote>(symbol, () => api.instrument(symbol!))
@@ -350,7 +354,7 @@ function NewOrder({ p, onPlaced }: { p: Portfolio; onPlaced: () => void }) {
           <h3 className="order-title">
             {quote.data.symbol} <span className="muted">{quote.data.name ?? ''}</span>
           </h3>
-          <OrderForm quote={quote.data} held={held} onPlaced={onPlaced} />
+          <OrderForm quote={quote.data} held={held} portfolio={portfolio} onPlaced={onPlaced} />
         </>
       )}
     </div>

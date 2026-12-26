@@ -11,7 +11,8 @@ from sqlalchemy import delete, func, select
 from app.auth import CurrentUser
 from app.models import Instrument, PriceAlert
 from app.routers.deps import SessionDep, SettingsDep, load_instrument
-from app.services import alerts, trading
+from app.services import alerts
+from app.services.profile import user_settings
 
 router = APIRouter(prefix="/alerts", tags=["alerts"])
 
@@ -64,7 +65,7 @@ def list_alerts(session: SessionDep, user_id: CurrentUser) -> list[AlertOut]:
 def create_alert(
     body: AlertIn, session: SessionDep, settings: SettingsDep, user_id: CurrentUser
 ) -> AlertOut:
-    if not trading.get_portfolio(session, user_id).pro_unlocked:
+    if not user_settings(session, user_id).pro_unlocked:
         raise HTTPException(status.HTTP_403_FORBIDDEN, {"code": "pro_required"})
     count = session.scalar(select(func.count()).where(PriceAlert.user_id == user_id)) or 0
     if count >= alerts.MAX_ALERTS:

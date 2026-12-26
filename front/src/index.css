@@ -7922,30 +7922,30 @@ button.link.book-more {
 }
 
 .is-single .book-curve .perf-chart-plot {
-  height: clamp(220px, calc(100vh - 407px), 600px);
+  height: clamp(220px, calc(100vh - 407px - var(--portfolio-line, 0px)), 600px);
 }
 
 :root[data-mode='pro'] .is-single .book-curve .perf-chart-plot {
-  height: clamp(220px, calc(100vh - 432px), 600px);
+  height: clamp(220px, calc(100vh - 432px - var(--portfolio-line, 0px)), 600px);
 }
 
 @media (min-width: 1100px) {
   .is-single .book-curve .perf-chart-plot {
-    height: clamp(240px, calc(100vh - 414px), 640px);
+    height: clamp(240px, calc(100vh - 414px - var(--portfolio-line, 0px)), 640px);
   }
 
   :root[data-mode='pro'] .is-single .book-curve .perf-chart-plot {
-    height: clamp(240px, calc(100vh - 456px), 640px);
+    height: clamp(240px, calc(100vh - 456px - var(--portfolio-line, 0px)), 640px);
   }
 }
 
 @media (max-width: 767px) {
   .is-single .book-curve .perf-chart-plot {
-    height: clamp(180px, calc(100vh - 566px), 420px);
+    height: clamp(180px, calc(100vh - 566px - var(--portfolio-line, 0px)), 420px);
   }
 
   :root[data-mode='pro'] .is-single .book-curve .perf-chart-plot {
-    height: clamp(180px, calc(100vh - 591px), 420px);
+    height: clamp(180px, calc(100vh - 591px - var(--portfolio-line, 0px)), 420px);
   }
 }
 
@@ -9928,4 +9928,32 @@ button.link.book-more {
   .etf-catalog .data .hide-tablet {
     display: none;
   }
+}
+
+/* The simulator's portfolios: choosing one above the curve, managing it at the foot. */
+.portfolio-actions .link + .account-delete {
+  margin-left: auto;
+}
+
+.order-portfolio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-size: 0.85rem;
+}
+
+.order-portfolio select {
+  flex: 0 1 260px;
+  min-width: 0;
+}
+
+/* The line naming the portfolio takes its height from the curve. */
+.is-sim {
+  --portfolio-line: 38px;
+}
+
+.is-sim .book-first,
+.is-sim .book-forms {
+  margin-top: 0;
 }

@@ -4,6 +4,33 @@ import { setPriceMode, storedPriceMode } from './hooks/useSettings'
 
 const asked: string[] = []
 
+describe('simulator portfolio', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('is named in every address once chosen, and left to the server otherwise', async () => {
+    const paths: string[] = []
+    vi.stubGlobal('localStorage', { getItem: () => null })
+    vi.stubGlobal('fetch', (path: string) => {
+      paths.push(path)
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve([]) })
+    })
+    const order = { symbol: 'AAPL' } as Parameters<typeof api.placeOrder>[0]
+    const all = (id: number | null) =>
+      Promise.all([
+        api.portfolio('sp500', id),
+        api.portfolioHistory('sp500', id),
+        api.orders(id),
+        api.placeOrder(order, id),
+        api.resetPortfolio(id),
+      ])
+    await all(7)
+    expect(paths.map((p) => new URL(p, 'http://x').searchParams.get('portfolio'))).toEqual(Array(5).fill('7'))
+    paths.length = 0
+    await all(null)
+    expect(paths.filter((p) => p.includes('portfolio='))).toEqual([])
+  })
+})
+
 describe('preferred price', () => {
   beforeEach(() => {
     const store = new Map<string, string>()

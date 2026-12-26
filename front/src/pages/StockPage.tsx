@@ -28,6 +28,7 @@ import {
   formatVolume,
   trendClass,
 } from '../format'
+import { usePortfolios } from '../hooks/usePortfolios'
 import { useProMode } from '../hooks/useProMode'
 import { useApi } from '../hooks/useApi'
 import { displayCurrency } from '../hooks/useCurrency'
@@ -254,7 +255,11 @@ function TradePanel({ quote }: { quote: Quote }) {
   const { isSignedIn, userId } = useAuth()
   const [open, setOpen] = useState(false)
   // Loaded once when opened: after an order, the form keeps its confirmation on screen.
-  const portfolio = useApi(open && isSignedIn ? `${userId}` : null, () => api.portfolio())
+  const portfolios = usePortfolios(open && isSignedIn ? userId : null)
+  const { id } = portfolios
+  const portfolio = useApi(open && isSignedIn ? `${userId}:${id}` : null, () => api.portfolio(undefined, id), {
+    keepPrevious: true,
+  })
   const held = portfolio.data?.positions.find((p) => p.symbol === quote.symbol)?.quantity ?? 0
 
   return (
@@ -281,14 +286,26 @@ function TradePanel({ quote }: { quote: Quote }) {
       )}
       {open && isSignedIn && (
         <>
-          <Status loading={portfolio.loading} error={portfolio.error} loadingText={t.stock.loadingPortfolio} />
+          <Status loading={portfolio.loading && !portfolio.data} error={portfolio.error} loadingText={t.stock.loadingPortfolio} />
+          {portfolios.all.length > 1 && (
+            <label className="order-portfolio muted">
+              {t.portfolio.which}
+              <select value={portfolios.current?.id} onChange={(e) => portfolios.choose(Number(e.target.value))}>
+                {portfolios.all.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name ?? t.portfolio.mainName}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {portfolio.data && (
             <>
               <p className="muted order-help">
                 {t.stock.available(formatEur(portfolio.data.available))} ·{' '}
                 <Link to="/simulator">{t.stock.seePortfolio}</Link>
               </p>
-              <OrderForm quote={quote} held={held} />
+              <OrderForm key={id} quote={quote} held={held} portfolio={id} />
             </>
           )}
           <p className="muted small">{t.trading.disclaimer}</p>

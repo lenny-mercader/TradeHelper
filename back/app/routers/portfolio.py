@@ -2,13 +2,13 @@
 
 from dataclasses import asdict
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import select
 
 from app.auth import CurrentUser
-from app.models import Instrument, Order
+from app.models import Instrument, Order, Portfolio
 from app.routers.deps import ClosingDep, SessionDep, SettingsDep, load_instrument
 from app.schemas import (
     AllocationSlice,
@@ -25,6 +25,14 @@ from app.services import trading
 router = APIRouter(prefix="/portfolio", tags=["portfolio"])
 
 ORDER_HISTORY_LIMIT = 200
+
+# Which of the user's portfolios (routers/portfolios.py lists them): their first one by default.
+PortfolioId = Annotated[int | None, Query(alias="portfolio")]
+
+
+def order_error(exc: trading.OrderError) -> HTTPException:
+    missing = exc.code in ("no_portfolio", "order_not_found")
+    return HTTPException(status.HTTP_404_NOT_FOUND if missing else status.HTTP_400_BAD_REQUEST, exc.detail())
 
 
 def _order_out(order: Order, instrument: Instrument | None) -> OrderOut:
@@ -57,6 +65,13 @@ def _order_out(order: Order, instrument: Instrument | None) -> OrderOut:
     )
 
 
+def _find(session, user_id: str, portfolio_id: int | None) -> Portfolio:
+    try:
+        return trading.get_portfolio(session, user_id, portfolio_id)
+    except trading.OrderError as exc:
+        raise order_error(exc) from None
+
+
 BenchmarkKey = Literal["sp500", "nasdaq", "msci_world", "cac40", "msci_emu"]
 
 
@@ -67,9 +82,13 @@ def get_portfolio(
     user_id: CurrentUser,
     closing: ClosingDep,
     benchmark: BenchmarkKey = "sp500",
+    portfolio_id: PortfolioId = None,
 ) -> PortfolioOut:
     """Summary, positions and allocation. Fills pending orders first (against new sessions)."""
-    portfolio = portfolio_service.refresh(session, settings, user_id)
+    try:
+        portfolio = portfolio_service.refresh(session, settings, user_id, portfolio_id)
+    except trading.OrderError as exc:
+        raise order_error(exc) from None
     portfolio_service.load_benchmark(session, settings, benchmark)
     s = portfolio_service.summary(session, portfolio, benchmark, closing)
     data = asdict(s)
@@ -89,9 +108,10 @@ def get_history(
     user_id: CurrentUser,
     closing: ClosingDep,
     benchmark: BenchmarkKey = "sp500",
+    portfolio_id: PortfolioId = None,
 ) -> PortfolioHistory:
     """Daily value since the start (or last reset), next to an index. Call after GET /portfolio."""
-    portfolio = trading.get_portfolio(session, user_id)
+    portfolio = _find(session, user_id, portfolio_id)
     portfolio_service.load_benchmark(session, settings, benchmark)
     h = portfolio_service.history(session, portfolio, benchmark, closing)
     session.commit()  # the portfolio may have just been created
@@ -99,12 +119,13 @@ def get_history(
 
 
 @router.get("/orders")
-def list_orders(session: SessionDep, user_id: CurrentUser) -> list[OrderOut]:
+def list_orders(session: SessionDep, user_id: CurrentUser, portfolio_id: PortfolioId = None) -> list[OrderOut]:
     """Pending orders first, then the most recent ones."""
+    portfolio = _find(session, user_id, portfolio_id)
     rows = session.execute(
         select(Order, Instrument)
         .join(Instrument, Instrument.symbol == Order.symbol)
-        .where(Order.user_id == user_id)
+        .where(Order.portfolio_id == portfolio.id)
         .order_by((Order.status != "pending"), Order.placed_at.desc(), Order.id.desc())
         .limit(ORDER_HISTORY_LIMIT)
     ).all()
@@ -113,17 +134,21 @@ def list_orders(session: SessionDep, user_id: CurrentUser) -> list[OrderOut]:
 
 @router.post("/orders", status_code=status.HTTP_201_CREATED)
 def place_order(
-    body: OrderIn, session: SessionDep, settings: SettingsDep, user_id: CurrentUser
+    body: OrderIn,
+    session: SessionDep,
+    settings: SettingsDep,
+    user_id: CurrentUser,
+    portfolio_id: PortfolioId = None,
 ) -> OrderOut:
     instrument = load_instrument(session, settings, body.symbol)
     try:
         order = trading.place_order(
             session, user_id, instrument, body.side, body.type, body.quantity, body.price, body.note,
-            stop_loss=body.stop_loss, take_profit=body.take_profit,
+            stop_loss=body.stop_loss, take_profit=body.take_profit, portfolio_id=portfolio_id,
         )
     except trading.OrderError as exc:
         session.rollback()
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, exc.detail()) from None
+        raise order_error(exc) from None
     return _order_out(order, instrument)
 
 
@@ -133,14 +158,21 @@ def cancel_order(order_id: int, session: SessionDep, user_id: CurrentUser) -> Or
         order = trading.cancel_order(session, user_id, order_id)
     except trading.OrderError as exc:
         session.rollback()
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, exc.detail()) from None
+        raise order_error(exc) from None
     return _order_out(order, session.get(Instrument, order.symbol))
 
 
 @router.post("/reset")
 def reset(
-    session: SessionDep, settings: SettingsDep, user_id: CurrentUser, closing: ClosingDep
+    session: SessionDep,
+    settings: SettingsDep,
+    user_id: CurrentUser,
+    closing: ClosingDep,
+    portfolio_id: PortfolioId = None,
 ) -> PortfolioOut:
-    """Delete every order and start again with the initial cash."""
-    trading.reset_portfolio(session, user_id)
-    return get_portfolio(session, settings, user_id, closing)
+    """Delete every order and start again with the portfolio's own starting cash."""
+    try:
+        trading.reset_portfolio(session, user_id, portfolio_id)
+    except trading.OrderError as exc:
+        raise order_error(exc) from None
+    return get_portfolio(session, settings, user_id, closing, portfolio_id=portfolio_id)

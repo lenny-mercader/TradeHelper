@@ -100,22 +100,38 @@ class NewsPreference(Base):
 MONEY = Numeric(18, 2)
 
 
-class Portfolio(Base):
-    """One user's paper-trading account (fictitious money, EUR). `user_id` is the Clerk user id."""
+class UserSettings(Base):
+    """What belongs to the account rather than to one portfolio. `user_id` is the Clerk user id."""
 
-    __tablename__ = "portfolios"
+    __tablename__ = "user_settings"
 
     user_id: Mapped[str] = mapped_column(String(64), primary_key=True)
-    initial_cash: Mapped[Decimal] = mapped_column(MONEY)
-    # Settled cash: pending buy orders don't reduce it, they reserve part of it (Order.reserved).
-    cash: Mapped[Decimal] = mapped_column(MONEY)
-    # Creation or last reset: performance and the value chart start that day.
-    started_on: Mapped[dt.date] = mapped_column(Date)
     # Pro mode, unlocked once the user has passed the awareness quiz (services/profile.py).
     pro_unlocked: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # Where triggered price alerts are e-mailed (the Clerk account's primary address, copied when
     # the user opts in); null: no e-mail.
     alert_email: Mapped[str | None] = mapped_column(String(320))
+    created_at: Mapped[dt.datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class Portfolio(Base):
+    """One of a user's paper-trading portfolios (fictitious money, EUR)."""
+
+    __tablename__ = "portfolios"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    user_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("user_settings.user_id", ondelete="CASCADE"), index=True
+    )
+    # Null for the one everybody starts with: the site words it in the user's language.
+    name: Mapped[str | None] = mapped_column(String(60))
+    initial_cash: Mapped[Decimal] = mapped_column(MONEY)
+    # Settled cash: pending buy orders don't reduce it, they reserve part of it (Order.reserved).
+    cash: Mapped[Decimal] = mapped_column(MONEY)
+    # Creation or last reset: performance and the value chart start that day.
+    started_on: Mapped[dt.date] = mapped_column(Date)
     created_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
@@ -133,8 +149,8 @@ class Order(Base):
     __tablename__ = "orders"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    user_id: Mapped[str] = mapped_column(
-        String(64), ForeignKey("portfolios.user_id", ondelete="CASCADE"), index=True
+    portfolio_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("portfolios.id", ondelete="CASCADE"), index=True
     )
     symbol: Mapped[str] = mapped_column(String(32), ForeignKey("instruments.symbol"))
     side: Mapped[str] = mapped_column(String(5))  # buy | sell | short | cover (short selling, pro)

@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.models import DailyPrice, Instrument, Portfolio, PriceAlert
+from app.models import DailyPrice, Instrument, PriceAlert, UserSettings
 from app.providers import mailer
 from app.services import live
 
@@ -75,7 +75,7 @@ def notify_all(session: Session, settings: Settings) -> str:
     if not settings.brevo_api_key or not settings.alert_sender_email:
         return "skipped: no e-mail key (BREVO_API_KEY, ALERT_SENDER_EMAIL)"
     emails = dict(
-        session.execute(select(Portfolio.user_id, Portfolio.alert_email).where(Portfolio.alert_email.is_not(None))).all()
+        session.execute(select(UserSettings.user_id, UserSettings.alert_email).where(UserSettings.alert_email.is_not(None))).all()
     )
     if not emails:
         return "ok: no user with e-mails on"

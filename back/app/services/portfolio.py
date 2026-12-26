@@ -29,19 +29,21 @@ BENCHMARKS = {
 UNKNOWN = "Unknown"
 
 
-def refresh(session: Session, settings: Settings, user_id: str) -> Portfolio:
-    """Bring the user's instruments (and the benchmark) up to date, then fill pending orders.
+def refresh(session: Session, settings: Settings, user_id: str, portfolio_id: int | None = None) -> Portfolio:
+    """Bring the portfolio's instruments (and the benchmark) up to date, then fill pending orders.
 
     ensure_loaded calls a provider at most once per symbol per day; a provider failure keeps the
     stored history (orders then fill on the next refresh).
     """
-    for symbol in sorted(trading.held_symbols(session, user_id) | {BENCHMARK}):
+    portfolio_id = trading.get_portfolio(session, user_id, portfolio_id).id
+    session.commit()  # it may have just been created
+    for symbol in sorted(trading.held_symbols(session, portfolio_id) | {BENCHMARK}):
         try:
             instruments.ensure_loaded(session, settings, symbol)
         except ProviderError:
             session.rollback()
-    trading.process_user(session, user_id)
-    return trading.get_portfolio(session, user_id)
+    trading.process_portfolio(session, user_id, portfolio_id)
+    return trading.get_portfolio(session, user_id, portfolio_id)
 
 
 class _Prices:
@@ -270,9 +272,8 @@ def summary(
     session: Session, portfolio: Portfolio, benchmark: str = "sp500", closing: bool = False
 ) -> Summary:
     symbol = BENCHMARKS[benchmark]  # the index the performance is compared with
-    user_id = portfolio.user_id
-    book = trading.build_book(trading.fills(session, user_id))
-    pending = trading.pending_orders(session, user_id)
+    book = trading.build_book(trading.fills(session, portfolio.id))
+    pending = trading.pending_orders(session, portfolio.id)
     views = value_positions(
         session, {s: (float(p.quantity), float(p.cost)) for s, p in book.positions.items()}, closing
     )
@@ -328,7 +329,7 @@ def history(
     index = BENCHMARKS[benchmark]
     start = portfolio.started_on
     initial = float(portfolio.initial_cash)
-    all_fills = trading.fills(session, portfolio.user_id)
+    all_fills = trading.fills(session, portfolio.id)
     symbols = {f.symbol for f in all_fills} | {index}
     instruments_by_symbol = {
         i.symbol: i for i in session.scalars(select(Instrument).where(Instrument.symbol.in_(symbols)))
