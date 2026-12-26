@@ -13,6 +13,10 @@ concurrency:
   group: profile-backfill
   cancel-in-progress: false
 
+# These jobs only read the code.
+permissions:
+  contents: read
+
 jobs:
   backfill:
     runs-on: ubuntu-latest
@@ -25,11 +29,11 @@ jobs:
       POETRY_VIRTUALENVS_CREATE: "false"
       POETRY_NO_INTERACTION: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install dependencies
         run: |
-          pip install --no-cache-dir --root-user-action=ignore poetry
+          pip install --no-cache-dir --root-user-action=ignore poetry==2.5.3
           poetry install --no-root
 
       - name: Backfill market cap/sector (400 symbols)

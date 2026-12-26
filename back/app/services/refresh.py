@@ -4,13 +4,14 @@ Nightly: US snapshot, every already-opened instrument the snapshot doesn't cover
 """
 
 import datetime as dt
+from collections import Counter
 from collections.abc import Callable
 
-from sqlalchemy import select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.models import Instrument
+from app.models import DailyPrice, Instrument, Order, PriceAlert, RealTrade, WatchlistItem
 from app.providers.common import ProviderError, redact
 from app.providers.massive import MassiveClient
 from app.services import alerts, calendar, fx, instruments, market, trading
@@ -71,6 +72,9 @@ def daily_refresh(session: Session, settings: Settings) -> dict[str, str]:
     opened = session.scalars(
         select(Instrument).where(Instrument.history_checked_on.is_not(None))
     ).all()
+    # Counted, never named: GitHub shows this output to everybody, and these are the stocks the
+    # users look at.
+    failed: Counter[str] = Counter()
     for instrument in opened:
         symbol = instrument.symbol
         if symbol in covered:
@@ -80,12 +84,16 @@ def daily_refresh(session: Session, settings: Settings) -> dict[str, str]:
         # International, or US with missed nights: incremental load (Yahoo, then Massive).
         instrument.history_checked_on = None
         session.commit()
-
-        def load(symbol: str = symbol) -> None:
-            instruments.ensure_loaded(session, settings, symbol)
-            results[symbol] = f"ok: up to {market.last_stored(session, symbol)}"
-
-        guard(symbol, load)
+        try:
+            instruments.ensure_loaded(session, settings, symbol, patient=True)
+        except Exception as exc:
+            session.rollback()
+            failed[type(exc).__name__] += 1
+    results["opened"] = (
+        f"error: {failed.total()} of {len(opened)} stocks failed ({', '.join(failed)})"
+        if failed
+        else f"ok: {len(opened)} stocks"
+    )
 
     def rates() -> None:
         results["fx"] = fx.refresh_all(session)
@@ -108,7 +116,45 @@ def daily_refresh(session: Session, settings: Settings) -> dict[str, str]:
         results["alerts"] = alerts.notify_all(session, settings)
 
     guard("alerts", alert_emails)
+
+    def unused() -> None:
+        results["unused"] = forget_unused(session)
+
+    guard("unused", unused)
     return results
+
+
+# Histories kept although nobody follows, trades or holds these stocks: the last ones opened.
+KEPT_UNUSED = 700
+
+
+def forget_unused(session: Session) -> str:
+    """Clear the prices of stocks opened long ago that no user has anything to do with.
+
+    Each history takes about 160 kB of a 500 MB database. Their page still works: opening it loads
+    them again."""
+    used = (
+        select(WatchlistItem.symbol)
+        .union(select(Order.symbol), select(RealTrade.symbol), select(PriceAlert.symbol))
+        .subquery()
+    )
+    old = list(
+        session.scalars(
+            select(Instrument.symbol)
+            .where(Instrument.history_loaded_at.is_not(None), Instrument.symbol.not_in(select(used.c.symbol)))
+            .order_by(Instrument.history_loaded_at.desc())
+            .offset(KEPT_UNUSED)
+        )
+    )
+    if old:
+        session.execute(delete(DailyPrice).where(DailyPrice.symbol.in_(old)))
+        session.execute(
+            update(Instrument)
+            .where(Instrument.symbol.in_(old))
+            .values(history_loaded_at=None, history_checked_on=None)
+        )
+        session.commit()
+    return f"ok: {len(old)} histories cleared"
 
 
 def world_refresh(session: Session, _settings: Settings) -> dict[str, str]:
