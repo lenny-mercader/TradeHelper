@@ -59,28 +59,28 @@ export function WatchFilters({ rows, filters: f, onChange, onClear }: Props) {
           <input type="checkbox" checked={f.favorites} onChange={() => onChange({ ...f, favorites: !f.favorites })} />
           {t.watchTable.favoritesOnly}
         </label>
+        {countries.length > 1 && (
+          <div className="watch-countries" role="group" aria-label={t.catalog.country}>
+            {countries.map((c) => (
+              <label key={c}>
+                <input
+                  type="checkbox"
+                  checked={f.countries.includes(c)}
+                  onChange={() =>
+                    onChange({ ...f, countries: f.countries.includes(c) ? f.countries.filter((x) => x !== c) : [...f.countries, c] })
+                  }
+                />
+                {countryLabel(c)}
+              </label>
+            ))}
+          </div>
+        )}
         {countFilters(f) > 0 && (
           <button type="button" className="link" onClick={onClear}>
             {t.catalog.clearFilters}
           </button>
         )}
       </div>
-      {countries.length > 1 && (
-        <div className="watch-countries" role="group" aria-label={t.catalog.country}>
-          {countries.map((c) => (
-            <label key={c}>
-              <input
-                type="checkbox"
-                checked={f.countries.includes(c)}
-                onChange={() =>
-                  onChange({ ...f, countries: f.countries.includes(c) ? f.countries.filter((x) => x !== c) : [...f.countries, c] })
-                }
-              />
-              {countryLabel(c)}
-            </label>
-          ))}
-        </div>
-      )}
       <div className="watch-ranges">
         {RANGE_FILTERS.map((id) => {
           const label = t.watchTable.ranges[id]

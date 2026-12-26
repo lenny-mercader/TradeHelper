@@ -9002,3 +9002,47 @@ button.link.book-more {
     min-height: 0;
   }
 }
+
+/* A long list scrolls inside its frame: the titles and the sideways scrollbar stay in sight. */
+@media (min-width: 768px) {
+  .watch-wrap {
+    max-height: max(360px, calc(100vh - 360px));
+    overflow: auto;
+  }
+
+  .data.watch-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: linear-gradient(
+        color-mix(in srgb, var(--surface-2) 55%, transparent),
+        color-mix(in srgb, var(--surface-2) 55%, transparent)
+      ),
+      var(--surface);
+  }
+
+  .data.watch-table thead :is(.watch-star, .watch-stock, .watch-actions) {
+    z-index: 3;
+  }
+}
+
+.watch-filters-top .watch-countries {
+  margin: 0;
+}
+
+.watch-ranges {
+  grid-template-columns: repeat(auto-fill, minmax(216px, 1fr));
+  gap: 6px 26px;
+}
+
+.watch-ranges .screener-row {
+  grid-template-columns: 1fr 56px 56px;
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+
+.watch-ranges .screener-row input {
+  padding: 5px 6px;
+  appearance: textfield;
+}

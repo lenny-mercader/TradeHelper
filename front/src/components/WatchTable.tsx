@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useRef } from 'react'
 import { Link } from 'react-router'
 import { countryLabel } from '../countryGroups'
 import {
@@ -60,7 +60,7 @@ function cell(id: ColumnId, { quote, values }: WatchRow): ReactNode {
     case 'volume':
       return formatVolume(v)
     case 'rel_volume':
-      return <span className={v >= 2 ? 'up' : undefined}>{decimal(v, 1)}×</span>
+      return <span className={v >= 2 ? 'up' : undefined}>{v > 0 && v < 0.05 ? `< ${decimal(0.1, 1)}` : decimal(v, 1)}×</span>
     case 'cap':
       return formatCompactLocal(v, 'EUR')
     case 'range':
@@ -91,16 +91,26 @@ export function WatchTable({ rows, columns, onColumn, sort, onSort, ...actions }
   const shown = COLUMNS.map((id) => ({ id, state: columnState(columns, id) })).filter((c) => c.state !== 'hidden')
   // The session most rows describe is said once; a row from another one says its own.
   const session = mostCommonDate(rows.map((r) => r.quote.date))
+  const head = useRef<HTMLTableRowElement>(null)
+
+  /** The button just used disappears with its column's state: the keyboard goes on from the same place. */
+  function change(id: ColumnId, state: ColumnState) {
+    onColumn(id, state)
+    setTimeout(() => {
+      const title = head.current?.querySelector(`[data-column="${state === 'hidden' ? 'name' : id}"]`)
+      title?.querySelector<HTMLElement>('.sort-header, button')?.focus({ preventScroll: true })
+    })
+  }
 
   return (
     <div className="table-wrap watch-wrap">
       <table className="data follow-table watch-table">
         <thead>
-          <tr>
+          <tr ref={head}>
             <th className="watch-star">
               <span className="sr-only">{t.quoteTable.favorite}</span>
             </th>
-            <th className="left watch-stock" aria-sort={ariaSort(sort, 'name')}>
+            <th data-column="name" className="left watch-stock" aria-sort={ariaSort(sort, 'name')}>
               <SortHeader by="name" label={t.quoteTable.stock} sort={sort} onSort={onSort} />
               {session && (
                 <span className="follow-session">
@@ -112,12 +122,12 @@ export function WatchTable({ rows, columns, onColumn, sort, onSort, ...actions }
               const { short, full } = t.watchTable.columns[id]
               if (state === 'reduced') {
                 return (
-                  <th key={id} className="watch-reduced">
+                  <th key={id} data-column={id} className="watch-reduced">
                     <button
                       type="button"
                       title={t.watchTable.expand(full)}
                       aria-label={t.watchTable.expand(full)}
-                      onClick={() => onColumn(id, 'shown')}
+                      onClick={() => change(id, 'shown')}
                     >
                       <span>{short}</span>
                     </button>
@@ -125,12 +135,12 @@ export function WatchTable({ rows, columns, onColumn, sort, onSort, ...actions }
                 )
               }
               return (
-                <th key={id} className={LEFT.includes(id) ? 'left' : undefined} aria-sort={ariaSort(sort, id)}>
+                <th key={id} data-column={id} className={LEFT.includes(id) ? 'left' : undefined} aria-sort={ariaSort(sort, id)}>
                   <span className="watch-tools">
-                    <button type="button" title={t.watchTable.reduce(full)} aria-label={t.watchTable.reduce(full)} onClick={() => onColumn(id, 'reduced')}>
+                    <button type="button" title={t.watchTable.reduce(full)} aria-label={t.watchTable.reduce(full)} onClick={() => change(id, 'reduced')}>
                       –
                     </button>
-                    <button type="button" title={t.watchTable.close(full)} aria-label={t.watchTable.close(full)} onClick={() => onColumn(id, 'hidden')}>
+                    <button type="button" title={t.watchTable.close(full)} aria-label={t.watchTable.close(full)} onClick={() => change(id, 'hidden')}>
                       ×
                     </button>
                   </span>
