@@ -8,7 +8,7 @@ import { CompareToggle, FollowToggle, QuickActionsLegend } from '../components/Q
 import { Status } from '../components/Status'
 import { CONTINENTS, countryLabel } from '../countryGroups'
 import { sectorLabel } from '../sectors'
-import { formatCompactLocal, formatDate, formatEur, formatPercent, mostCommonDate, trendClass } from '../format'
+import { formatCompactEur, formatDate, formatEur, formatPercent, mostCommonDate, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useT } from '../i18n/context'
@@ -445,7 +445,7 @@ export function CatalogPage() {
                       <td className={trendClass(r.change_percent)}>
                         {formatPercent(r.change_percent)}
                       </td>
-                      <td className="muted hide-mobile">{formatCompactLocal(r.market_cap, 'EUR')}</td>
+                      <td className="muted hide-mobile">{formatCompactEur(r.market_cap)}</td>
                       {pro && (
                         <td className="muted hide-mobile">
                           {r.pe != null ? r.pe.toLocaleString(intlTag(), { maximumFractionDigits: 1 }) : '—'}

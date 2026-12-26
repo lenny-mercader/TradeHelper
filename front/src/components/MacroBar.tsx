@@ -4,13 +4,6 @@ import { Link } from 'react-router'
 import { api } from '../api'
 import { formatPercent, formatWhen, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
-import {
-  chosenCurrency,
-  DISPLAY_CURRENCIES,
-  type DisplayCurrency,
-  setChosenCurrency,
-  setRates,
-} from '../hooks/useCurrency'
 import { useProMode } from '../hooks/useProMode'
 import { useT } from '../i18n/context'
 import { intlTag } from '../i18n/locale'
@@ -45,8 +38,8 @@ function basisPoints(rate: number, changePercent: number | null): number | null 
 }
 
 /** Indices, volatility (VIX), rates, currencies and commodities under the menu, for everyone,
- * refreshed every minute (Yahoo, delayed up to ~15 min). Advanced mode adds the display currency
- * and the triggered alerts. */
+ * refreshed every minute (Yahoo, delayed up to ~15 min). Advanced mode adds the
+ * triggered alerts. */
 export function MacroBar() {
   const pro = useProMode()
   return <Bar pro={pro} />
@@ -63,11 +56,6 @@ function Bar({ pro }: { pro: boolean }) {
     return () => window.clearInterval(id)
   }, [reloadAlerts])
   const triggered = alerts.data?.filter((a) => a.triggered_on).length ?? 0
-  // Rates of the display currencies, kept for the next visits (amounts are formatted with them).
-  const fx = useApi('fx', () => api.fx())
-  useEffect(() => {
-    if (fx.data) setRates(fx.data)
-  }, [fx.data])
   const data = useApi('macro', () => api.macro(), { keepPrevious: true })
   const { reload } = data
   useEffect(() => {
@@ -79,22 +67,6 @@ function Bar({ pro }: { pro: boolean }) {
   const latest = data.data.reduce((a, q) => (q.as_of > a ? q.as_of : a), data.data[0].as_of)
   return (
     <div className="macro-bar" role="region" aria-label={t.macro.label}>
-      {pro && (
-        <select
-          className="macro-currency"
-          aria-label={t.macro.currency}
-          title={t.macro.currencyHint}
-          value={chosenCurrency()}
-          disabled={!fx.data}
-          onChange={(e) => setChosenCurrency(e.target.value as DisplayCurrency)}
-        >
-          {DISPLAY_CURRENCIES.filter((c) => c === 'EUR' || fx.data?.[c]).map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      )}
       <span className="macro-time muted">{t.macro.asOf(formatWhen(latest))}</span>
       {triggered > 0 && (
         <Link to="/profile?tab=alerts" className="macro-alerts">

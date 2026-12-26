@@ -3,7 +3,6 @@ import { SignInButton, useAuth } from '@clerk/react'
 import { useSearchParams } from 'react-router'
 import { api } from '../api'
 import { setProMode, setProUnlocked, useProMode, useProUnlocked } from '../hooks/useProMode'
-import { chosenCurrency, DISPLAY_CURRENCIES, type DisplayCurrency, setChosenCurrency } from '../hooks/useCurrency'
 import {
   CHART_RANGES,
   type ChartRangeId,
@@ -23,6 +22,7 @@ import {
 } from '../hooks/useSettings'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useT } from '../i18n/context'
+import { CurrencySelect } from '../components/CurrencySelect'
 import { LanguageSelect } from '../components/LanguagePicker'
 import { AlertList } from '../components/AlertList'
 import { Status } from '../components/Status'
@@ -167,23 +167,6 @@ function ProPanel() {
         </span>
         <input type="checkbox" checked={pro} onChange={(e) => setProMode(e.target.checked)} />
       </label>
-      <label className="setting">
-        <span>
-          <strong>{p.currency}</strong>
-          <span className="muted small">{pro ? t.macro.currencyHint : p.currencyNeedsPro}</span>
-        </span>
-        <select
-          value={chosenCurrency()}
-          disabled={!pro}
-          onChange={(e) => setChosenCurrency(e.target.value as DisplayCurrency)}
-        >
-          {DISPLAY_CURRENCIES.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </label>
     </section>
   )
 }
@@ -236,6 +219,13 @@ function DisplayPanel() {
           ))}
         </select>
       </label>
+      <div className="setting">
+        <span>
+          <strong>{p.currency}</strong>
+          <span className="muted small">{t.site.currencyHint}</span>
+        </span>
+        <CurrencySelect />
+      </div>
       <div className="setting">
         <span>
           <strong>{p.language}</strong>

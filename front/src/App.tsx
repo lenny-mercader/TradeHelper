@@ -4,6 +4,7 @@ import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { CompareTray } from './components/CompareTray'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { CurrencySelect } from './components/CurrencySelect'
 import { LanguagePicker, LanguageSelect } from './components/LanguagePicker'
 import { MacroBar } from './components/MacroBar'
 import { ModeSwitch } from './components/ModeSwitch'
@@ -164,7 +165,10 @@ function App() {
             TradingView Lightweight Charts™
           </a>
         </span>
-        <LanguageSelect />
+        <span className="site-choices">
+          <CurrencySelect />
+          <LanguageSelect />
+        </span>
       </footer>
       <CompareTray />
       <LanguagePicker />

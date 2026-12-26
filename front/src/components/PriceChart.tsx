@@ -317,7 +317,7 @@ export function PriceChart({ symbol, currency, history, live, advancedTo }: Prop
       <div className="price-chart-head">
         <div>
           <h2>
-            {view === 'candles' || (series && !series.inEur) ? t.priceChart.inQuoteCurrency(currency ?? t.stock.localCurrency) : t.priceChart.inEur}
+            {view === 'candles' || (series && !series.inEur) ? t.priceChart.inQuoteCurrency(currency ?? t.stock.localCurrency) : t.priceChart.inDisplayCurrency(displayCurrency().currency)}
           </h2>
           {change != null && (
             <span className={trendClass(change)}>
@@ -435,7 +435,7 @@ export function PriceChart({ symbol, currency, history, live, advancedTo }: Prop
               <div className="chart-tooltip">
                 <div className="muted">{tooltipLabel(p.t)}</div>
                 <strong>{money(p.value)}</strong>
-                {series.inEur && currency && currency !== 'EUR' && (
+                {series.inEur && currency && currency !== displayCurrency().currency && (
                   <div className="muted">{formatLocal(p.local, currency)}</div>
                 )}
               </div>

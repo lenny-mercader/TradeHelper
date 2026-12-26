@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api, type CryptoSort } from '../api'
 import { CompareToggle, FollowToggle, QuickActionsLegend } from '../components/QuickActions'
 import { Status } from '../components/Status'
-import { formatCompactLocal, formatEur, formatLocal, formatPercent, trendClass } from '../format'
+import { formatCompactEur, formatEur, formatLocal, formatPercent, trendClass } from '../format'
 import { CRYPTO_MARKET } from '../countryGroups'
 import { SessionInfo } from '../components/SessionInfo'
 import { useApi } from '../hooks/useApi'
@@ -168,8 +168,8 @@ export function CryptoCatalogPage() {
                       {formatEur(r.close)}
                     </td>
                     <td className={trendClass(r.change_percent)}>{formatPercent(r.change_percent)}</td>
-                    <td className="muted hide-mobile">{formatCompactLocal(r.market_cap, 'EUR')}</td>
-                    <td className="muted hide-mobile">{formatCompactLocal(r.volume, 'EUR')}</td>
+                    <td className="muted hide-mobile">{formatCompactEur(r.market_cap)}</td>
+                    <td className="muted hide-mobile">{formatCompactEur(r.volume)}</td>
                     <td className="actions-col">
                       <span className="row-actions">
                         <FollowToggle symbol={r.symbol} />

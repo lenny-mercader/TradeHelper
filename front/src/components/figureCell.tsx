@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { countryLabel } from '../countryGroups'
 import {
-  formatCompactLocal,
+  formatCompactEur,
   formatDate,
   formatEur,
   formatLocal,
@@ -38,7 +38,7 @@ export function figureCell(id: ColumnId, { quote, values }: WatchRow): ReactNode
     case 'rel_volume':
       return <span className={v >= 2 ? 'up' : undefined}>{v > 0 && v < 0.05 ? `< ${decimal(0.1, 1)}` : decimal(v, 1)}×</span>
     case 'cap':
-      return formatCompactLocal(v, 'EUR')
+      return formatCompactEur(v)
     case 'range':
       return (
         <span className="watch-range" role="img" aria-label={`${Math.round(v)} %`} title={`${Math.round(v)} %`}>

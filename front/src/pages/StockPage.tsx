@@ -28,6 +28,7 @@ import {
 } from '../format'
 import { useProMode } from '../hooks/useProMode'
 import { useApi } from '../hooks/useApi'
+import { displayCurrency } from '../hooks/useCurrency'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { usePolling } from '../hooks/usePolling'
 import { compareUrl } from '../hooks/useCompareList'
@@ -339,7 +340,7 @@ function KeyFigures({ q, profile, pro }: { q: Quote; profile?: InstrumentProfile
   const t = useT()
   const cur = q.currency
   const cells: { key: string; label: ReactNode; value: string; note?: string }[] = []
-  if (cur !== 'EUR') {
+  if (cur !== displayCurrency().currency) {
     cells.push({ key: 'local', label: t.stock.priceIn(cur ?? t.stock.localCurrency), value: formatLocal(q.close_local, cur) })
   }
   if (pro) {

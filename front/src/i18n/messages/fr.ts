@@ -29,8 +29,10 @@ export const fr = {
     signUp: 'S’inscrire',
     createAccount: 'Créer un compte',
     footer: 'Données Massive, Yahoo Finance et BCE, à titre informatif. Cours différés, aucun conseil en investissement.',
-    chartsBy: 'Graphiques :',
+    chartsBy: 'Graphiques :',
     language: 'Langue',
+    currency: 'Devise',
+    currencyHint: "Montants convertis depuis l'euro au dernier taux BCE. Les montants saisis restent en euros.",
   },
   picker: {
     // Shown in English on purpose to every first-time visitor (see LanguagePicker).
@@ -737,8 +739,6 @@ export const fr = {
   macro: {
     asOf: (time: string) => `mis à jour : ${time}`,
     bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} pb`),
-    currency: "Devise d'affichage",
-    currencyHint: "Montants convertis depuis l'euro au dernier taux BCE. Les montants saisis restent en euros.",
     label: 'Marchés en direct (différé jusqu’à 15 min)',
     names: { us10y: 'Taux US 10 ans', gold: 'Or', oil: 'Pétrole Brent' },
   },
@@ -750,7 +750,6 @@ export const fr = {
     proSwitch: 'Mode avancé activé',
     proSwitchHint: 'Comme l’interrupteur à côté du nom du site.',
     currency: 'Devise d’affichage',
-    currencyNeedsPro: 'Disponible quand le mode avancé est activé.',
     price: 'Cours à privilégier',
     priceHint:
       'Utilisé partout sur le site quand la bourse est ouverte. Une fois fermée, c’est toujours la clôture officielle. Restent en direct : les cryptomonnaies, la barre des marchés, les alertes et les courbes à l’heure ou à la minute.',
@@ -830,7 +829,7 @@ export const fr = {
     },
     stepLabel: 'Durée de chaque bougie',
     steps: { '1m': '1 min', '5m': '5 min', '15m': '15 min', '60m': '1 h', '1d': '1 j', '1wk': '1 sem.', '1mo': '1 mois' },
-    inEur: 'Cours en EUR',
+    inDisplayCurrency: (c: string) => `Cours en ${c}`,
     inQuoteCurrency: (c: string) => `Cours en ${c} (devise de cotation)`,
     label: 'Période du graphique',
     loading: 'Chargement du graphique…',
@@ -951,7 +950,7 @@ export const fr = {
     table: 'Vue d’ensemble',
     charts: 'Graphiques',
     loadingCharts: 'Chargement des graphiques…',
-    introBefore: 'Toutes les valeurs sont en euros, au taux BCE de chaque séance. La meilleure performance de chaque période est ',
+    introBefore: 'Performances en euros, au taux BCE de chaque séance. La meilleure performance de chaque période est ',
     introHighlighted: 'surlignée',
     introAfter: '.',
     add: 'Ajouter une action à comparer…',
@@ -974,7 +973,7 @@ export const fr = {
       low: 'Plus bas sur 1 an',
     },
     hints: {
-      close: 'Cours de clôture de la dernière séance, converti en euros.',
+      close: 'Cours de clôture de la dernière séance, converti dans la devise d’affichage.',
       volatility:
         'Ampleur habituelle des variations, ramenée à un an. Plus elle est faible, plus l’action est calme. Ce n’est ni bon ni mauvais : c’est le niveau de risque, donc aucune n’est surlignée.',
       high: 'Plus haut cours de clôture des 52 dernières semaines.',

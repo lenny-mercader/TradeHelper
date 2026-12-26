@@ -31,6 +31,8 @@ export const es: Messages = {
     footer: 'Datos de Massive, Yahoo Finance y el BCE, a título informativo. Cotizaciones diferidas, sin asesoramiento de inversión.',
     chartsBy: 'Gráficos:',
     language: 'Idioma',
+    currency: 'Moneda',
+    currencyHint: "Importes convertidos desde el euro al último tipo del BCE. Los importes que introduce siguen en euros.",
   },
   picker: {
     title: 'Choose your language',
@@ -734,8 +736,6 @@ export const es: Messages = {
   macro: {
     asOf: (time: string) => `actualizado: ${time}`,
     bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} pb`),
-    currency: "Moneda de visualización",
-    currencyHint: "Importes convertidos desde el euro al último tipo del BCE. Los importes que introduce siguen en euros.",
     label: 'Mercados ahora (diferido hasta 15 min)',
     names: { us10y: 'Bono EE. UU. 10 años', gold: 'Oro', oil: 'Petróleo Brent' },
   },
@@ -747,7 +747,6 @@ export const es: Messages = {
     proSwitch: 'Modo avanzado activado',
     proSwitchHint: 'Igual que el interruptor junto al nombre del sitio.',
     currency: 'Moneda de visualización',
-    currencyNeedsPro: 'Disponible con el modo avanzado activado.',
     price: 'Precio preferido',
     priceHint:
       'Se usa en todo el sitio mientras la bolsa está abierta. Una vez cerrada, es siempre el cierre oficial. Siguen en directo: las criptomonedas, la barra de mercados, las alertas y los gráficos por hora o por minuto.',
@@ -827,7 +826,7 @@ export const es: Messages = {
     },
     stepLabel: 'Duración de cada vela',
     steps: { '1m': '1 min', '5m': '5 min', '15m': '15 min', '60m': '1 h', '1d': '1 d', '1wk': '1 sem.', '1mo': '1 mes' },
-    inEur: 'Cotización en EUR',
+    inDisplayCurrency: (c: string) => `Cotización en ${c}`,
     inQuoteCurrency: (c: string) => `Cotización en ${c} (moneda de cotización)`,
     label: 'Periodo del gráfico',
     loading: 'Cargando el gráfico…',
@@ -948,7 +947,7 @@ export const es: Messages = {
     table: 'Resumen',
     charts: 'Gráficos',
     loadingCharts: 'Cargando los gráficos…',
-    introBefore: 'Todos los valores están en euros, al tipo del BCE de cada sesión. El mejor rendimiento de cada periodo está ',
+    introBefore: 'Rendimientos en euros, al tipo del BCE de cada sesión. El mejor rendimiento de cada periodo está ',
     introHighlighted: 'resaltado',
     introAfter: '.',
     add: 'Añadir una acción para comparar…',
@@ -971,7 +970,7 @@ export const es: Messages = {
       low: 'Mínimo de 1 año',
     },
     hints: {
-      close: 'Precio de cierre de la última sesión, convertido a euros.',
+      close: 'Precio de cierre de la última sesión, convertido a la moneda de visualización.',
       volatility:
         'Amplitud habitual de las variaciones, llevada a un año. Cuanto más baja, más tranquila es la acción. No es ni buena ni mala: es el nivel de riesgo, por eso ninguna se resalta.',
       high: 'Precio de cierre más alto de las últimas 52 semanas.',

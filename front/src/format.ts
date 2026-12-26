@@ -38,7 +38,7 @@ const tiny = (currency: string) =>
     new Intl.NumberFormat(tag, { style: 'currency', currency, maximumSignificantDigits: 4 }),
   )
 
-/** An amount in EUR, shown in pro mode's display currency when one is chosen (see useCurrency). */
+/** An amount in EUR, shown in the display currency (see useCurrency). */
 export function formatEur(n: number | null | undefined) {
   if (n == null) return DASH
   const { currency, rate } = displayCurrency()
@@ -123,6 +123,12 @@ export function formatCompactLocal(n: number | null | undefined, currency: strin
     // unknown code: keep it as is
   }
   return `${amount} ${symbol}`
+}
+
+/** A large amount in EUR (market cap), shown in the display currency. */
+export function formatCompactEur(n: number | null | undefined) {
+  const { currency, rate } = displayCurrency()
+  return formatCompactLocal(n == null ? n : n * rate, currency)
 }
 
 export const formatDate = (iso: string | null | undefined) =>

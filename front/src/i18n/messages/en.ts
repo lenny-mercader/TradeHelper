@@ -30,6 +30,8 @@ export const en: Messages = {
     footer: 'Data from Massive, Yahoo Finance and the ECB, for information only. Delayed prices, no investment advice.',
     chartsBy: 'Charts:',
     language: 'Language',
+    currency: 'Currency',
+    currencyHint: "Amounts converted from euros at the latest ECB rate. Amounts you enter stay in euros.",
   },
   picker: {
     title: 'Choose your language',
@@ -733,8 +735,6 @@ export const en: Messages = {
   macro: {
     asOf: (time: string) => `updated ${time}`,
     bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} bp`),
-    currency: "Display currency",
-    currencyHint: "Amounts converted from euros at the latest ECB rate. Amounts you enter stay in euros.",
     label: 'Markets now (delayed up to 15 min)',
     names: { us10y: 'US 10-year yield', gold: 'Gold', oil: 'Brent oil' },
   },
@@ -746,7 +746,6 @@ export const en: Messages = {
     proSwitch: 'Advanced mode on',
     proSwitchHint: 'Same as the switch next to the site’s name.',
     currency: 'Display currency',
-    currencyNeedsPro: 'Available when advanced mode is on.',
     price: 'Preferred price',
     priceHint:
       'Used across the site while an exchange is open. Once it is closed, it is always the official close. Always live: cryptocurrencies, the market bar, alerts and hourly or minute charts.',
@@ -826,7 +825,7 @@ export const en: Messages = {
     },
     stepLabel: 'Length of each bar',
     steps: { '1m': '1 min', '5m': '5 min', '15m': '15 min', '60m': '1 h', '1d': '1 d', '1wk': '1 wk', '1mo': '1 mo' },
-    inEur: 'Price in EUR',
+    inDisplayCurrency: (c: string) => `Price in ${c}`,
     inQuoteCurrency: (c: string) => `Price in ${c} (trading currency)`,
     label: 'Chart period',
     loading: 'Loading the chart…',
@@ -947,7 +946,7 @@ export const en: Messages = {
     table: 'Overview',
     charts: 'Charts',
     loadingCharts: 'Loading the charts…',
-    introBefore: 'All values are in euros, at each session’s ECB rate. The best performance of each period is ',
+    introBefore: 'Performance in euros, at each session’s ECB rate. The best performance of each period is ',
     introHighlighted: 'highlighted',
     introAfter: '.',
     add: 'Add a stock to compare…',
@@ -970,7 +969,7 @@ export const en: Messages = {
       low: '1-year low',
     },
     hints: {
-      close: 'Closing price of the last session, converted to euros.',
+      close: 'Closing price of the last session, converted to the display currency.',
       volatility:
         'Usual size of the moves, scaled to one year. The lower it is, the calmer the stock. Neither good nor bad: it is the level of risk, so none is highlighted.',
       high: 'Highest closing price of the last 52 weeks.',

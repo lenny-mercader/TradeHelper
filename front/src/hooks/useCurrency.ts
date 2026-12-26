@@ -1,7 +1,5 @@
-import { isProMode } from './useProMode'
-
-/** Pro mode's display currency: amounts are computed in EUR and shown converted at the latest
- * ECB rate (GET /api/market/fx). Both kept in the browser; outside pro mode everything stays EUR. */
+/** The display currency, for everyone: amounts are computed in EUR and shown converted at the latest
+ * ECB rate (GET /api/market/fx). Both kept in the browser. */
 export const DISPLAY_CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'JPY', 'CAD'] as const
 export type DisplayCurrency = (typeof DISPLAY_CURRENCIES)[number]
 
@@ -27,7 +25,7 @@ export function chosenCurrency(): DisplayCurrency {
 /** The currency amounts are shown in now, and units of it per euro (1 for EUR). */
 export function displayCurrency(): { currency: DisplayCurrency; rate: number } {
   const rate = rates[chosen]
-  if (chosen === 'EUR' || !rate || !isProMode()) return { currency: 'EUR', rate: 1 }
+  if (chosen === 'EUR' || !rate) return { currency: 'EUR', rate: 1 }
   return { currency: chosen, rate }
 }
 

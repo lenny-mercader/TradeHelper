@@ -16,7 +16,7 @@ function wanted(): boolean {
 }
 
 function apply() {
-  // No document in unit tests (format.ts reads the mode through useCurrency).
+  // No document in unit tests.
   if (typeof document === 'undefined') return
   document.documentElement.dataset.mode = unlocked && wanted() ? 'pro' : 'beginner'
   listeners.forEach((l) => l())

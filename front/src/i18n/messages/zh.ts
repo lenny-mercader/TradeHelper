@@ -29,6 +29,8 @@ export const zh: Messages = {
     footer: '数据来自 Massive、Yahoo Finance 和欧洲央行，仅供参考。行情有延迟，不构成投资建议。',
     chartsBy: '图表：',
     language: '语言',
+    currency: '货币',
+    currencyHint: "金额按欧洲央行最新汇率从欧元换算。您输入的金额仍以欧元计。",
   },
   picker: {
     title: 'Choose your language',
@@ -709,8 +711,6 @@ export const zh: Messages = {
   macro: {
     asOf: (time: string) => `${time} 更新`,
     bp: (n: number | null) => (n == null ? '—' : `${n > 0 ? '+' : ''}${num(n)} 基点`),
-    currency: "显示货币",
-    currencyHint: "金额按欧洲央行最新汇率从欧元换算。您输入的金额仍以欧元计。",
     label: '市场行情（延迟最多 15 分钟）',
     names: { us10y: '美国 10 年期国债收益率', gold: '黄金', oil: '布伦特原油' },
   },
@@ -722,7 +722,6 @@ export const zh: Messages = {
     proSwitch: '已开启高级模式',
     proSwitchHint: '与网站名称旁的开关相同。',
     currency: '显示货币',
-    currencyNeedsPro: '开启高级模式后可用。',
     price: '优先显示的价格',
     priceHint:
       '交易所开盘期间在全站使用。收盘后始终显示官方收盘价。加密货币、市场栏、提醒以及小时和分钟图表始终为实时行情。',
@@ -801,7 +800,7 @@ export const zh: Messages = {
     },
     stepLabel: '每根 K 线的时长',
     steps: { '1m': '1 分钟', '5m': '5 分钟', '15m': '15 分钟', '60m': '1 小时', '1d': '1 天', '1wk': '1 周', '1mo': '1 月' },
-    inEur: '欧元价格',
+    inDisplayCurrency: (c: string) => `${c}价格`,
     inQuoteCurrency: (c: string) => `${c}价格（报价货币）`,
     label: '图表时段',
     loading: '正在加载图表…',
@@ -922,7 +921,7 @@ export const zh: Messages = {
     table: '概览',
     charts: '图表',
     loadingCharts: '正在加载图表…',
-    introBefore: '所有数值均以欧元计，按各交易日的欧洲央行汇率换算。每个时期的最佳表现已',
+    introBefore: '涨跌幅以欧元计，按各交易日的欧洲央行汇率换算。每个时期的最佳表现已',
     introHighlighted: '高亮显示',
     introAfter: '。',
     add: '添加要对比的股票…',
@@ -944,7 +943,7 @@ export const zh: Messages = {
       low: '1 年最低',
     },
     hints: {
-      close: '最近一个交易日的收盘价，已换算为欧元。',
+      close: '最近一个交易日的收盘价，已换算为显示货币。',
       volatility: '价格波动的常见幅度，按年计算。越低股票越平稳。这无所谓好坏，只代表风险水平，因此不作高亮。',
       high: '过去 52 周的最高收盘价。',
       low: '过去 52 周的最低收盘价。',

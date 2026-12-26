@@ -3067,6 +3067,18 @@ button[class*='cl-'] {
   margin: 0;
 }
 
+/* The credits wrap; the currency and the language stay on the right. */
+.site-footer > .muted {
+  flex: 1 1 300px;
+  max-width: 90ch;
+}
+
+.site-choices {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
 .language-select {
   display: inline-flex;
   align-items: center;
@@ -5154,17 +5166,6 @@ body:has(.compare-tray) main {
 
 .macro-time {
   flex: none;
-}
-
-.macro-currency {
-  flex: none;
-  padding: 1px 4px;
-  font: inherit;
-  font-weight: 600;
-  color: var(--ink);
-  background: transparent;
-  border: 1px solid var(--grid);
-  border-radius: 4px;
 }
 
 .macro-item {

@@ -2,6 +2,7 @@ import { type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import type { Position } from '../api'
 import { formatDate, formatEur, formatLocal, formatPercent, formatQuantity, formatRatio, formatWhen, trendClass } from '../format'
+import { displayCurrency } from '../hooks/useCurrency'
 import { useT } from '../i18n/context'
 import { CompareToggle } from './QuickActions'
 import { Term } from './Term'
@@ -136,7 +137,7 @@ export function Positions({
                     >
                       {live && p.live_as_of && <span className="live-dot" aria-hidden="true" />}
                       {formatEur(p.close)}
-                      {p.currency !== 'EUR' && <div className="muted small">{formatLocal(p.close_local, p.currency)}</div>}
+                      {p.currency !== displayCurrency().currency && <div className="muted small">{formatLocal(p.close_local, p.currency)}</div>}
                     </td>
                   )}
                   <td>

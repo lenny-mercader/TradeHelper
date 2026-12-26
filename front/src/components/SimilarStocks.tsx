@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { api } from '../api'
 import { countryLabel } from '../countryGroups'
-import { formatCompactLocal, formatPercent, trendClass } from '../format'
+import { formatCompactEur, formatPercent, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
 import { useT } from '../i18n/context'
 import { compareUrl } from '../hooks/useCompareList'
@@ -68,7 +68,7 @@ export function SimilarStocks({ symbol, sector, country }: Props) {
               <span className="muted" title={r.name ?? undefined}>{r.name ?? ''}</span>
             </Link>
             <span className={trendClass(r.change_percent)}>{formatPercent(r.change_percent)}</span>
-            <span className="muted small">{formatCompactLocal(r.market_cap, 'EUR')}</span>
+            <span className="muted small">{formatCompactEur(r.market_cap)}</span>
             <span className="row-actions">
               <FollowToggle symbol={r.symbol} />
               <CompareToggle symbol={r.symbol} />
