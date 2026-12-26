@@ -6,7 +6,8 @@ honestly instead of spoofing a browser.
 
 Feeds added by users are fetched with `public_only=True`: the server must not be usable to reach
 addresses that are not on the public internet (localhost, the cloud provider's private network,
-metadata services...). Every hop of a redirect is checked again.
+metadata services...). Every hop of a redirect is checked again, and the connection goes to the very
+address that was checked: a name that changes its answer in between leads nowhere.
 """
 
 import asyncio
@@ -20,8 +21,10 @@ import httpx
 
 USER_AGENT = "TradeHelper-RSS-Reader/1.0 (+https://trade-helper-rho.vercel.app)"
 TIMEOUT_S = 10
+TOTAL_TIMEOUT_S = 25  # redirects included: a feed sent drop by drop must not hold on for ever
 MAX_BYTES = 3_000_000  # larger than any real feed: stops a huge or endless download
 MAX_REDIRECTS = 3
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")
 
 
 class FeedError(Exception):
@@ -52,6 +55,15 @@ def is_web_url(url: str | None) -> bool:
     return parsed.scheme in ("http", "https") and bool(parsed.host)
 
 
+def _is_public(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    if not ip.is_global or ip.is_multicast:
+        return False
+    # IPv6 addresses that carry an IPv4 one, which a gateway would lead to.
+    if isinstance(ip, ipaddress.IPv6Address):
+        return ip not in _NAT64 and ip.sixtofour is None and ip.teredo is None
+    return True
+
+
 def check_address(url: str) -> httpx.URL:
     """Shape checks that need no network: http(s), a host name, the default ports, no login."""
     try:
@@ -66,39 +78,47 @@ def check_address(url: str) -> httpx.URL:
         ip = ipaddress.ip_address(parsed.host)
     except ValueError:
         return parsed  # a host name: resolved and checked before connecting
-    if not ip.is_global:
+    if not _is_public(ip):
         raise UnsafeUrlError("private_address")
     return parsed
 
 
-async def _check_public(url: httpx.URL) -> None:
+async def _check_public(url: httpx.URL) -> str:
+    """The address to connect to, once every one the name gives is known to be public."""
     loop = asyncio.get_running_loop()
     try:
         infos = await loop.getaddrinfo(url.host, url.port or 443, type=socket.SOCK_STREAM)
     except OSError:
         raise FeedError("unknown_host") from None
-    for info in infos:
-        address = ipaddress.ip_address(str(info[4][0]).split("%")[0])
-        if not address.is_global:
-            raise UnsafeUrlError("private_address")
+    found = [ipaddress.ip_address(str(info[4][0]).split("%")[0]) for info in infos]
+    if not found or not all(_is_public(ip) for ip in found):
+        raise UnsafeUrlError("private_address")
+    return str(min(found, key=lambda ip: ip.version))  # IPv4 first: not every host has IPv6
 
 
 async def _download(client: httpx.AsyncClient, url: str, public_only: bool) -> bytes:
     current = check_address(url) if public_only else httpx.URL(url)
     for _ in range(MAX_REDIRECTS + 1):
+        target, headers, extensions = current, {"User-Agent": USER_AGENT}, {}
         if public_only:
-            await _check_public(current)
+            # The name still goes in the Host header and in the certificate check.
+            target = current.copy_with(host=await _check_public(current))
+            headers["Host"] = current.netloc.decode("ascii")
+            extensions["sni_hostname"] = current.raw_host.decode("ascii")
+            # Connections are pooled by address: never one opened for another name there.
+            headers["Connection"] = "close"
         try:
             async with client.stream(
                 "GET",
-                current,
-                headers={"User-Agent": USER_AGENT},
+                target,
+                headers=headers,
+                extensions=extensions,
                 timeout=TIMEOUT_S,
                 follow_redirects=False,
             ) as response:
                 if response.is_redirect and "location" in response.headers:
-                    target = current.join(response.headers["location"])
-                    current = check_address(str(target)) if public_only else target
+                    following = current.join(response.headers["location"])
+                    current = check_address(str(following)) if public_only else following
                     continue
                 response.raise_for_status()
                 body = bytearray()
@@ -134,7 +154,12 @@ async def read(
 ) -> Feed:
     """The feed's title, site and language, and up to `limit` entries: title, url,
     published_at (UTC or None), image_url (or None). Links that are not http(s) are dropped."""
-    parsed = feedparser.parse(await _download(client, url, public_only))
+    try:
+        async with asyncio.timeout(TOTAL_TIMEOUT_S):
+            content = await _download(client, url, public_only)
+    except TimeoutError:
+        raise FeedError("too_slow") from None
+    parsed = feedparser.parse(content)
     if parsed.bozo and not parsed.entries:
         raise FeedError("flux illisible")
     if not parsed.entries:

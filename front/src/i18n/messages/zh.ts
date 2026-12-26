@@ -1165,6 +1165,7 @@ export const zh: Messages = {
     not_enough_shares: () => '成交时投资组合中的股份不足。',
     not_followed: () => '您没有关注这只股票。',
     too_many_favorites: (p: Params) => `最多 ${num(p.max)} 只收藏：请先取消一只。`,
+    too_many_followed: (p: Params) => `最多关注 ${num(p.max)} 只股票：请先移除一只。`,
     invalid_symbol: () => '代码无效',
     unknown_symbol: () => '未知代码',
     source_unavailable: () => '数据源不可用',

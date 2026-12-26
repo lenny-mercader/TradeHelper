@@ -1201,6 +1201,7 @@ export const fr = {
     not_enough_shares: () => 'Plus assez d’actions en portefeuille à l’exécution.',
     not_followed: () => 'Cette action n’est pas suivie.',
     too_many_favorites: (p: Params) => `Maximum ${num(p.max)} favoris : retirez-en un d’abord.`,
+    too_many_followed: (p: Params) => `Maximum ${num(p.max)} actions suivies : retirez-en une d’abord.`,
     invalid_symbol: () => 'Symbole invalide',
     unknown_symbol: () => 'Symbole inconnu',
     source_unavailable: () => 'Source de données indisponible',

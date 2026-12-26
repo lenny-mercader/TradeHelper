@@ -3,7 +3,9 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 from starlette.routing import Route
 
 from app import mcp_server
@@ -24,6 +26,7 @@ from app.routers import (
     watchlist,
     webhooks,
 )
+from app.services.instruments import InvalidSymbolError
 
 BACK_DIR = Path(__file__).resolve().parent.parent
 
@@ -43,6 +46,23 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="TradeHelper API", lifespan=lifespan)
+
+
+@app.exception_handler(InvalidSymbolError)
+@app.exception_handler(DataError)
+async def impossible_value(request: Request, exc: Exception) -> JSONResponse:
+    """A symbol that cannot exist, a number too big for its column, a null character in a text."""
+    return JSONResponse({"detail": "Invalid value"}, status_code=422)
+
+
+@app.middleware("http")
+async def nothing_kept_by_default(request: Request, call_next):
+    """Answers are only stored (browser, Vercel's network) when their route says so (deps.cache_for):
+    all the others may hold somebody's own data."""
+    response = await call_next(request)
+    response.headers.setdefault("Cache-Control", "private, no-store")
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    return response
 
 
 @app.get("/api/health", tags=["health"])

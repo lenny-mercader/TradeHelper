@@ -1197,6 +1197,7 @@ export const es: Messages = {
     not_enough_shares: () => 'Ya no quedaban suficientes acciones en cartera al ejecutarse.',
     not_followed: () => 'Esta acción no está en seguimiento.',
     too_many_favorites: (p: Params) => `Máximo ${num(p.max)} favoritas: quite una primero.`,
+    too_many_followed: (p: Params) => `Máximo ${num(p.max)} acciones seguidas: quite una primero.`,
     invalid_symbol: () => 'Símbolo no válido',
     unknown_symbol: () => 'Símbolo desconocido',
     source_unavailable: () => 'Fuente de datos no disponible',

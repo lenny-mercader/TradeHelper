@@ -1196,6 +1196,7 @@ export const ru: Messages = {
     not_enough_shares: () => 'На момент исполнения в портфеле не хватило акций.',
     not_followed: () => 'Вы не следите за этой акцией.',
     too_many_favorites: (p: Params) => `Не более ${num(p.max)} избранных: сначала уберите одну.`,
+    too_many_followed: (p: Params) => `Не более ${num(p.max)} отслеживаемых акций: сначала уберите одну.`,
     invalid_symbol: () => 'Неверный тикер',
     unknown_symbol: () => 'Неизвестный тикер',
     source_unavailable: () => 'Источник данных недоступен',

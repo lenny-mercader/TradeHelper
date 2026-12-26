@@ -17,6 +17,7 @@ from app.services.quotes import build_quote, with_live
 router = APIRouter(prefix="/watchlist", tags=["watchlist"])
 
 MAX_FAVORITES = 5
+MAX_FOLLOWED = 500  # each followed stock is refreshed by the daily jobs
 
 
 @router.get("")
@@ -42,6 +43,18 @@ def list_figures(session: SessionDep, user_id: CurrentUser, closing: ClosingDep)
 
 @router.post("/{symbol}")
 def follow(symbol: str, session: SessionDep, settings: SettingsDep, user_id: CurrentUser) -> Quote:
+    count = session.scalar(
+        select(func.count()).select_from(WatchlistItem).where(WatchlistItem.user_id == user_id)
+    )
+    if count >= MAX_FOLLOWED:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            {
+                "code": "too_many_followed",
+                "params": {"max": MAX_FOLLOWED},
+                "message": f"At most {MAX_FOLLOWED} followed stocks",
+            },
+        )
     instrument = load_instrument(session, settings, symbol)
     session.execute(
         insert(WatchlistItem)

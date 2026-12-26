@@ -221,6 +221,14 @@ def custom_feed_id(url: str) -> str:
 
 # Process-wide cache: {address: (fetched_at, Feed or error code)}. Lost on restart.
 _cache: dict[str, tuple[dt.datetime, Feed | str]] = {}
+MAX_CACHED_FEEDS = 500  # users add addresses of their own: the oldest leave
+
+
+def _keep(url: str, at: dt.datetime, feed: Feed | str) -> None:
+    _cache.pop(url, None)
+    _cache[url] = (at, feed)
+    while len(_cache) > MAX_CACHED_FEEDS:
+        _cache.pop(next(iter(_cache)))
 
 
 async def _refresh(
@@ -250,8 +258,8 @@ async def _feeds(urls: set[str], public_only: set[str] = frozenset()) -> dict[st
             # A transient failure keeps the previous (stale but non-empty) result when one exists.
             if isinstance(feed, str) and previous and isinstance(previous[1], Feed):
                 continue
-            _cache[url] = (now, feed)
-    return {u: _cache[u][1] for u in urls}
+            _keep(url, now, feed)
+    return {u: _cache[u][1] if u in _cache else "unavailable" for u in urls}
 
 
 def _articles(feeds: list[Feed], limit: int) -> list[NewsArticle]:
@@ -365,7 +373,7 @@ async def inspect_feed(url: str) -> Feed:
     """Read an address typed by a user (public internet only). Raises FeedError."""
     async with httpx.AsyncClient() as client:
         feed = await read(client, url, MAX_CACHED_ARTICLES, public_only=True)
-    _cache[url] = (dt.datetime.now(dt.UTC), feed)
+    _keep(url, dt.datetime.now(dt.UTC), feed)
     return feed
 
 

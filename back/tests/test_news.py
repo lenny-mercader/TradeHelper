@@ -34,9 +34,10 @@ def client(handler) -> httpx.AsyncClient:
 def fake_dns(monkeypatch, table: dict[str, str]):
     """Resolve host names from `table` instead of the network, with the real IP checks."""
 
-    async def check(url: httpx.URL) -> None:
+    async def check(url: httpx.URL) -> str:
         if not ipaddress.ip_address(table[url.host]).is_global:
             raise rss.UnsafeUrlError("private_address")
+        return table[url.host]
 
     monkeypatch.setattr(rss, "_check_public", check)
 
@@ -69,6 +70,9 @@ def test_addresses_that_are_not_plain_web_addresses_are_refused(url):
         "http://192.168.1.1/",
         "http://[::1]/",
         "http://0.0.0.0/",
+        "http://224.0.0.1/",
+        "http://[64:ff9b::7f00:1]/",
+        "http://[2002:7f00:1::]/",
     ],
 )
 def test_private_ip_addresses_are_refused(url):
@@ -103,7 +107,7 @@ def test_a_redirect_to_a_private_address_is_refused(monkeypatch):
     fake_dns(monkeypatch, {"news.example": "93.184.216.34", "inside.example": "10.1.2.3"})
 
     def handler(request):
-        if request.url.host == "news.example":
+        if request.headers["host"] == "news.example":
             return httpx.Response(302, headers={"location": "http://inside.example/secret"})
         return httpx.Response(200, text=RSS)
 
@@ -115,12 +119,43 @@ def test_a_redirect_to_a_public_address_is_followed(monkeypatch):
     fake_dns(monkeypatch, {"old.example": "93.184.216.34", "new.example": "93.184.216.35"})
 
     def handler(request):
-        if request.url.host == "old.example":
+        if request.headers["host"] == "old.example":
             return httpx.Response(301, headers={"location": "https://new.example/rss"})
         return httpx.Response(200, text=RSS)
 
     feed = run(rss.read(client(handler), "https://old.example/rss", 10, public_only=True))
     assert len(feed.entries) == 2
+
+
+def test_the_connection_goes_to_the_address_that_was_checked(monkeypatch):
+    """A name answering a public address, then a private one, must not lead inside."""
+    answers = iter(["93.184.216.34", "127.0.0.1"])
+    asked = []
+
+    async def resolve(self, host, port, **_):
+        return [(2, 1, 6, "", (next(answers), port))]
+
+    monkeypatch.setattr(asyncio.BaseEventLoop, "getaddrinfo", resolve)
+
+    def handler(request):
+        asked.append(request)
+        return httpx.Response(200, text=RSS)
+
+    run(rss.read(client(handler), "https://rebind.example/rss", 10, public_only=True))
+    assert [r.url.host for r in asked] == ["93.184.216.34"]
+    assert asked[0].headers["host"] == "rebind.example"
+    assert asked[0].extensions["sni_hostname"] == "rebind.example"  # the certificate is checked for it
+
+
+def test_a_feed_sent_drop_by_drop_is_given_up(monkeypatch):
+    monkeypatch.setattr(rss, "TOTAL_TIMEOUT_S", 0.05)
+
+    async def handler(request):
+        await asyncio.sleep(5)
+        return httpx.Response(200, text=RSS)
+
+    with pytest.raises(rss.FeedError, match="too_slow"):
+        run(rss.read(client(handler), "https://example.com/slow", 10))
 
 
 def test_endless_redirects_stop():

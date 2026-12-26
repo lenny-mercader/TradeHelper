@@ -1196,6 +1196,7 @@ export const en: Messages = {
     not_enough_shares: () => 'Not enough shares in the portfolio at execution.',
     not_followed: () => 'This stock is not followed.',
     too_many_favorites: (p: Params) => `At most ${num(p.max)} favorites: remove one first.`,
+    too_many_followed: (p: Params) => `At most ${num(p.max)} followed stocks: remove one first.`,
     invalid_symbol: () => 'Invalid symbol',
     unknown_symbol: () => 'Unknown symbol',
     source_unavailable: () => 'Data source unavailable',
