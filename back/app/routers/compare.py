@@ -5,8 +5,8 @@ from sqlalchemy.orm import Session
 
 from app.config import Settings
 from app.routers.deps import DAILY, SessionDep, SettingsDep, shared_cache
-from app.schemas import CompareRow
-from app.services import instruments, metrics
+from app.schemas import CompareRow, WatchFigures
+from app.services import instruments, metrics, watch_figures
 from app.services.memo import ttl_cache
 from app.services.performance import load_all
 
@@ -24,6 +24,13 @@ ERRORS = {
 def _complete(rows: list[CompareRow]) -> bool:
     """A data source failure may be gone on the next try: don't keep such answers."""
     return all(r.error != ERRORS["source_unavailable"] for r in rows)
+
+
+def _wanted(symbols: str) -> tuple[str, ...]:
+    wanted = tuple(dict.fromkeys(s.strip().upper() for s in symbols.split(",") if s.strip()))
+    if not wanted or len(wanted) > MAX_SYMBOLS:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Give 1 to {MAX_SYMBOLS} symbols")
+    return wanted
 
 
 @ttl_cache(DAILY, keep=_complete)
@@ -57,11 +64,19 @@ def compare(
     response: Response,
     symbols: Annotated[str, Query(description="Comma-separated, e.g. AAPL,MC.PA")],
 ) -> list[CompareRow]:
-    wanted = tuple(dict.fromkeys(s.strip().upper() for s in symbols.split(",") if s.strip()))
-    if not wanted or len(wanted) > MAX_SYMBOLS:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, f"Give 1 to {MAX_SYMBOLS} symbols")
+    wanted = _wanted(symbols)
 
     rows = _compare(session, settings, wanted)
     if _complete(rows):
         shared_cache(response, DAILY)
     return rows
+
+
+@router.get("/compare/figures")
+def compare_figures(
+    session: SessionDep,
+    symbols: Annotated[str, Query(description="Comma-separated, e.g. AAPL,MC.PA")],
+) -> list[WatchFigures]:
+    """The advanced comparison: valuation, company and dates, from what is stored only. A stock
+    never opened is missing here until /compare has loaded it."""
+    return watch_figures.load(session, _wanted(symbols))

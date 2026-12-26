@@ -19,3 +19,15 @@ export function assignSlot(
   for (let slot = 0; slot < SERIES_SLOTS; slot++) if (!used.has(slot)) return slot
   return null
 }
+
+/** Slots for the current selection: stored ones when still free, otherwise the first free one. */
+export function resolveSlots(selected: string[], stored: Record<string, number>): Record<string, number> {
+  const slots = { ...stored }
+  const placed: string[] = []
+  for (const symbol of selected) {
+    const slot = assignSlot(symbol, slots, placed)
+    if (slot !== null) slots[symbol] = slot
+    placed.push(symbol)
+  }
+  return slots
+}

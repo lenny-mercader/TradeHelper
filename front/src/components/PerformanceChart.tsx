@@ -11,7 +11,7 @@ import {
 } from 'recharts'
 import type { Performance, Period } from '../api'
 import { percentTicks } from '../chartTicks'
-import { formatDate, formatPercent, formatPercentAxis } from '../format'
+import { formatDate, formatPercent, formatPercentAxis, trendClass } from '../format'
 import { coded } from '../i18n/errors'
 import { useT } from '../i18n/context'
 import { Status } from './Status'
@@ -26,6 +26,10 @@ type Props = {
   onPeriodChange: (period: Period) => void
   /** CSS color of each symbol's line (colors follow the symbol, not its position). */
   colorOf: (symbol: string) => string
+  /** A comparison: the tooltip gives every stock on the pointed day, best first. */
+  together?: boolean
+  /** The curve to bring forward (its stock is pointed at elsewhere on the page). */
+  active?: string | null
 }
 
 type Row = { date: string } & Record<string, number | null | string>
@@ -34,7 +38,7 @@ type Row = { date: string } & Record<string, number | null | string>
  * Cumulative change (EUR, %) of several instruments over a period, on one shared axis.
  * Reusable: the watchlist chart today, the comparator later.
  */
-export function PerformanceChart({ symbols, data, period, onPeriodChange, colorOf }: Props) {
+export function PerformanceChart({ symbols, data, period, onPeriodChange, colorOf, together = false, active: brought = null }: Props) {
   const t = useT()
   const [hovered, setHovered] = useState<number | null>(null)
 
@@ -120,6 +124,25 @@ export function PerformanceChart({ symbols, data, period, onPeriodChange, colorO
               <Tooltip
                 cursor={{ stroke: 'var(--muted)', strokeDasharray: '3 3' }}
                 content={({ active, payload, label }) => {
+                  if (together) {
+                    const row = active ? rows.find((r) => r.date === label) : undefined
+                    if (!row) return null
+                    const values = series
+                      .map((s, j) => ({ symbol: s.symbol, value: row[`s${j}`] }))
+                      .filter((v): v is { symbol: string; value: number } => typeof v.value === 'number')
+                      .sort((a, b) => b.value - a.value)
+                    return (
+                      <div className="chart-tooltip chart-tooltip-list">
+                        <div className="muted">{formatDate(String(label))}</div>
+                        {values.map((v) => (
+                          <div key={v.symbol}>
+                            <span className="swatch" style={{ background: colorOf(v.symbol) }} /> {v.symbol}
+                            <strong className={trendClass(v.value)}>{formatPercent(v.value)}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  }
                   if (!active || hovered === null || !payload) return null
                   const s = series[hovered]
                   const item = payload.find((p) => p.dataKey === `s${hovered}`)
@@ -142,7 +165,8 @@ export function PerformanceChart({ symbols, data, period, onPeriodChange, colorO
                   dataKey={`s${j}`}
                   name={s.symbol}
                   stroke={colorOf(s.symbol)}
-                  strokeWidth={2}
+                  strokeWidth={brought === s.symbol ? 3 : 2}
+                  strokeOpacity={brought && brought !== s.symbol ? 0.22 : 1}
                   dot={false}
                   activeDot={hovered === j ? { r: 4 } : false}
                   isAnimationActive={false}

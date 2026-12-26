@@ -626,32 +626,6 @@ button.link:hover:not(:disabled) {
   text-overflow: ellipsis;
 }
 
-.compare thead th {
-  vertical-align: top;
-  color: var(--text);
-  font-weight: 600;
-}
-
-.compare thead .name {
-  max-width: 160px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--muted);
-  font-weight: 400;
-  font-size: 0.8rem;
-}
-
-.compare tbody th {
-  text-align: left;
-  color: var(--muted);
-  font-weight: 500;
-}
-
-.compare td.best {
-  background: var(--best);
-  font-weight: 600;
-}
-
 /* Stock page */
 .stock-header {
   display: flex;
@@ -2625,37 +2599,6 @@ button.link.read-more:hover:not(:disabled) {
   margin: 28px 0;
 }
 
-/* Compare table */
-.compare thead th {
-  padding-top: 16px;
-  padding-bottom: 14px;
-  font-size: 0.95rem;
-  letter-spacing: 0.02em;
-  text-transform: none;
-}
-
-.compare thead th a {
-  font-weight: 600;
-}
-
-.compare thead .name {
-  max-width: 220px;
-  margin-left: auto;
-  margin-top: 2px;
-  font-size: 0.8rem;
-  letter-spacing: normal;
-  text-transform: none;
-}
-
-.compare tbody th {
-  font-weight: 400;
-}
-
-.compare td.best {
-  background: var(--best);
-  box-shadow: inset 2px 0 0 var(--up);
-}
-
 /* Empty states */
 .empty-state {
   max-width: 560px;
@@ -3225,16 +3168,10 @@ button.link.reset-filters:hover:not(:disabled) {
   table-layout: fixed;
 }
 
-.data.compare tbody th,
-.data.compare thead th:first-child {
-  width: 230px;
-}
-
 .best-swatch {
   padding: 1px 6px;
   background: var(--best);
-  box-shadow: inset 2px 0 0 var(--up);
-  border-radius: 2px;
+  border-radius: 6px;
 }
 
 .news-row-top {
@@ -4100,15 +4037,6 @@ button.catalog-continent-toggle {
 }
 .similar-list li.similar-head span:first-child { text-align: left; }
 
-/* Comparator: the remove button is a real 24 px target next to the symbol (D1). */
-button.quick-action.compare-remove {
-  width: 24px;
-  height: 24px;
-  margin-left: 6px;
-  font-size: 0.9rem;
-  vertical-align: middle;
-}
-
 /* A label with an explanation on hover: dotted underline, help cursor (H1). */
 .has-hint {
   text-decoration: underline dotted;
@@ -4613,40 +4541,6 @@ main > p,
 }
 
 @media (max-width: 767px) {
-  /* Comparator: values keep a readable width and the table scrolls inside its frame; the
-     criterion names stay pinned on the left so each row remains identifiable (M1, M10). */
-  .data.compare {
-    table-layout: auto;
-  }
-
-  .data.compare tbody th,
-  .data.compare thead th:first-child {
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    width: 116px;
-    min-width: 116px;
-    max-width: 116px;
-    white-space: normal;
-    background: var(--surface);
-    box-shadow: 1px 0 0 var(--grid);
-  }
-
-  .data.compare td,
-  .data.compare thead th:not(:first-child) {
-    min-width: 92px;
-    white-space: nowrap;
-  }
-
-  .compare thead .name {
-    max-width: 92px;
-  }
-
-  .data.compare .compare-remove {
-    width: 36px;
-    height: 36px;
-  }
-
   .compare-tabs button,
   .segmented button {
     min-height: 44px;
@@ -5777,27 +5671,6 @@ main h1:not(.sr-only) {
 
 .data tbody tr:hover {
   background: var(--hover);
-}
-
-/* The comparison table keeps its values next to their labels: as wide as its columns need,
-   not stretched across the page when only one or two stocks are compared. */
-.table-wrap:has(> .data.compare) {
-  width: fit-content;
-  max-width: 100%;
-}
-
-.data.compare {
-  width: auto;
-  table-layout: auto;
-}
-
-.data.compare th:first-child {
-  min-width: 240px;
-}
-
-.data.compare thead th:not(:first-child),
-.data.compare td {
-  min-width: 150px;
 }
 
 /* Buttons: the ink pill lifts slightly under the pointer; quiet, no movement for reduced motion. */
@@ -8028,8 +7901,7 @@ button.link.book-more {
   .book .data th.book-nowrap {
     white-space: normal;
     overflow-wrap: break-word;
-    hyphens: auto;
-  }
+    }
 
   .book .book-dense td.left:nth-child(2) {
     white-space: normal;
@@ -9147,5 +9019,409 @@ button.link.book-more {
   .topbar .account button {
     padding-inline: 14px;
     letter-spacing: 0.05em;
+  }
+}
+
+/* ---- Comparator: the stocks, their curves whole on the first screen, then the figures ---- */
+
+.cmp-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.cmp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cmp-chips li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 4px 0 13px;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  background: var(--surface);
+  border: 1px solid var(--grid);
+  border-radius: 999px;
+  transition: border-color 0.15s;
+}
+
+.cmp-chips li:is(:hover, :focus-within) {
+  border-color: var(--own);
+}
+
+/* The stock's color, the one of its curve. */
+.cmp-chips li::before,
+.cmp-table tbody th::before,
+.cmp-block thead th:not(:first-child)::before {
+  content: '';
+  flex: none;
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  background: var(--own);
+  border-radius: 50%;
+}
+
+.cmp-chips a {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.cmp-chips button.link {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  color: var(--muted);
+}
+
+.cmp-chips button.link:hover {
+  color: var(--down);
+}
+
+.cmp-bar > .search {
+  flex: 1 1 220px;
+  max-width: 340px;
+}
+
+.cmp-bar > .search input {
+  min-height: 38px;
+  padding-block: 6px;
+}
+
+.cmp-clear {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.cmp .perf-chart > .toolbar {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.cmp .perf-chart > .toolbar > .muted {
+  font-size: 0.82rem;
+}
+
+/* The compare bar above already names the curves. */
+.cmp .chart-legend {
+  display: none;
+}
+
+.cmp .perf-chart-plot {
+  height: clamp(250px, calc(100vh - 530px), 480px);
+  min-height: 0;
+  font-size: 0.8rem;
+}
+
+:root[data-mode='pro'] .cmp .perf-chart-plot {
+  height: clamp(260px, calc(100vh - 430px), 560px);
+}
+
+.chart-tooltip-list > div:not(:first-child) {
+  display: grid;
+  grid-template-columns: 9px 1fr auto;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The best performance of a period. */
+.cmp-best {
+  display: inline-block;
+  margin: -3px -8px;
+  padding: 3px 8px;
+  font-weight: 600;
+  background: var(--best);
+  border-radius: 6px;
+}
+
+.cmp-table-wrap {
+  margin: 14px 0 0;
+}
+
+.data.cmp-table td,
+.data.cmp-table th {
+  padding: 9px 14px;
+}
+
+.data.cmp-table tbody th {
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.cmp-table tbody th::before {
+  margin-right: 12px;
+}
+
+.cmp-table tbody th a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  vertical-align: middle;
+  color: inherit;
+}
+
+.cmp-table tbody th a span {
+  font-size: 0.78rem;
+}
+
+.cmp-table tbody th a .cmp-name {
+  max-width: 250px;
+  overflow: hidden;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  color: var(--text);
+}
+
+.cmp-table a:hover .cmp-name {
+  color: var(--accent);
+}
+
+.cmp-range {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.cmp-note {
+  margin: 12px 0 0;
+}
+
+/* Advanced mode: the blocks fill the columns the window allows, none taller than it needs. */
+.cmp-sheet {
+  columns: calc(170px + 97px * var(--stocks)) auto;
+  column-gap: 14px;
+  margin-top: 14px;
+}
+
+.cmp-block {
+  overflow-x: auto;
+  margin-bottom: 14px;
+  background: var(--surface);
+  border: 1px solid var(--grid);
+  border-radius: var(--radius);
+  break-inside: avoid;
+}
+
+/* The same widths in every block: a stock keeps its place from one to the next. */
+.cmp-block .data {
+  width: 100%;
+  min-width: calc(150px + 95px * var(--stocks));
+  table-layout: fixed;
+  font-size: 0.83rem;
+}
+
+.cmp-block .data thead th:first-child {
+  width: calc(100% / (1 + 0.55 * var(--stocks)));
+}
+
+.cmp-block .data th,
+.cmp-block .data td {
+  padding: 7px 6px;
+}
+
+.cmp-block .data thead th {
+  text-align: right;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.cmp-block .data thead th:first-child {
+  color: var(--accent);
+  text-align: left;
+}
+
+.cmp-block thead th::before {
+  margin-right: 6px;
+}
+
+.cmp-block .data tbody th {
+  white-space: normal;
+  line-height: 1.3;
+  font-weight: 400;
+  text-align: left;
+  color: var(--muted);
+}
+
+.cmp-block .data :is(thead, tbody) th:first-child {
+  padding-left: 10px;
+}
+
+.cmp-block .data :is(th, td):last-child {
+  padding-right: 10px;
+}
+
+.cmp-block .data tbody td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+.cmp-block .data td.cmp-text {
+  font-size: 0.76rem;
+}
+
+.cmp-block .cmp-best {
+  margin: -2px -6px;
+  padding: 2px 6px;
+}
+
+@media (max-width: 1199px) {
+  .data.cmp-table {
+    font-size: 0.88rem;
+  }
+
+  .data.cmp-table td,
+  .data.cmp-table th {
+    padding-inline: 10px;
+  }
+
+  /* The year: its low and high under the bar. */
+  .cmp-range {
+    display: inline-grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px 12px;
+    font-size: 0.76rem;
+  }
+
+  .cmp-range .watch-range {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .cmp-range > :last-child {
+    text-align: right;
+  }
+}
+
+@media (max-width: 999px) {
+  .data.cmp-table {
+    font-size: 0.84rem;
+  }
+
+  .data.cmp-table td,
+  .data.cmp-table th {
+    padding-inline: 7px;
+  }
+
+  .cmp-table tbody th::before {
+    margin-right: 9px;
+  }
+
+  .cmp-table tbody th a {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .cmp-table tbody th a .cmp-name {
+    max-width: 140px;
+  }
+}
+
+@media (max-width: 767px) {
+  .cmp .page-head {
+    gap: 10px;
+  }
+
+  .cmp-bar {
+    margin: 10px 0;
+  }
+
+  /* Two stocks a line, so the curves stay near the top. */
+  .cmp-chips {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .cmp-chips li {
+    gap: 5px;
+    min-width: 0;
+    padding: 0 0 0 9px;
+    font-size: 0.79rem;
+    white-space: nowrap;
+  }
+
+  .cmp-chips a {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .cmp-chips li,
+  .cmp-bar > .search input {
+    min-height: 44px;
+  }
+
+  .cmp-chips button.link {
+    min-width: 26px;
+    min-height: 42px;
+    margin-left: auto;
+  }
+
+  .cmp-bar > .search {
+    max-width: none;
+  }
+
+  /* What the percentages are goes under the curves. */
+  .cmp .perf-chart {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cmp .perf-chart > .toolbar {
+    display: contents;
+  }
+
+  .cmp .perf-chart > .toolbar > .segmented {
+    align-self: flex-start;
+    margin-bottom: 8px;
+  }
+
+  .cmp .perf-chart > .toolbar > .muted {
+    order: 1;
+    margin-top: 8px;
+  }
+
+  .cmp .perf-chart-plot,
+  :root[data-mode='pro'] .cmp .perf-chart-plot {
+    height: clamp(210px, calc(100vh - 610px), 420px);
+  }
+
+  /* The stock stays while its figures scroll. */
+  .data.cmp-table :is(thead th:first-child, tbody th),
+  .cmp-block .data :is(thead, tbody) th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface);
+  }
+
+  .cmp-table tbody th a .cmp-name {
+    max-width: 96px;
+  }
+
+  .cmp-block .data {
+    min-width: calc(122px + 98px * var(--stocks));
+  }
+
+  .cmp-block .data thead th:first-child {
+    width: 122px;
+    white-space: normal;
   }
 }

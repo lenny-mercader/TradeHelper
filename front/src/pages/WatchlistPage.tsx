@@ -2,7 +2,7 @@ import { useAuth } from '@clerk/react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, type Period, type Quote } from '../api'
-import { assignSlot, SERIES_SLOTS, seriesColor } from '../chartColors'
+import { assignSlot, resolveSlots, SERIES_SLOTS, seriesColor } from '../chartColors'
 import { ColumnPicker } from '../components/ColumnPicker'
 import { PerformanceChart } from '../components/PerformanceChart'
 import { QuoteTable } from '../components/QuoteTable'
@@ -58,18 +58,6 @@ type ViewState = {
 
 // Not persisted on purpose: the page always opens on the list, whatever was last chosen.
 const DEFAULT_VIEW: ViewState = { selected: null, period: '1Y', slots: {} }
-
-/** Slots for the current selection: stored ones when still free, otherwise the first free one. */
-function resolveSlots(selected: string[], stored: Record<string, number>) {
-  const slots: Record<string, number> = { ...stored }
-  const placed: string[] = []
-  for (const symbol of selected) {
-    const slot = assignSlot(symbol, slots, placed)
-    if (slot !== null) slots[symbol] = slot
-    placed.push(symbol)
-  }
-  return slots
-}
 
 function ChartView({
   quotes,

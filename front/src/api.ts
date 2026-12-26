@@ -576,6 +576,8 @@ export const api = {
     ),
   compare: (symbols: string[]) =>
     request<CompareRow[]>(`/api/compare?symbols=${enc(symbols.join(','))}`),
+  compareFigures: (symbols: string[]) =>
+    request<WatchFigures[]>(`/api/compare/figures?symbols=${enc(symbols.join(','))}`),
   performance: (symbols: string[], period: Period) =>
     request<Performance>(`/api/performance?symbols=${enc(symbols.join(','))}&period=${period}`),
   news: (limit: number) => request<NewsFeed[]>(`/api/news?limit=${limit}`),

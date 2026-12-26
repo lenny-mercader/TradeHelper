@@ -1,15 +1,17 @@
-import { lazy, Suspense, useEffect } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { api, type CompareRow } from '../api'
-import { Hint } from '../components/Hint'
-import { SearchBox } from '../components/SearchBox'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
+import { api, type Period } from '../api'
+import { resolveSlots, seriesColor } from '../chartColors'
+import { CompareBar } from '../components/CompareBar'
+import { CompareSheet } from '../components/CompareSheet'
+import { CompareTable } from '../components/CompareTable'
+import { PerformanceChart } from '../components/PerformanceChart'
 import { Status } from '../components/Status'
-import { formatEur, formatPercent, formatRatio, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
 import { COMPARE_MAX, useCompareList } from '../hooks/useCompareList'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
+import { useProMode } from '../hooks/useProMode'
 import { useT } from '../i18n/context'
-import type { Messages } from '../i18n/messages/fr'
 
 // The trading grid (and its chart library) is only downloaded when the Graphiques tab opens.
 const ChartGrid = lazy(() => import('../components/trading/ChartGrid').then((m) => ({ default: m.ChartGrid })))
@@ -22,32 +24,6 @@ const SUGGESTIONS = [
   { label: 'LVMH · Hermès · Kering', symbols: ['MC.PA', 'RMS.PA', 'KER.PA'] },
   { label: 'Toyota · Tesla · BYD', symbols: ['TM', 'TSLA', '1211.HK'] },
 ]
-
-type Metric = {
-  /** Label in t.compare.metrics, hint (H1, on hover / focus) in t.compare.hints. */
-  id: keyof Messages['compare']['metrics']
-  value: (r: CompareRow) => number | null
-  format: (n: number | null) => string
-  colored?: boolean
-  best?: 'max' | 'min'
-}
-
-const METRICS: Metric[] = [
-  { id: 'close', value: (r) => r.close, format: formatEur },
-  { id: 'perf1m', value: (r) => r.perf_1m, format: formatPercent, colored: true, best: 'max' },
-  { id: 'perf1y', value: (r) => r.perf_1y, format: formatPercent, colored: true, best: 'max' },
-  { id: 'perf5y', value: (r) => r.perf_5y, format: formatPercent, colored: true, best: 'max' },
-  // No "best" volatility: a calmer stock is not a better one, just a different risk.
-  { id: 'volatility', value: (r) => r.volatility_1y, format: formatRatio },
-  { id: 'high', value: (r) => r.high_52w, format: formatEur },
-  { id: 'low', value: (r) => r.low_52w, format: formatEur },
-]
-
-function bestValue(rows: CompareRow[], metric: Metric): number | null {
-  const values = rows.map(metric.value).filter((v): v is number => v != null)
-  if (!metric.best || values.length < 2) return null
-  return metric.best === 'max' ? Math.max(...values) : Math.min(...values)
-}
 
 export function ComparePage() {
   const t = useT()
@@ -76,8 +52,25 @@ export function ComparePage() {
   }, [urlKey])
   const key = symbols.join(',')
   const view = params.get('view') === 'charts' ? 'charts' : 'table'
-  // The comparison table is only computed when shown (it loads every stock server-side).
-  const data = useApi(view === 'table' && key ? key : null, () => api.compare(symbols))
+  const pro = useProMode()
+  const [period, setPeriod] = useState<Period>('1Y')
+  const [pointed, setPointed] = useState<string | null>(null)
+  // A stock keeps its color while others come and go.
+  const [stored, setStored] = useState<Record<string, number>>({})
+  const slots = resolveSlots(symbols, stored)
+  if (symbols.some((s) => slots[s] !== stored[s])) setStored(slots)
+  const colorOf = (symbol: string) => seriesColor(slots[symbol] ?? 0)
+
+  // Only asked for when shown: the server loads every stock.
+  const overview = view === 'table' && key
+  const data = useApi(overview ? key : null, () => api.compare(symbols), { keepPrevious: true })
+  const curves = useApi(overview ? `${key}|${period}` : null, () => api.performance(symbols, period), { keepPrevious: true })
+  // The answers of the previous selection stay while the new ones load, without what was removed.
+  const rows = symbols.flatMap((s) => (data.data ?? []).filter((r) => r.symbol === s))
+  const shown = curves.data && { ...curves.data, series: curves.data.series.filter((s) => symbols.includes(s.symbol)) }
+  // After the comparison, which loads the stocks never opened: these figures only read what is stored.
+  const ready = pro && rows.length === symbols.length && !data.loading
+  const figures = useApi(overview && ready ? `figures|${key}` : null, () => api.compareFigures(symbols), { keepPrevious: true })
 
   const setSymbols = (next: string[]) => {
     compare.set(next)
@@ -92,7 +85,6 @@ export function ComparePage() {
     if (next === 'charts') p.view = 'charts'
     setParams(p)
   }
-  const rows = data.data ?? []
 
   const tabs = (
     <div className="segmented compare-tabs" role="group" aria-label={t.compare.viewLabel}>
@@ -120,25 +112,20 @@ export function ComparePage() {
   }
 
   return (
-    <>
+    <div className="cmp">
       <div className="page-head">
         <h1>{t.compare.title}</h1>
         {tabs}
       </div>
-      <p className="muted">
-        {t.compare.introBefore}
-        <span className="best-swatch">{t.compare.introHighlighted}</span>
-        {t.compare.introAfter}
-      </p>
 
-      <div className="toolbar">
-        {symbols.length < MAX && (
-          <SearchBox
-            placeholder={t.compare.add}
-            onSelect={(r) => !symbols.includes(r.symbol) && setSymbols([...symbols, r.symbol])}
-          />
-        )}
-      </div>
+      <CompareBar
+        symbols={symbols}
+        onChange={setSymbols}
+        names={Object.fromEntries(rows.map((r) => [r.symbol, r.name]))}
+        colorOf={colorOf}
+        changes={Object.fromEntries((shown?.series ?? []).map((s) => [s.symbol, s.values.findLast((v) => v !== null) ?? null]))}
+        onPoint={setPointed}
+      />
 
       {symbols.length === 0 && (
         <div className="empty-state">
@@ -157,83 +144,37 @@ export function ComparePage() {
           </div>
         </div>
       )}
-      <Status
-        loading={data.loading}
-        error={data.error}
-        loadingText={t.compare.computing}
-      />
 
-      {rows.length === 1 && (
-        <p className="muted small hint">{t.compare.addAnother}</p>
+      {symbols.length > 0 && (
+        <>
+          <PerformanceChart
+            symbols={symbols}
+            data={{ data: shown, loading: curves.loading, error: curves.error }}
+            period={period}
+            onPeriodChange={setPeriod}
+            colorOf={colorOf}
+            together
+            active={pointed}
+          />
+          <Status loading={data.loading && rows.length === 0} error={data.error} loadingText={t.compare.computing} />
+          {rows.length > 0 &&
+            (pro ? (
+              <CompareSheet rows={rows} figures={figures.data ?? []} colorOf={colorOf} onPoint={setPointed} />
+            ) : (
+              <CompareTable rows={rows} colorOf={colorOf} onPoint={setPointed} />
+            ))}
+          {figures.error && <p className="muted small">{t.compare.sheetFailed}</p>}
+          {rows.length === 1 && <p className="muted small">{t.compare.addAnother}</p>}
+          {rows.length > 1 && (
+            <p className="muted small cmp-note">
+              {t.compare.introBefore}
+              <span className="best-swatch">{t.compare.introHighlighted}</span>
+              {t.compare.introAfter}
+              {pro && ` ${t.compare.sheetNote}`}
+            </p>
+          )}
+        </>
       )}
-      {rows.length > 0 && (
-        <div className="table-wrap">
-          <table className="data compare">
-            <caption className="sr-only">{t.compare.caption}</caption>
-            <thead>
-              <tr>
-                <th scope="col">
-                  <span className="sr-only">{t.compare.criterion}</span>
-                </th>
-                {rows.map((r) => (
-                  <th key={r.symbol} scope="col">
-                    <Link to={`/stock/${encodeURIComponent(r.symbol)}`}>{r.symbol}</Link>
-                    <button
-                      type="button"
-                      className="quick-action compare-remove"
-                      aria-label={t.compare.removeLabel(r.symbol)}
-                      title={t.compare.remove}
-                      onClick={() => setSymbols(symbols.filter((s) => s !== r.symbol))}
-                    >
-                      ×
-                    </button>
-                    <div className="name" title={r.name ?? undefined}>
-                      {r.name ?? ''}
-                    </div>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {METRICS.map((m) => {
-                const best = bestValue(rows, m)
-                return (
-                  <tr key={m.id}>
-                    <th scope="row">
-                      {t.compare.hints[m.id] ? <Hint text={t.compare.hints[m.id]!}>{t.compare.metrics[m.id]}</Hint> : t.compare.metrics[m.id]}
-                    </th>
-                    {rows.map((r) => {
-                      const v = m.value(r)
-                      const classes = [
-                        m.colored ? trendClass(v) : '',
-                        best !== null && v === best ? 'best' : '',
-                      ].join(' ')
-                      return (
-                        <td key={r.symbol} className={classes}>
-                          {r.error ? (
-                            m === METRICS[0] ? (
-                              <span className="muted" title={r.error}>
-                                {t.compare.unavailable}
-                              </span>
-                            ) : (
-                              ''
-                            )
-                          ) : (
-                            <>
-                              {m.format(v)}
-                              {best !== null && v === best && <span className="sr-only">{t.compare.best}</span>}
-                            </>
-                          )}
-                        </td>
-                      )
-                    })}
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </>
+    </div>
   )
 }
