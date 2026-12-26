@@ -526,8 +526,27 @@ const json = (body: unknown): RequestInit => ({
   body: JSON.stringify(body),
 })
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+
+/** Wait before asking again, in ms. */
+const RETRY_AFTER = 1000
+
+/** The relay in front of the server failed (a restart, a cut connection). The server's own errors
+ * are JSON: asking again would not change them. */
+const relayFailed = (res: Response) =>
+  [502, 503, 504].includes(res.status) &&
+  !res.headers.get('content-type')?.includes('application/json')
+
+/** `fetch`, asked once more when the relay failed. Reads only: an order or a trade whose answer got
+ * lost may have been saved, and must not be sent twice. */
+async function fetchOnceMore(path: string, init?: RequestInit): Promise<Response> {
   const res = await fetch(path, init)
+  if ((init?.method ?? 'GET') !== 'GET' || !relayFailed(res)) return res
+  await new Promise((resolve) => setTimeout(resolve, RETRY_AFTER))
+  return fetch(path, init)
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetchOnceMore(path, init)
   if (!res.ok) {
     let detail = `HTTP ${res.status}`
     try {
