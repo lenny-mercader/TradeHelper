@@ -15,7 +15,11 @@ export function useApi<T>(
   const [version, setVersion] = useState(0)
 
   useEffect(() => {
-    if (key === null) return
+    if (key === null) {
+      // Nothing is asked for any more (signed out, say): the next user must not see the last answer.
+      setState(null)
+      return
+    }
     let cancelled = false
     fetcher()
       .then((data) => !cancelled && setState({ key, data }))
@@ -35,7 +39,7 @@ export function useApi<T>(
   const current = state && state.key === key ? state : null
   return {
     // keepPrevious: the last result stays on screen while the next key loads (no flash).
-    data: current?.data ?? (keepPrevious ? state?.data : undefined),
+    data: current?.data ?? (keepPrevious && key !== null ? state?.data : undefined),
     error: current?.error,
     loading: key !== null && current === null,
     reload,

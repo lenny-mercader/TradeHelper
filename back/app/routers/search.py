@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, Response
 from sqlalchemy import case, func, or_, select
 
+from app import limits
 from app.models import Instrument
 from app.providers import yahoo
 from app.providers.common import ProviderError
@@ -59,10 +60,12 @@ def search(
     ]
 
     try:
+        if not limits.remote_searches.take():
+            raise ProviderError("too many searches")
         remote = yahoo.search(query)
         shared_cache(response, SEARCH)  # not when Yahoo failed: the next try may get more
     except ProviderError:
-        remote = []  # Yahoo blocked or down: local results only
+        remote = []  # Yahoo blocked, down or asked too much: local results only
     seen = {r.symbol for r in results}
     for item in remote:
         if item["symbol"] not in seen and len(results) < TOTAL_LIMIT:

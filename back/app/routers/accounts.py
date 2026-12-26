@@ -16,6 +16,7 @@ from app.models import Account, Instrument, RealTrade
 from app.routers.deps import ClosingDep, SessionDep, SettingsDep, load_instrument
 from app.schemas import PositionOut
 from app.services import real, real_history, risk
+from app.services.profile import user_settings
 
 router = APIRouter(prefix="/accounts", tags=["accounts"])
 
@@ -134,6 +135,7 @@ def list_accounts(session: SessionDep, user_id: CurrentUser) -> list[AccountOut]
 
 @router.post("", response_model=AccountOut, status_code=status.HTTP_201_CREATED)
 def create_account(body: AccountIn, session: SessionDep, user_id: CurrentUser) -> AccountOut:
+    user_settings(session, user_id, lock=True)  # two at once: counted one after the other
     if len(real.accounts(session, user_id)) >= real.MAX_ACCOUNTS:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -372,5 +374,7 @@ def import_trade_republic(
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"code": e.code, "params": {}, "message": str(e)}
         ) from e
+    except real.TradeError as e:
+        raise _error(e) from e
     session.commit()
     return ImportOut(**vars(result))

@@ -2,11 +2,15 @@
 
 import datetime as dt
 import re
+import threading
+import time
 from dataclasses import dataclass
 
 from sqlalchemy import delete, func, or_, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app import limits
 from app.config import Settings
 from app.models import DailyPrice, Instrument
 from app.providers import yahoo
@@ -21,6 +25,26 @@ SYMBOL_RE = re.compile(r"^[A-Z0-9.\-^=&]{1,32}$")
 
 # Massive free tier serves 2 years of daily history.
 MASSIVE_HISTORY = dt.timedelta(days=730)
+
+# One load of a given stock at a time: its page asks for several things at once.
+_loading = [threading.Lock() for _ in range(64)]
+# Loads at the same time: the others wait a little, then are refused, so that a slow Yahoo never
+# occupies every thread of the server.
+_slots = threading.BoundedSemaphore(8)
+SLOT_WAIT = 10
+# What Yahoo did not know or give is not asked again right away. {what: until when}
+RETRY_AFTER = 600
+_failed: dict[str, float] = {}
+
+
+def _remember_failure(what: str) -> None:
+    if len(_failed) >= 5000:
+        _failed.clear()
+    _failed[what] = time.monotonic() + RETRY_AFTER
+
+
+def _failed_lately(what: str) -> bool:
+    return time.monotonic() < _failed.get(what, 0)
 
 
 class InvalidSymbolError(ValueError):
@@ -41,7 +65,7 @@ def save_bars(session: Session, bars: list[Bar]) -> None:
 
 
 def _fetch(
-    instrument: Instrument | None, symbol: str, start: dt.date, settings: Settings
+    instrument: Instrument | None, symbol: str, start: dt.date, settings: Settings, patient: bool
 ) -> tuple[list[Bar], yahoo.History | None]:
     """Yahoo first (worldwide, 5 years); Massive as fallback for US-listed symbols."""
     try:
@@ -54,36 +78,76 @@ def _fetch(
         massive_start = max(start, today - MASSIVE_HISTORY)
         try:
             with MassiveClient(settings.massive_api_key) as massive:
+                massive.patient = patient
                 return massive.daily_range(symbol, massive_start, today), None
         except ProviderError:
             raise yahoo_error from None
 
 
-def ensure_loaded(session: Session, settings: Settings, symbol: str) -> Instrument:
+def _up_to_date(instrument: Instrument | None) -> bool:
+    return bool(
+        instrument and instrument.history_loaded_at and instrument.history_checked_on == dt.date.today()
+    )
+
+
+def ensure_loaded(
+    session: Session, settings: Settings, symbol: str, *, visited: bool = False, patient: bool = False
+) -> Instrument:
     """Return the instrument with its history loaded and updated today.
 
     Raises NotFoundError for unknown symbols and ProviderError when every source failed
     (only if nothing is stored yet: stale data is better than no data).
+
+    `visited`: asked for by someone on the site, where stocks never opened before are limited
+    (limits.new_stocks). `patient`: a job, which can wait its turn with the data sources.
     """
     symbol = normalize_symbol(symbol)
     instrument = session.get(Instrument, symbol)
-    today = dt.date.today()
-
-    if instrument and instrument.history_loaded_at and instrument.history_checked_on == today:
+    if not _up_to_date(instrument):
+        if _failed_lately(symbol):
+            raise NotFoundError("Unknown symbol")
+        session.commit()  # gives the database connection back while we wait for Yahoo
+        loading = _loading[hash(symbol) % len(_loading)]
+        if not loading.acquire(timeout=2 * SLOT_WAIT):
+            raise ProviderError("still loading")
+        try:
+            instrument = session.get(Instrument, symbol, populate_existing=True)
+            if not _up_to_date(instrument):
+                if visited and not (instrument and instrument.history_loaded_at) and not limits.new_stocks.take():
+                    raise ProviderError("too many new stocks today")
+                if not _slots.acquire(timeout=None if patient else SLOT_WAIT):
+                    raise ProviderError("too many stocks loading")
+                try:
+                    instrument = _load(session, settings, symbol, instrument, patient)
+                except NotFoundError:
+                    _remember_failure(symbol)
+                    raise
+                finally:
+                    _slots.release()
+            _ensure_profile(session, instrument)
+        finally:
+            loading.release()
+    else:
         _ensure_profile(session, instrument)
-        return instrument
+    return instrument
 
+
+def _load(
+    session: Session, settings: Settings, symbol: str, instrument: Instrument | None, patient: bool
+) -> Instrument:
+    today = dt.date.today()
     full_start = today - dt.timedelta(days=365 * settings.history_years)
     last = session.scalar(select(func.max(DailyPrice.date)).where(DailyPrice.symbol == symbol))
     full = instrument is None or instrument.history_loaded_at is None or last is None
     start = full_start if full else last
+    session.commit()
 
     try:
-        bars, meta = _fetch(instrument, symbol, start, settings)
+        bars, meta = _fetch(instrument, symbol, start, settings, patient)
         if not full and meta and meta.split_after_start:
             # Split since the last update: stored bars are on the old scale, reload everything.
             full = True
-            bars, meta = _fetch(instrument, symbol, full_start, settings)
+            bars, meta = _fetch(instrument, symbol, full_start, settings, patient)
     except ProviderError:
         if instrument and instrument.history_loaded_at:
             instrument.history_checked_on = today
@@ -92,8 +156,9 @@ def ensure_loaded(session: Session, settings: Settings, symbol: str) -> Instrume
         raise
 
     if instrument is None:
-        instrument = Instrument(symbol=symbol)
-        session.add(instrument)
+        # A job may have added it meanwhile.
+        session.execute(insert(Instrument).values(symbol=symbol).on_conflict_do_nothing())
+        instrument = session.get_one(Instrument, symbol)
     if meta:
         instrument.name = instrument.name or meta.name
         instrument.exchange = instrument.exchange or meta.exchange
@@ -111,24 +176,25 @@ def ensure_loaded(session: Session, settings: Settings, symbol: str) -> Instrume
     save_bars(session, bars)
     session.commit()
     fx.ensure_currency(session, instrument.currency)
-    _ensure_profile(session, instrument)
     return instrument
 
 
 def _ensure_profile(session: Session, instrument: Instrument) -> None:
     """Best-effort, once per instrument: a failure never blocks showing the price. Checks
     `profile` itself (not just `profile_loaded_at`): a symbol that only ever got an empty
-    result (Yahoo can return a thin dict with no exception) keeps retrying on a later view
-    instead of staying stuck on it forever."""
+    result (Yahoo can return a thin dict with no exception) is tried again
+    on a later view (RETRY_AFTER) instead of staying stuck on it forever."""
     # ETF profiles loaded before they had the fund's own figures are fetched again, once.
     outdated = instrument.type == "ETF" and "fund" not in (instrument.profile or {})
-    if instrument.profile and not outdated:
+    if (instrument.profile and not outdated) or _failed_lately(f"profile {instrument.symbol}"):
         return
+    session.commit()
     try:
         instrument.profile = yahoo.fetch_profile(instrument.symbol)
         instrument.profile_loaded_at = dt.datetime.now(dt.UTC)
         session.commit()
     except ProviderError:
+        _remember_failure(f"profile {instrument.symbol}")
         session.rollback()
         if instrument.profile:
             # Yahoo down: don't ask again on every view, the monthly refresh will.

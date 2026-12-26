@@ -41,7 +41,7 @@ def load_all(session: Session, settings: Settings, symbols: list[str]) -> list[I
     found: list[Instrument | str] = []
     for symbol in symbols:
         try:
-            found.append(instruments.ensure_loaded(session, settings, symbol))
+            found.append(instruments.ensure_loaded(session, settings, symbol, visited=True))
         except InvalidSymbolError:
             found.append("invalid_symbol")
         except NotFoundError:

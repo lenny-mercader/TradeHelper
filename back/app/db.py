@@ -9,7 +9,15 @@ from app.config import get_settings
 
 @lru_cache
 def get_engine() -> Engine:
-    return create_engine(get_settings().sqlalchemy_url, pool_pre_ping=True)
+    return create_engine(
+        get_settings().sqlalchemy_url,
+        pool_pre_ping=True,
+        # As many as the requests answered at once (40 threads), or nearly; past that, a quick
+        # refusal rather than half a minute of silence.
+        pool_size=10,
+        max_overflow=20,
+        pool_timeout=10,
+    )
 
 
 def get_session() -> Iterator[Session]:

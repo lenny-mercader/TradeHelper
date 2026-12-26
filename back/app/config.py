@@ -1,6 +1,11 @@
+import os
 from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+# Set by Render on its servers: the site itself, not someone's computer.
+ON_RENDER = os.environ.get("RENDER") == "true"
 
 
 class Settings(BaseSettings):
@@ -16,8 +21,8 @@ class Settings(BaseSettings):
     # Origins allowed to use a Clerk session token (Clerk's CSRF recommendation).
     # Override with a JSON list, e.g. AUTHORIZED_PARTIES='["https://example.com"]'.
     authorized_parties: list[str] = [
-        "http://localhost:5173",
         "https://trade-helper-rho.vercel.app",
+        *([] if ON_RENDER else ["http://localhost:5173"]),
     ]
 
     # Who signs the user in for an AI assistant connected to /mcp (public: every visitor's browser knows it).

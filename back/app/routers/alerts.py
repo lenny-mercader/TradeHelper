@@ -67,12 +67,13 @@ def create_alert(
 ) -> AlertOut:
     if not user_settings(session, user_id).pro_unlocked:
         raise HTTPException(status.HTTP_403_FORBIDDEN, {"code": "pro_required"})
+    instrument = load_instrument(session, settings, body.symbol)
+    user_settings(session, user_id, lock=True)  # two at once: counted one after the other
     count = session.scalar(select(func.count()).where(PriceAlert.user_id == user_id)) or 0
     if count >= alerts.MAX_ALERTS:
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST, {"code": "too_many_alerts", "params": {"max": alerts.MAX_ALERTS}}
         )
-    instrument = load_instrument(session, settings, body.symbol)
     alert = PriceAlert(
         user_id=user_id,
         symbol=instrument.symbol,

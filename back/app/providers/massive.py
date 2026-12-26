@@ -42,8 +42,11 @@ class _RateLimiter:
         self.stamps: deque[float] = deque()
         self.lock = threading.Lock()
 
-    def wait(self) -> None:
-        with self.lock:
+    def wait(self, patient: bool = True) -> None:
+        """`patient` False (someone is waiting for a page): refused rather than up to a minute late."""
+        if not self.lock.acquire(blocking=patient):
+            raise ProviderError("Massive: busy")
+        try:
             while True:
                 now = time.monotonic()
                 while self.stamps and now - self.stamps[0] >= self.period:
@@ -51,7 +54,11 @@ class _RateLimiter:
                 if len(self.stamps) < self.calls:
                     self.stamps.append(now)
                     return
+                if not patient:
+                    raise ProviderError("Massive: busy")
                 time.sleep(self.period - (now - self.stamps[0]) + 0.5)
+        finally:
+            self.lock.release()
 
 
 _limiter = _RateLimiter(CALLS_PER_MINUTE, 60)
@@ -60,6 +67,7 @@ _limiter = _RateLimiter(CALLS_PER_MINUTE, 60)
 class MassiveClient:
     def __init__(self, api_key: str) -> None:
         self.api_key = api_key
+        self.patient = True
         self.http = httpx.Client(
             base_url=BASE_URL,
             # Key in a header: it never appears in URLs, pagination links or logs.
@@ -77,7 +85,7 @@ class MassiveClient:
         self.close()
 
     def _get(self, url: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
-        _limiter.wait()
+        _limiter.wait(self.patient)
         try:
             response = self.http.get(url, params=params)
         except httpx.HTTPError as exc:

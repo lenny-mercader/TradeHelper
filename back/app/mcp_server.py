@@ -139,7 +139,7 @@ def _call() -> Iterator[tuple[Session, Settings, str]]:
         except trading.OrderError as exc:
             raise ToolError(str(exc)) from None
         except HTTPException as exc:  # unknown symbol, data source down (routers/deps.py)
-            raise ToolError(str(exc.detail)) from None
+            raise ToolError(exc.detail["message"] if isinstance(exc.detail, dict) else str(exc.detail)) from None
 
 
 def open_portfolio(session: Session, user_id: str, portfolio_id: int) -> Portfolio:

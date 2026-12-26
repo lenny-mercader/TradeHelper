@@ -5,7 +5,7 @@ import re
 import pytest
 from starlette.testclient import TestClient
 
-from app.auth import require_user
+from app.auth import optional_user, require_user
 from app.main import app
 
 # Market data, the same for everyone. A new route that is not listed here must need a session.
@@ -70,3 +70,27 @@ def test_impossible_values_are_refused_without_a_server_error():
     finally:
         app.dependency_overrides.pop(require_user)
     assert (answer.status_code, answer.json()) == (422, {"detail": "Invalid value"})
+
+
+def test_what_everybody_shares_never_depends_on_who_asks():
+    """A route whose answers Vercel's network keeps must not know the user at all."""
+    import inspect
+
+    from app.routers import (
+        calendar, catalog, compare, instruments, market, news, performance, search,
+    )
+
+    def everything(dependant):
+        for d in dependant.dependencies:
+            yield d.call
+            yield from everything(d)
+
+    shared = 0
+    for module in (calendar, catalog, compare, instruments, market, news, performance, search):
+        for route in module.router.routes:
+            asks = set(everything(route.dependant))
+            names = {getattr(call, "__qualname__", "") for call in asks}
+            if "cache_for.<locals>.set_header" in names or "shared_cache" in inspect.getsource(route.endpoint):
+                shared += 1
+                assert optional_user not in asks, route.path
+    assert shared > 15

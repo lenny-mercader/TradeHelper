@@ -12,6 +12,7 @@ from app.routers.deps import ClosingDep, SessionDep, SettingsDep, load_instrumen
 from app.schemas import Quote, WatchFigures
 from app.services import watch_figures
 from app.services.instruments import normalize_symbol
+from app.services.profile import user_settings
 from app.services.quotes import build_quote, with_live
 
 router = APIRouter(prefix="/watchlist", tags=["watchlist"])
@@ -43,6 +44,8 @@ def list_figures(session: SessionDep, user_id: CurrentUser, closing: ClosingDep)
 
 @router.post("/{symbol}")
 def follow(symbol: str, session: SessionDep, settings: SettingsDep, user_id: CurrentUser) -> Quote:
+    instrument = load_instrument(session, settings, symbol)
+    user_settings(session, user_id, lock=True)  # two at once: counted one after the other
     count = session.scalar(
         select(func.count()).select_from(WatchlistItem).where(WatchlistItem.user_id == user_id)
     )
@@ -55,7 +58,6 @@ def follow(symbol: str, session: SessionDep, settings: SettingsDep, user_id: Cur
                 "message": f"At most {MAX_FOLLOWED} followed stocks",
             },
         )
-    instrument = load_instrument(session, settings, symbol)
     session.execute(
         insert(WatchlistItem)
         .values(user_id=user_id, symbol=instrument.symbol)
@@ -86,6 +88,7 @@ def favorite(symbol: str, session: SessionDep, user_id: CurrentUser) -> Quote:
             {"code": "not_followed", "params": {}, "message": "This stock is not followed"},
         )
     if not row.favorite:
+        user_settings(session, user_id, lock=True)
         count = session.scalar(
             select(func.count())
             .select_from(WatchlistItem)

@@ -3,6 +3,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from starlette.datastructures import Headers
+
 from app import auth
 from app.mcp_server import CallLimit, ClerkTokens, server, settings
 
@@ -65,8 +67,13 @@ def test_the_site_refuses_an_assistants_token(monkeypatch):
         return {"sub": "user_1"}
 
     monkeypatch.setattr("clerk_backend_api.security.authenticaterequest.verify_token", never)
-    config = SimpleNamespace(clerk_secret_key="sk_test_x", authorized_parties=["https://example.com"])
-    ask = lambda token: auth.optional_user(SimpleNamespace(headers={"Authorization": f"Bearer {token}"}), config)
+    monkeypatch.setattr(auth.signing_keys, "get", lambda *_, **__: ["a key"])
+    config = SimpleNamespace(
+        clerk_secret_key="sk_test_x", clerk_issuer="x", authorized_parties=["https://example.com"]
+    )
+    ask = lambda token: auth.optional_user(
+        SimpleNamespace(headers=Headers({"Authorization": f"Bearer {token}"})), config
+    )
     assert ask("oat_123") is None
     assert ask("ak_123") is None
     assert not seen

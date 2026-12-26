@@ -9,13 +9,14 @@ import csv
 import datetime as dt
 import io
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
 SOURCE = "traderepublic"
 REQUIRED = {"datetime", "category", "type", "asset_class", "name", "symbol", "shares", "price", "amount", "fee", "tax", "currency", "description", "transaction_id"}
 MAX_BYTES = 5_000_000
+TOO_BIG = Decimal(10) ** 12
 # Exchanges whose listing is preferred for a European ISIN, in that order (Yahoo suffixes).
 EUR_SUFFIXES = (".PA", ".DE", ".AS", ".MI", ".BR", ".MC", ".F", ".LS", ".VI")
 SAME_ORDER = dt.timedelta(seconds=2)  # one order filled in parts comes as several rows
@@ -51,9 +52,13 @@ class Parsed:
 
 def _dec(value: str) -> Decimal:
     try:
-        return abs(Decimal(value)) if value.strip() else Decimal(0)
+        number = abs(Decimal(value)) if (value or "").strip() else Decimal(0)
     except InvalidOperation as e:
-        raise ImportError_("bad_file", f"Not a number: {value!r}") from e
+        raise ImportError_("bad_file", "Not a number") from e
+    # "NaN" and "Infinity" are numbers to Python, but would spoil every total of the account.
+    if not number.is_finite() or number >= TOO_BIG:
+        raise ImportError_("bad_file", "Not an amount")
+    return number
 
 
 def _long_name(description: str, isin: str, fallback: str) -> str:
@@ -65,6 +70,15 @@ def _long_name(description: str, isin: str, fallback: str) -> str:
     return name.split(" - ", 1)[1] if " - " in name else name
 
 
+def _lines(reader: csv.DictReader) -> Iterator[dict[str, str]]:
+    """Each line, with empty texts for the columns a short one lacks."""
+    try:
+        for r in reader:
+            yield {k: v or "" for k, v in r.items() if isinstance(k, str)}
+    except csv.Error as e:
+        raise ImportError_("bad_file", "Unreadable line") from e
+
+
 def parse(text: str) -> Parsed:
     if len(text) > MAX_BYTES:
         raise ImportError_("file_too_big", "File too big")
@@ -72,7 +86,7 @@ def parse(text: str) -> Parsed:
     if not reader.fieldnames or not REQUIRED <= set(reader.fieldnames):
         raise ImportError_("not_trade_republic", "Not a Trade Republic transaction export")
     out = Parsed()
-    for r in reader:
+    for r in _lines(reader):
         t = (r["type"] or "").upper()
         kind = {"BUY": "buy", "SELL": "sell", "DIVIDEND": "dividend", "STOCKPERK": "bonus"}.get(t)
         if kind is None or not r["symbol"]:
@@ -81,7 +95,9 @@ def parse(text: str) -> Parsed:
         try:
             at = dt.datetime.fromisoformat(r["datetime"].replace("Z", "+00:00"))
         except ValueError as e:
-            raise ImportError_("bad_file", f"Bad date: {r['datetime']!r}") from e
+            raise ImportError_("bad_file", "Bad date") from e
+        if at.tzinfo is None:
+            at = at.replace(tzinfo=dt.UTC)
         trade = kind in ("buy", "sell")
         out.rows.append(
             Row(

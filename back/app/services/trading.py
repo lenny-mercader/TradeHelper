@@ -20,7 +20,7 @@ import math
 from dataclasses import dataclass, field
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 
-from sqlalchemy import delete, select, tuple_
+from sqlalchemy import delete, func, select, tuple_
 from sqlalchemy.orm import Session
 
 from app.models import DailyPrice, Instrument, Order, Portfolio
@@ -33,6 +33,7 @@ MIN_INITIAL_CASH = Decimal("100")
 MAX_INITIAL_CASH = Decimal("10000000")
 MAX_PORTFOLIOS = 10
 MAX_PENDING_ORDERS = 50
+MAX_ORDERS = 5000  # kept per portfolio, cancelled ones included; a reset clears them
 MAX_QUANTITY = 1_000_000
 # Cryptocurrencies: down to 8 decimals (a satoshi), and a buy of at least 1 EUR, so a tiny
 # fraction never costs 0.00 once rounded to the cent.
@@ -459,6 +460,9 @@ def place_order(
             f"At most {MAX_PENDING_ORDERS} pending orders: cancel one first",
             max=MAX_PENDING_ORDERS,
         )
+    kept = session.scalar(select(func.count()).select_from(Order).where(Order.portfolio_id == portfolio.id)) or 0
+    if kept >= MAX_ORDERS:
+        raise OrderError("too_many_orders", f"At most {MAX_ORDERS} orders: reset the portfolio", max=MAX_ORDERS)
 
     latest = last_close(session, instrument.symbol)
     if latest is None:

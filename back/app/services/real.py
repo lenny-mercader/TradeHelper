@@ -8,7 +8,7 @@ import datetime as dt
 from dataclasses import dataclass, field
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Account, Instrument, RealTrade
@@ -18,6 +18,8 @@ from app.services.portfolio import PositionView, value_positions
 ACCOUNT_KINDS = ("pea", "cto", "crypto")
 TRADE_KINDS = ("buy", "sell", "dividend", "bonus")
 MAX_ACCOUNTS = 10
+MAX_TRADES = 20_000  # per user, all accounts together
+MAX_LOOKUPS = 200  # securities looked up on Yahoo per imported file; the next import goes on
 DUST = 1e-9  # what's left of a position sold in fractions
 
 
@@ -110,6 +112,12 @@ def trades(session: Session, user_id: str, account_id: int | None = None) -> lis
     if account_id is not None:
         stmt = stmt.where(RealTrade.account_id == account_id)
     return list(session.scalars(stmt.order_by(RealTrade.traded_at.desc(), RealTrade.id.desc())))
+
+
+def room(session: Session, user_id: str) -> int:
+    """How many more trades the user may store."""
+    count = select(func.count()).select_from(RealTrade).where(RealTrade.user_id == user_id)
+    return MAX_TRADES - (session.scalar(count) or 0)
 
 
 @dataclass
@@ -212,6 +220,8 @@ def add_trade(
     dividends and bonuses from their amount in EUR."""
     if kind not in TRADE_KINDS:
         raise TradeError("bad_kind", "Unknown operation")
+    if room(session, user_id) <= 0:
+        raise TradeError("too_many_trades", "Too many trades", max=MAX_TRADES)
     if traded_on > dt.date.today():
         raise TradeError("future_date", "The date is in the future")
     if fee < 0 or tax < 0:
@@ -321,6 +331,7 @@ def import_trade_republic(session: Session, settings, user_id: str, account: Acc
     symbols: dict[str, str | None] = {}
     unresolved: list[str] = []
     imported = duplicates = 0
+    left = room(session, user_id)
     for row in parsed.rows:
         if row.external_id in known:
             duplicates += 1
@@ -328,6 +339,8 @@ def import_trade_republic(session: Session, settings, user_id: str, account: Acc
         if row.isin not in symbols:
             symbol = None
             try:
+                if len(symbols) >= MAX_LOOKUPS:
+                    raise ProviderError("too many securities in one file")
                 symbol = tr_import.resolve(row.isin, row.name, row.crypto, yahoo.search)
                 if symbol:
                     instruments.ensure_loaded(session, settings, symbol)
@@ -339,6 +352,8 @@ def import_trade_republic(session: Session, settings, user_id: str, account: Acc
         symbol = symbols[row.isin]
         if symbol is None:
             continue
+        if imported >= left:
+            raise TradeError("too_many_trades", "Too many trades", max=MAX_TRADES)
         session.add(
             RealTrade(
                 account_id=account.id,

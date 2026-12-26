@@ -9,6 +9,8 @@ from sqlalchemy.exc import DataError
 from starlette.routing import Route
 
 from app import mcp_server
+from app.config import ON_RENDER
+from app.limits import RequestLimits
 from app.routers import (
     accounts,
     alerts,
@@ -45,7 +47,12 @@ async def lifespan(_: FastAPI):
         yield
 
 
-app = FastAPI(title="TradeHelper API", lifespan=lifespan)
+# The API's description is for development: nobody needs it on the live server.
+app = FastAPI(
+    title="TradeHelper API",
+    lifespan=lifespan,
+    **({"openapi_url": None, "docs_url": None, "redoc_url": None} if ON_RENDER else {}),
+)
 
 
 @app.exception_handler(InvalidSymbolError)
@@ -63,6 +70,10 @@ async def nothing_kept_by_default(request: Request, call_next):
     response.headers.setdefault("Cache-Control", "private, no-store")
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     return response
+
+
+# Added last: it comes first, before anything is read.
+app.add_middleware(RequestLimits)
 
 
 @app.get("/api/health", tags=["health"])
