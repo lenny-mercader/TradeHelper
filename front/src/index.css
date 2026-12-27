@@ -1,7 +1,7 @@
 /* Design: "quiet luxury". Burgundy, the default: a black suit. Pure black blocks on a chalk-striped
-   cloth, white text, a burgundy lining, square edges, and the site's name as a sewn label. Light: ivory and ink, a single
-   brass accent, hairline rules. Blueprint and After Hours are other drawings of the same pages. Each
-   theme has its block below; what variables cannot draw is at the end of this file. */
+   cloth, white text, a burgundy lining, square edges, and the site's name as a sewn label. Light: ivory
+   and ink, a single brass accent, hairline rules. Blueprint and After Hours are other drawings of the
+   same pages. Each theme has its block below; what variables cannot draw is at the end of this file. */
 
 /* What a theme can change beside its colors. On every [data-theme], not only the page's: a preview in
    the settings starts from these values, not from those of the theme around it. */
@@ -3878,7 +3878,8 @@ button.quick-action.on:hover:not(:disabled) {
   display: flex;
   align-items: center;
   gap: 14px 20px;
-  max-width: min(960px, calc(100vw - 32px));
+  width: max-content; /* else half the screen at most, as it starts from the middle */
+  max-width: min(1040px, calc(100vw - 32px)); /* six stocks */
   padding: 10px 12px 10px 22px;
   transform: translateX(-50%);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
@@ -3964,6 +3965,7 @@ body:has(.compare-tray) .site-footer {
     left: 12px;
     right: 12px;
     bottom: 12px;
+    width: auto;
     max-width: none;
     padding: 8px 8px 8px 16px;
     transform: none;
@@ -5796,11 +5798,15 @@ button.link.account-delete {
   height: 22px;
 }
 
-@media (max-width: 767px) {
-  .tray-benchmark .muted {
+/* With the index picker, a tablet has no room left for the names of the stocks: the words go first. */
+@media (max-width: 899px) {
+  .tray-benchmark .muted,
+  .compare-tray:has(.tray-benchmark) .eyebrow {
     display: none;
   }
+}
 
+@media (max-width: 767px) {
   /* On a phone the index picker gets its own row: the chips and the main button keep theirs whole. */
   .compare-tray:has(.tray-benchmark) {
     flex-wrap: wrap;
