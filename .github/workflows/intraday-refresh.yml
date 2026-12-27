@@ -36,7 +36,7 @@ jobs:
       - name: Install dependencies
         run: |
           pip install --no-cache-dir --root-user-action=ignore poetry==2.5.3
-          poetry install --no-root
+          poetry install --no-root --only main
 
       - name: Live US, world and crypto prices
         env:

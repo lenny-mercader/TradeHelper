@@ -343,7 +343,7 @@ def import_trade_republic(session: Session, settings, user_id: str, account: Acc
                     raise ProviderError("too many securities in one file")
                 symbol = tr_import.resolve(row.isin, row.name, row.crypto, yahoo.search)
                 if symbol:
-                    instruments.ensure_loaded(session, settings, symbol)
+                    instruments.ensure_loaded(session, settings, symbol, visited=True)
             except (NotFoundError, ProviderError):
                 symbol = None
             symbols[row.isin] = symbol

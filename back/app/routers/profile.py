@@ -45,7 +45,7 @@ def unlock_pro(body: ProQuizIn, session: SessionDep, user_id: CurrentUser) -> Pr
 
 def _primary_email(secret_key: str, user_id: str) -> str | None:
     """The account's primary address, from Clerk (never from the browser: no e-mailing others)."""
-    user = Clerk(bearer_auth=secret_key).users.get(user_id=user_id)
+    user = Clerk(bearer_auth=secret_key, timeout_ms=8000).users.get(user_id=user_id)
     for address in user.email_addresses or []:
         if address.id == user.primary_email_address_id:
             # Never an address whose owner did not confirm it: it could be anybody's.
@@ -59,9 +59,9 @@ def set_alert_email(
     body: AlertEmailIn, session: SessionDep, settings: SettingsDep, user_id: CurrentUser
 ) -> ProfileOut:
     """Turn the e-mails of triggered price alerts on (to the account's primary address) or off."""
-    account = user_settings(session, user_id, lock=True)
-    if not account.pro_unlocked:
+    if not user_settings(session, user_id).pro_unlocked:
         raise HTTPException(status.HTTP_403_FORBIDDEN, {"code": "pro_required", "params": {}})
+    session.commit()  # gives the database connection back while we wait for Clerk
     email = None
     if body.enabled:
         try:
@@ -70,6 +70,7 @@ def set_alert_email(
             raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Clerk unavailable, try again") from None
         if not email:
             raise HTTPException(status.HTTP_400_BAD_REQUEST, {"code": "no_email", "params": {}})
+    account = user_settings(session, user_id, lock=True)
     account.alert_email = email
     session.commit()
     return ProfileOut(pro_unlocked=True, alert_email=email)

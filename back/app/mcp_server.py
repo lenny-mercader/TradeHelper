@@ -29,6 +29,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.applications import Starlette
 
+from app.auth import is_deleted
 from app.config import Settings, get_settings
 from app.db import get_session
 from app.limits import CallLimit
@@ -108,7 +109,7 @@ limit = CallLimit(CALLS_PER_MINUTE, CALLS_PER_DAY)
 def _call() -> Iterator[tuple[Session, Settings, str]]:
     """One tool call: who is asking, within their limit, with refusals worded for the assistant."""
     token = get_access_token()
-    if token is None or not token.subject:
+    if token is None or not token.subject or is_deleted(token.subject):
         raise ToolError("Sign in to TradeHelper first")
     if seconds := limit.wait(token.subject):
         raise ToolError(f"Too many calls: try again in {seconds} s")

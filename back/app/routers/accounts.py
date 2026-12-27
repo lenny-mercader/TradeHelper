@@ -4,6 +4,9 @@ TradeHelper places no order: the user trades at their broker and records it here
 """
 
 import datetime as dt
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from decimal import Decimal
 from typing import Literal
 
@@ -361,6 +364,29 @@ class ImportOut(BaseModel):
     unresolved: list[str]
 
 
+# An import may look up 200 securities, for minutes: one at a time per user, two for the whole server.
+MAX_IMPORTS = 2
+_importing: set[str] = set()
+_import_lock = threading.Lock()
+
+
+@contextmanager
+def _one_import(user_id: str) -> Iterator[None]:
+    with _import_lock:
+        if user_id in _importing or len(_importing) >= MAX_IMPORTS:
+            raise HTTPException(
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                {"code": "too_many_requests", "params": {}, "message": "Too many requests: wait a minute"},
+                headers={"Retry-After": "60"},
+            )
+        _importing.add(user_id)
+    try:
+        yield
+    finally:
+        with _import_lock:
+            _importing.discard(user_id)
+
+
 @router.post("/{account_id}/import/traderepublic", response_model=ImportOut)
 def import_trade_republic(
     account_id: int, body: ImportIn, session: SessionDep, settings: SettingsDep, user_id: CurrentUser
@@ -370,7 +396,8 @@ def import_trade_republic(
 
     account = _account(session, user_id, account_id)
     try:
-        result = real.import_trade_republic(session, settings, user_id, account, body.content)
+        with _one_import(user_id):
+            result = real.import_trade_republic(session, settings, user_id, account, body.content)
     except ImportError_ as e:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, detail={"code": e.code, "params": {}, "message": str(e)}

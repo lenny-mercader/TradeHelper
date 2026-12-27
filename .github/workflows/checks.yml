@@ -1,0 +1,56 @@
+name: Checks
+
+# Every push, on any branch: what must pass before the site is updated.
+on: push
+
+# They only read the code, and are given no secret.
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  back:
+    runs-on: ubuntu-latest
+    container: python:3.15-slim
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: back
+    env:
+      POETRY_VIRTUALENVS_CREATE: "false"
+      POETRY_NO_INTERACTION: "1"
+      # The tests use neither a database nor a data source: these lead nowhere.
+      DATABASE_URL: postgresql://nobody:nothing@localhost:1/none
+      MASSIVE_API_KEY: none
+      CLERK_SECRET_KEY: none
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install dependencies
+        run: |
+          pip install --no-cache-dir --root-user-action=ignore poetry==2.5.3
+          poetry install --no-root
+      - name: Tests
+        run: python -m pytest -q tests
+
+  front:
+    runs-on: ubuntu-latest
+    container: node:26-alpine
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: front
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install dependencies
+        run: npm ci
+      - name: Lint
+        run: npx oxlint src
+      - name: Types
+        run: npx tsc -b
+      - name: Tests
+        run: npx vitest run
+      - name: Build
+        run: npx vite build

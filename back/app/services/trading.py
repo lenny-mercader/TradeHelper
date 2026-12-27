@@ -787,16 +787,21 @@ def process_all(session: Session) -> str:
             Portfolio.id.in_(select(Order.portfolio_id).where(Order.status == "pending"))
         )
     ).all()
-    filled = rejected = 0
+    filled = rejected = failed = 0
     for user_id, portfolio_id in found:
         try:
             f, r = process_portfolio(session, user_id, portfolio_id)
         except OrderError:  # deleted since the list was read
             session.rollback()
             continue
+        except Exception:  # one portfolio must not stop everybody else's orders
+            session.rollback()
+            failed += 1
+            continue
         filled += f
         rejected += r
-    return f"ok: {len(found)} portfolios, {filled} filled, {rejected} rejected"
+    status = f"error: {failed} failed out of" if failed else "ok:"
+    return f"{status} {len(found)} portfolios, {filled} filled, {rejected} rejected"
 
 
 def held_symbols(session: Session, portfolio_id: int) -> set[str]:

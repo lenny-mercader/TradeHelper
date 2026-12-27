@@ -65,6 +65,22 @@ class SigningKeys:
 signing_keys = SigningKeys()
 
 
+# Users just deleted: their last session still passes the check above for a minute, and must not write
+# anything back after their data was erased. {user id: until when}
+_deleted: dict[str, float] = {}
+
+
+def forget(user_id: str) -> None:
+    now = time.monotonic()
+    for known in [u for u, until in _deleted.items() if until < now]:
+        del _deleted[known]
+    _deleted[user_id] = now + 600
+
+
+def is_deleted(user_id: str) -> bool:
+    return time.monotonic() < _deleted.get(user_id, 0)
+
+
 def _session(request: Request, settings: Settings, keys: list[str]):
     """The session, checked with each key in turn; the last refusal otherwise."""
     state = None
@@ -101,7 +117,8 @@ def optional_user(
             state = _session(request, settings, newer)
     if state is None or not state.is_signed_in or not state.payload:
         return None
-    return state.payload.get("sub")
+    user_id = state.payload.get("sub")
+    return None if user_id and is_deleted(user_id) else user_id
 
 
 def require_user(

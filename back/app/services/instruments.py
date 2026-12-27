@@ -121,6 +121,8 @@ def ensure_loaded(
                     instrument = _load(session, settings, symbol, instrument, patient)
                 except NotFoundError:
                     _remember_failure(symbol)
+                    if visited:
+                        limits.new_stocks.give_back()  # nothing was stored
                     raise
                 finally:
                     _slots.release()

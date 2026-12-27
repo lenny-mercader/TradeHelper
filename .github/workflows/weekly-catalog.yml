@@ -33,7 +33,7 @@ jobs:
       - name: Install dependencies
         run: |
           pip install --no-cache-dir --root-user-action=ignore poetry==2.5.3
-          poetry install --no-root
+          poetry install --no-root --only main
 
       - name: US catalog (about 13 Massive calls at 5/minute)
         env:
