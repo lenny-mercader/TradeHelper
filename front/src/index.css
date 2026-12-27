@@ -1,18 +1,18 @@
-/* Design. Light: ivory and ink, a single brass accent, hairline rules. Sombre, the default: the same drawing
-   at night, black, white and gold. Big Board: the split-flap board of an exchange, white letters on black
-   flaps and one signal yellow. Burgundy: a black suit. Pure black blocks on a chalk-striped cloth, white
-   text, a burgundy lining, square edges, and the site's name as a sewn label. Blueprint and After Hours are
-   other drawings of the same pages. Each theme has its block below; what variables cannot draw is at the
-   end of this file. */
+/* Design. Light: ivory and ink, a single brass accent, blocks under a rule of ink, no cards. Sombre, the
+   default: the same drawing at night, black, white and gold. Big Board: the split-flap board of an exchange,
+   white letters on black flaps and one signal yellow. Burgundy: a black suit. Pure black blocks on a
+   chalk-striped cloth, white text, a burgundy lining, square edges, and the site's name as a sewn label.
+   Blueprint and After Hours are other drawings of the same pages. Each theme has its block below; what
+   variables cannot draw is at the end of this file. */
 
 /* What a theme can change beside its colors. On every [data-theme], not only the page's: a preview in
    the settings starts from these values, not from those of the theme around it. */
 :root,
 [data-theme] {
-  --radius: 10px;
-  --radius-sm: 6px;
-  --radius-pill: 999px; /* buttons, tabs, tags */
-  --radius-round: 50%; /* icon buttons, marks on a scale */
+  --radius: 0px;
+  --radius-sm: 0px;
+  --radius-pill: 0px; /* buttons, tabs, tags */
+  --radius-round: 0px; /* icon buttons, marks on a scale */
 
   --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
   --font-title: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
@@ -99,6 +99,7 @@
   --radius: 0px;
   --radius-sm: 0px;
   --radius-pill: 0px;
+  --radius-round: 50%;
 
   --font-sans: 'Ysabeau Office Variable', 'Ysabeau Office', Optima, 'Gill Sans', system-ui, sans-serif;
   --font-title: var(--font-sans);
@@ -210,6 +211,7 @@
   --radius: 4px;
   --radius-sm: 3px;
   --radius-pill: 3px;
+  --radius-round: 50%;
 
   --font-sans: 'Overpass Sign', 'Overpass', system-ui, sans-serif; /* overpass.css */
   --font-title: var(--font-sans);
@@ -374,6 +376,8 @@
 
   --radius: 20px;
   --radius-sm: 12px;
+  --radius-pill: 999px;
+  --radius-round: 50%;
 
   --font-sans: 'Onest Variable', 'Onest', system-ui, sans-serif;
   --font-title: 'Unbounded Variable', 'Unbounded', 'Onest Variable', system-ui, sans-serif;
@@ -3983,30 +3987,29 @@ button.quick-action.on:hover:not(:disabled) {
   vertical-align: 1px;
 }
 
+/* The foot of the window, as the header is its top: the same margins as the page, nothing behind it. */
 .compare-tray {
   position: fixed;
-  left: 50%;
-  bottom: 20px;
+  inset: auto 0 0;
   z-index: 25;
   display: flex;
   align-items: center;
   gap: 14px 20px;
-  width: max-content; /* else half the screen at most, as it starts from the middle */
-  max-width: min(1040px, calc(100vw - 32px)); /* six stocks */
-  padding: 10px 12px 10px 22px;
-  transform: translateX(-50%);
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  box-shadow: var(--shadow);
+  padding: 8px clamp(16px, 3vw, 64px) calc(8px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface);
+  border-top: 1px solid var(--line-strong);
   animation: tray-in 0.25s ease-out;
+}
+
+/* What the bar holds on the left, what it does on the right. */
+.compare-tray-actions:has(.button),
+.compare-tray-actions:only-of-type {
+  margin-left: auto;
 }
 
 @keyframes tray-in {
   from {
-    opacity: 0;
-    transform: translate(-50%, 12px);
+    transform: translateY(100%);
   }
 }
 
@@ -4014,15 +4017,15 @@ button.quick-action.on:hover:not(:disabled) {
   display: none;
 }
 
+/* Folded, the bar leaves a tab at the edge of the window. */
 .compare-tray-pill {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  right: clamp(16px, 3vw, 64px);
+  bottom: 0;
   z-index: 25;
-  padding: 8px 14px;
-  border-radius: var(--radius-pill);
+  padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 0px));
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   font-weight: var(--weight-strong);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
 }
 
 .compare-tray-fold {
@@ -4074,25 +4077,9 @@ body:has(.compare-tray) .site-footer {
 }
 
 @media (max-width: 767px) {
-  .compare-tray {
-    left: 12px;
-    right: 12px;
-    bottom: 12px;
-    width: auto;
-    max-width: none;
-    padding: 8px 8px 8px 16px;
-    transform: none;
-    border-radius: var(--radius);
-  }
-
-  @keyframes tray-in {
-    from {
-      opacity: 0;
-    }
-  }
-
   .compare-tray .eyebrow,
-  .compare-tray-actions .link {
+  .compare-tray-actions .link,
+  .compare-tray-actions:not(:has(.button)) {
     display: none;
   }
 }
@@ -5014,9 +5001,12 @@ main > p,
   /* Compare tray: in the thumb zone (M4), 40–44 px targets (M2), clear of the home indicator
      (M11), and never covering the end of the page (M11). */
   .compare-tray {
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    padding: 6px 6px 6px 8px;
+    padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px));
     gap: 8px;
+  }
+
+  .compare-tray-pill {
+    min-height: 44px;
   }
 
   .compare-tray-chips li {
@@ -5281,7 +5271,7 @@ main > p,
   font-variant-numeric: tabular-nums;
 }
 
-/* The compare tray floats over the bottom of the page: leave room so it never hides content. */
+/* The compare tray covers the bottom of the window: leave room so it never hides content. */
 body:has(.compare-tray) main {
   padding-bottom: 96px;
 }
@@ -10471,12 +10461,6 @@ button.link.book-more {
 
 /* ==== Sombre: Light's drawing, and what the dark alone asks for ==== */
 
-/* The chosen tab stands out of its bar: on paper it is the whiter one, at night the lighter one. */
-:root[data-theme='plain'] .segmented button:is([aria-pressed='true'], [aria-selected='true']),
-:root[data-theme='plain'] .view-switch span.on {
-  background: var(--tab-selected);
-}
-
 /* What cannot be done yet is not lit: white, faded, would be gray on gray. No weight on the root: a button
    with a look of its own keeps it. */
 :where(:root[data-theme='plain']) button:where(:disabled) {
@@ -10485,8 +10469,185 @@ button.link.book-more {
   border-color: var(--control-border);
 }
 
-:root[data-theme='plain'] input[type='checkbox'] {
-  border-radius: 4px;
+/* ==== Light and Sombre: a page, not a board of cards ====
+   A block opens under a rule of ink, hairlines divide it, and what it holds lines up with the page. Only what
+   opens over the page keeps a frame. */
+:root:is([data-theme='plain'], [data-theme='light']) main {
+  --surface: var(--bg); /* no card, so no color of card: pinned cells and fields are the page's */
+}
+
+:root:is([data-theme='plain'], [data-theme='light']) main :is(.market-picker-popup, .hint-bubble, .chart-tooltip, .indicator-panel, .drawer) {
+  --surface: var(--surface-2);
+}
+
+:root:is([data-theme='plain'], [data-theme='light']) :is(.panel, .watchlist-panel, .news-sidebar, .news-row, .table-wrap, .stats, .trading-chart, .stock-ticket, .book-folds, .cmp-block, .perf-chart-plot, .perf-side):where(:not(.stock-ticket .panel, .heatmap-full)) {
+  padding-inline: 0;
+  border: 0;
+  border-top: 2px solid var(--text);
+}
+
+/* Inside a block, the block's own rule is enough. */
+:root:is([data-theme='plain'], [data-theme='light']) :is(.panel, .stock-ticket, .cmp-block, .trading-chart) :is(.table-wrap, .stats, .perf-chart-plot, .trading-chart) {
+  border-top: 0;
+}
+
+:root:is([data-theme='plain'], [data-theme='light']) .panel.empty-panel {
+  border: solid var(--line-strong);
+  border-width: 1px 0;
+}
+
+/* The rule of the first block closes the head of the page: one line, not two. */
+:root:is([data-theme='plain'], [data-theme='light']) :is(.page-intro, .book-head, .stock-hero) {
+  border-bottom: 0;
+}
+
+/* Without frames, the columns are held apart by white, and their first lines are level. */
+:root:is([data-theme='plain'], [data-theme='light']) :is(.home-layout-v2, .home-center) {
+  gap: 32px clamp(24px, 2.8vw, 40px);
+}
+
+:root:is([data-theme='plain'], [data-theme='light']) .home-center > .panel {
+  margin-block: 0;
+}
+
+:root:is([data-theme='plain'], [data-theme='light']) :is(.split-layout, .catalog-layout, .book .book-first:not(.no-curve)) {
+  column-gap: 40px;
+}
+
+:root:is([data-theme='plain'], [data-theme='light']) :is(.grid-2, .book-allocation, .book-forms, .cmp-sheet) {
+  column-gap: 32px;
+}
+
+:root:is([data-theme='plain'], [data-theme='light']) .catalog-filters {
+  padding-top: 0;
+  border-top: 0;
+}
+
+:root:is([data-theme='plain'], [data-theme='light']) :is(.news-article, .news-carousel-article, .mini-quote-list a) {
+  padding-inline: 0;
+}
+
+/* The order column: its tools under one rule, a hairline between them. */
+:root:is([data-theme='plain'], [data-theme='light']) .stock-ticket :is(.stock-ticket-head, .panel) {
+  padding-inline: 0;
+}
+
+@media (min-width: 768px) and (max-width: 1099px) {
+  :root:is([data-theme='plain'], [data-theme='light']) .split-side.stock-ticket > .panel:nth-child(even) {
+    padding-right: 24px;
+  }
+
+  :root:is([data-theme='plain'], [data-theme='light']) .split-side.stock-ticket > .panel:nth-child(odd) {
+    padding-left: 24px;
+  }
+}
+
+/* Key figures: columns set apart by white too. */
+:root:is([data-theme='plain'], [data-theme='light']) .stats {
+  column-gap: clamp(14px, 2.5vw, 32px);
+}
+
+:root:is([data-theme='plain'], [data-theme='light']) .stats > div {
+  padding-inline: 0 !important; /* the simulator and the portfolio set theirs for a cell with a frame */
+  box-shadow: 0 1px 0 var(--grid);
+}
+
+:root:is([data-theme='plain'], [data-theme='light']) .book-fold > summary,
+:root:is([data-theme='plain'], [data-theme='light']) .book-fold-body {
+  padding-inline: 0;
+}
+
+/* The chosen tab is underlined, as in the menu: no bar around the tabs, no button inside it. */
+:root:is([data-theme='plain'], [data-theme='light']) :is(.segmented, .view-switch, .market-picker-tabs) {
+  gap: 2px 14px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+:root:is([data-theme='plain'], [data-theme='light']) :is(.segmented button, .view-switch span, .market-picker-tabs button) {
+  padding-inline: 2px;
+  color: var(--muted);
+  background: none;
+  border-bottom: 2px solid transparent;
+}
+
+@media (min-width: 768px) {
+  /* Two groups side by side: the space says where the second one starts. */
+  :root:is([data-theme='plain'], [data-theme='light']) .segmented + .segmented {
+    margin-left: 28px;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Nine periods on one row of a phone. */
+  :root:is([data-theme='plain'], [data-theme='light']) .segmented {
+    column-gap: 6px;
+  }
+}
+
+:root:is([data-theme='plain'], [data-theme='light']) :is(.segmented button, .market-picker-tabs button):is([aria-pressed='true'], [aria-selected='true']),
+:root:is([data-theme='plain'], [data-theme='light']) .view-switch span.on {
+  color: var(--text);
+  background: none;
+  border-bottom-color: var(--accent);
+  box-shadow: none;
+}
+
+/* A sign on its own needs no ring around it. */
+:root:is([data-theme='plain'], [data-theme='light']) :is(button.quick-action, button.carousel-arrow, .news-row-arrows .icon-button, .quick-legend-icon) {
+  background: none;
+  border-color: transparent;
+}
+
+:root:is([data-theme='plain'], [data-theme='light']) :is(button.quick-action, button.carousel-arrow, .news-row-arrows .icon-button):hover:not(:disabled) {
+  color: var(--text);
+  background: var(--hover);
+}
+
+:root:is([data-theme='plain'], [data-theme='light']) button.quick-action.on {
+  color: var(--accent);
+}
+
+/* The names picked, one after the other. */
+:root:is([data-theme='plain'], [data-theme='light']) :is(.compare-tray-chips li, .cmp-chips li, .news-subscribed li) {
+  padding-inline: 0;
+  background: none;
+  border: 0;
+}
+
+:root:is([data-theme='plain'], [data-theme='light']) :is(.compare-tray-chips, .cmp-chips, .news-subscribed) {
+  column-gap: 16px;
+}
+
+:root:is([data-theme='plain'], [data-theme='light']) .compare-tray {
+  border-top: 2px solid var(--text);
+}
+
+/* Today's price on its scale: a stroke across the line. */
+:root:is([data-theme='plain'], [data-theme='light']) .range-bar-mark {
+  width: 3px;
+  height: 16px;
+  border: 0;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+:root:is([data-theme='plain'], [data-theme='light']) .watch-range > span {
+  width: 3px;
+  height: 12px;
+}
+
+/* A button is pressed, it does not lift. */
+:root:is([data-theme='plain'], [data-theme='light']) :is(button, .button):hover {
+  box-shadow: none;
+}
+
+/* Their cards, in the settings. */
+.theme-preview:is([data-theme='plain'], [data-theme='light']) .theme-preview-panel {
+  padding: 10px 0;
+  background: none;
+  border: 0;
+  border-top: 2px solid var(--text);
 }
 
 /* ==== Big Board: what its variables (at the top) cannot draw ====
@@ -10857,7 +11018,7 @@ button.link.book-more {
   margin-bottom: 14px;
 }
 
-:root[data-theme='dark'] .profile-page > h1 {
+:root:is([data-theme='plain'], [data-theme='light'], [data-theme='dark']) .profile-page > h1 {
   margin-bottom: 30px;
 }
 
@@ -10959,17 +11120,17 @@ button.link.book-more {
   border-color: var(--control-border);
 }
 
-/* A change is a figure: its color and its sign are enough. */
-:root[data-theme='dark'] :is(.stock-hero .stock-price .stock-change, .book-gain) {
+/* A change is a figure: its color and its sign are enough. Here, and in Light and Sombre. */
+:root:is([data-theme='plain'], [data-theme='light'], [data-theme='dark']) :is(.stock-hero .stock-price .stock-change, .book-gain) {
   padding-inline: 0;
   background: none;
 }
 
-:root[data-theme='dark'] .stock-tags {
+:root:is([data-theme='plain'], [data-theme='light'], [data-theme='dark']) .stock-tags {
   gap: 0 18px;
 }
 
-:root[data-theme='dark'] .stock-tags a {
+:root:is([data-theme='plain'], [data-theme='light'], [data-theme='dark']) .stock-tags a {
   padding: 0;
   color: var(--text);
   text-decoration: underline;
@@ -10988,12 +11149,12 @@ button.link.book-more {
   border-radius: 999px;
 }
 
-:root[data-theme='dark'] .nav-count {
+:root:is([data-theme='plain'], [data-theme='light'], [data-theme='dark']) .nav-count {
   min-width: 0;
   margin-left: 5px;
   padding: 0;
   font-weight: 700;
-  color: var(--text);
+  color: var(--accent);
   background: none;
 }
 
