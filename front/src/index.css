@@ -1,7 +1,7 @@
-/* Design: "quiet luxury" — ivory and ink, a single brass accent used sparingly, hairline rules,
-   generous spacing, a serif for titles and figures that matter, Inter for everything else.
-   Blueprint and After Hours are other drawings of the same pages: see their blocks below and the end of
-   this file. */
+/* Design: "quiet luxury". Default: warm charcoal and ivory, one weight, a light serif for titles and the
+   figures that matter, hardly a frame, no gold and no capitals but the name of the site. Light: ivory and
+   ink, a single brass accent, hairline rules. Blueprint and After Hours are other drawings of the same
+   pages. Each theme has its block below; what variables cannot draw is at the end of this file. */
 
 /* What a theme can change beside its colors. On every [data-theme], not only the page's: a preview in
    the settings starts from these values, not from those of the theme around it. */
@@ -21,6 +21,8 @@
   --label-case: uppercase;
   --label-spacing: 0.07em;
   --label-size: 0.8rem;
+  --weight-medium: 500; /* labels, buttons, menus */
+  --weight-strong: 600; /* figures and names that stand out */
 
   /* Drawn behind the page. */
   --backdrop: none;
@@ -54,37 +56,67 @@
    in the settings, whatever the theme around it: a new theme is a new block here and its name in THEMES. */
 :root,
 [data-theme='dark'] {
-  --bg: #0e0d0b;
-  --surface: #161412;
-  --surface-2: #1d1a17;
-  --tab-selected: #0a0908; /* the chosen tab of a group: a shade darker */
-  --text: #ebe5da;
-  --muted: #aaa194;
-  --grid: #2a2622;
-  --line-strong: #3a352f;
+  --bg: #1a1817;
+  --surface: #23201e;
+  --surface-2: #2c2926;
+  --tab-selected: #131110; /* the chosen tab of a group: a shade darker */
+  --text: #ece7de;
+  --muted: #aea69a;
+  --grid: #36322e;
+  --line-strong: #4b463f;
   /* Edges of fields and icon buttons: at least 3:1 against every surface (WCAG 1.4.11). */
-  --control-border: #736b5f;
-  --accent: #c9a96b;
-  --accent-soft: rgb(201 169 107 / 10%);
-  --accent-text: #15120d;
-  --ink: #ebe5da;
-  --ink-text: #121009;
-  --up: #6fcf8e;
-  --down: #ff8a73;
-  --hover: #1f1c18;
-  --best: #1e2a21;
-  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 32px rgb(0 0 0 / 35%);
+  --control-border: #857c6f;
+  --accent: #cdb99d;
+  --accent-soft: rgb(205 185 157 / 9%);
+  --accent-text: #1a1817;
+  --ink: #ece7de;
+  --ink-text: #1a1817;
+  --up: #9ac5a1;
+  --down: #e09c86;
+  --hover: #2a2724;
+  --best: #2a312b;
+  --shadow: 0 16px 40px rgb(0 0 0 / 28%);
 
   /* Categorical chart palette (8 slots, fixed order; see chartColors.ts): muted but distinct. */
-  --series-1: #7fa6c9;
-  --series-2: #d99a62;
-  --series-3: #7fb895;
-  --series-4: #d8b866;
-  --series-5: #cf85a6;
-  --series-6: #9cbc6a;
-  --series-7: #a197d8;
-  --series-8: #e07f7f;
+  --series-1: #8aaeca;
+  --series-2: #d39b6b;
+  --series-3: #82b898;
+  --series-4: #d6bd78;
+  --series-5: #c98ba6;
+  --series-6: #a2b974;
+  --series-7: #a59ad2;
+  --series-8: #d5827c;
   color-scheme: dark;
+}
+
+/* Default: its shapes and letters. Apart from its colors, which any theme without a value of its own
+   takes: these are for this theme alone. */
+[data-theme='dark'] {
+  --radius: 2px;
+  --radius-sm: 2px;
+  --radius-pill: 2px;
+
+  --font-title: 'Noto Serif Display Variable', 'Noto Serif Display', 'Iowan Old Style', Georgia, serif;
+  --font-chart: var(--font-sans);
+  --font-features: normal;
+
+  --label-case: none;
+  --label-spacing: 0;
+  --label-size: 0.88rem;
+  --weight-medium: 400;
+  --weight-strong: 500;
+
+  --heat-up: #4b6d57;
+  --heat-down: #945a4c;
+  --heat-flat: #35312c;
+  --heat-line: #1a1817;
+  --heat-head: #23201e;
+  --heat-head-text: #ece7de;
+  --heat-head-muted: #aea69a;
+
+  --average-short: #d9b57c;
+  --average-long: #a99ed6;
+  --rsi: #8aaeca;
 }
 
 [data-theme='light'] {
@@ -285,7 +317,7 @@ h1 {
   margin: 0 0 6px;
   font-family: var(--font-title);
   font-size: 2.4rem;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   line-height: 1.1;
   letter-spacing: -0.005em;
 }
@@ -294,12 +326,12 @@ h2 {
   margin: 0 0 14px;
   font-family: var(--font-title);
   font-size: 1.35rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   line-height: 1.2;
 }
 
 h3 {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 main {
@@ -327,7 +359,7 @@ main {
 /* Small capitals label: the house style for column heads, field names and section kickers. */
 .eyebrow {
   font-size: var(--label-size);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   letter-spacing: var(--label-spacing);
   text-transform: var(--label-case);
   color: var(--muted);
@@ -354,7 +386,7 @@ main {
 
 .brand {
   font-family: var(--font-title);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-size: 1.55rem;
   letter-spacing: 0.01em;
   color: var(--text);
@@ -362,7 +394,7 @@ main {
 
 .brand em {
   font-style: italic;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   color: var(--accent);
 }
 
@@ -380,7 +412,7 @@ main {
   position: relative;
   padding: 6px 0;
   font-size: var(--label-size);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   letter-spacing: var(--label-spacing);
   text-transform: var(--label-case);
   color: var(--muted);
@@ -432,7 +464,7 @@ main {
   align-items: center;
   min-height: 42px;
   font-size: 0.78rem;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   letter-spacing: var(--label-spacing);
   text-transform: var(--label-case);
   color: var(--muted);
@@ -572,7 +604,7 @@ button,
   padding: 9px 18px;
   font: inherit;
   font-size: var(--label-size);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   letter-spacing: var(--label-spacing);
   text-transform: var(--label-case);
   line-height: 1.2;
@@ -726,7 +758,7 @@ button.link:hover:not(:disabled) {
 
 .data thead th {
   font-size: var(--label-size);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   letter-spacing: var(--label-spacing);
   text-transform: var(--label-case);
   color: var(--muted);
@@ -751,7 +783,7 @@ button.link:hover:not(:disabled) {
 }
 
 .data .symbol {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .data td.name {
@@ -798,7 +830,7 @@ button.link:hover:not(:disabled) {
 
 .stats > div > span:first-child {
   font-size: var(--label-size);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   letter-spacing: var(--label-spacing);
   text-transform: var(--label-case);
   color: var(--muted);
@@ -808,7 +840,7 @@ button.link:hover:not(:disabled) {
   /* Figures in Inter, not the serif: easier to read and compare at a glance. */
   font-family: var(--font-sans);
   font-size: 1.45rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   line-height: 1.15;
   letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
@@ -937,7 +969,7 @@ button.link:hover:not(:disabled) {
 }
 
 .selection-list .symbol {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .selection-list .name {
@@ -1090,7 +1122,7 @@ button.link:hover:not(:disabled) {
   margin: 0 0 6px;
   font-size: 0.85rem;
   color: var(--muted);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-transform: var(--label-case);
   letter-spacing: 0.02em;
 }
@@ -1121,7 +1153,7 @@ button.link:hover:not(:disabled) {
 }
 
 .mini-quote-list .symbol {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-size: 0.9rem;
 }
 
@@ -1178,7 +1210,7 @@ button.link:hover:not(:disabled) {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--text);
   margin-bottom: 10px;
 }
@@ -1466,7 +1498,7 @@ button.market-picker-button:hover:not(:disabled) {
   display: block;
   padding: 8px 8px 2px;
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.08em;
   text-transform: var(--label-case);
   color: var(--muted);
@@ -1489,7 +1521,7 @@ button.market-picker-button:hover:not(:disabled) {
 }
 
 .market-picker-option[aria-selected='true'] {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .market-picker-check {
@@ -1540,7 +1572,7 @@ button.market-picker-button:hover:not(:disabled) {
   padding: 0 5px;
   overflow: hidden;
   font-size: var(--label-size);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   letter-spacing: var(--label-spacing);
   text-transform: var(--label-case);
   white-space: nowrap;
@@ -1554,7 +1586,7 @@ button.market-picker-button:hover:not(:disabled) {
 }
 
 .heatmap-sector-change {
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
   color: var(--heat-head-muted);
 }
@@ -1586,7 +1618,7 @@ button.market-picker-button:hover:not(:disabled) {
 }
 
 .heatmap-symbol {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.02em;
 }
 
@@ -1747,7 +1779,7 @@ button.market-picker-button:hover:not(:disabled) {
 }
 
 .wake-title {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-size: 1.1rem;
 }
 
@@ -2482,7 +2514,7 @@ button.market-picker-button:hover:not(:disabled) {
 }
 
 .movers-id .symbol {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.02em;
 }
 
@@ -2495,7 +2527,7 @@ button.market-picker-button:hover:not(:disabled) {
 }
 
 .movers-change {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 /* Sign-in: compact card (homepage) and full welcome (personal pages) */
@@ -2521,7 +2553,7 @@ button.market-picker-button:hover:not(:disabled) {
 
 .welcome h2 {
   font-size: 2rem;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   margin-bottom: 10px;
 }
 
@@ -2566,7 +2598,7 @@ button.market-picker-button:hover:not(:disabled) {
 
 .news-row-head {
   font-size: var(--label-size);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   letter-spacing: var(--label-spacing);
   text-transform: var(--label-case);
 }
@@ -2601,7 +2633,7 @@ button.market-picker-button:hover:not(:disabled) {
 .news-article-title {
   font-family: var(--font-title);
   font-size: 1.02rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   line-height: 1.2;
 }
 
@@ -2663,12 +2695,12 @@ button.market-picker-button:hover:not(:disabled) {
 .stock-price > span:first-child {
   font-family: var(--font-title);
   font-size: 2rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .stock-price > span:nth-child(2) {
   font-size: 1rem;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .stock-header .actions {
@@ -2679,7 +2711,7 @@ button.market-picker-button:hover:not(:disabled) {
   margin-left: 6px;
   font-family: var(--font-sans);
   font-size: var(--label-size);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   letter-spacing: var(--label-spacing);
   text-transform: var(--label-case);
   vertical-align: middle;
@@ -2698,7 +2730,7 @@ button.market-picker-button:hover:not(:disabled) {
 }
 
 .profile-field strong {
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .profile-footnote {
@@ -2759,7 +2791,7 @@ button.link.read-more:hover:not(:disabled) {
 }
 
 .instrument-cell .symbol {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.02em;
   transition: color 0.12s ease;
 }
@@ -2771,7 +2803,7 @@ button.link.read-more:hover:not(:disabled) {
 }
 
 .data td a {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 /* Catalogue filters */
@@ -2785,7 +2817,7 @@ button.link.read-more:hover:not(:disabled) {
 .catalog-filters h3 {
   margin: 14px 0 2px;
   font-size: 0.8rem;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   letter-spacing: 0.14em;
 }
 
@@ -2833,7 +2865,7 @@ button.link.read-more:hover:not(:disabled) {
   margin: 0 0 8px;
   font-family: var(--font-title);
   font-size: 1.7rem;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .empty-state p {
@@ -2850,7 +2882,7 @@ button.link.read-more:hover:not(:disabled) {
 }
 
 .search-results button > :first-child {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .icon-button,
@@ -2917,7 +2949,7 @@ button.link.read-more:hover:not(:disabled) {
 .wake-title {
   font-family: var(--font-title);
   font-size: 1.5rem;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .stock-price .stock-price-when {
@@ -3081,7 +3113,7 @@ button[class*='cl-'] {
 
 .panel-link {
   font-size: var(--label-size);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   letter-spacing: var(--label-spacing);
   text-transform: var(--label-case);
   white-space: nowrap;
@@ -3095,7 +3127,7 @@ button[class*='cl-'] {
 
 .visitor-panel h2 {
   font-size: 1.5rem;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .visitor-steps {
@@ -3113,7 +3145,7 @@ button[class*='cl-'] {
 }
 
 .visitor-steps a {
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   color: var(--text);
 }
 
@@ -3177,7 +3209,7 @@ button[class*='cl-'] {
   margin: 4px 0 18px;
   font-family: var(--font-title);
   font-size: 1.9rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .language-options {
@@ -3227,11 +3259,11 @@ button[class*='cl-'] {
 .brand-small {
   font-family: var(--font-title);
   font-size: 1.15rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .brand-small em {
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   color: var(--accent);
 }
 
@@ -3456,7 +3488,7 @@ button.link.reset-filters:hover:not(:disabled) {
 
 .news-settings-part legend {
   padding: 0;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .news-settings-part > p {
@@ -3502,7 +3534,7 @@ button.news-chip:hover:not(:disabled) {
   gap: 2px;
   padding: 3px 4px 3px 12px;
   font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   border: 1px solid var(--grid);
   border-radius: var(--radius-pill);
 }
@@ -3533,7 +3565,7 @@ button.news-chip:hover:not(:disabled) {
 }
 
 .news-source-name {
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .news-source-themes {
@@ -3583,7 +3615,7 @@ button.news-chip:hover:not(:disabled) {
 }
 
 .news-feed-name {
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .news-feed-url {
@@ -3865,7 +3897,7 @@ button.quick-action.on:hover:not(:disabled) {
   z-index: 25;
   padding: 8px 14px;
   border-radius: var(--radius-pill);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
 }
 
@@ -3895,7 +3927,7 @@ button.quick-action.on:hover:not(:disabled) {
   gap: 2px;
   padding: 3px 4px 3px 10px;
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   white-space: nowrap;
   border: 1px solid var(--grid);
   border-radius: var(--radius-pill);
@@ -4455,7 +4487,7 @@ main > p,
   }
 
   .topbar nav a.active {
-    font-weight: 600;
+    font-weight: var(--weight-strong);
     background: var(--surface-2, color-mix(in srgb, var(--accent) 8%, transparent));
   }
 
@@ -5162,7 +5194,7 @@ body:has(.compare-tray) main {
 }
 
 .glossary-list dt {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .glossary-list dd {
@@ -5180,7 +5212,7 @@ body:has(.compare-tray) main {
   padding: 4px 6px;
   font: inherit;
   font-size: 0.78rem;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   letter-spacing: var(--label-spacing);
   text-transform: var(--label-case);
   color: var(--muted);
@@ -5267,7 +5299,7 @@ body:has(.compare-tray) main {
 
 .quiz legend {
   padding: 0 6px;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .quiz label {
@@ -5342,7 +5374,7 @@ body:has(.compare-tray) main {
 }
 
 .macro-price {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 /* Pro mode's screener in the catalogue filters: a label, then min and max. */
@@ -5403,7 +5435,7 @@ body:has(.compare-tray) main {
 }
 
 .macro-alerts {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--accent);
 }
 
@@ -5440,7 +5472,7 @@ body:has(.compare-tray) main {
 .calendar-kind {
   min-width: 190px;
   font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .calendar-kind.earnings {
@@ -5499,7 +5531,7 @@ body:has(.compare-tray) main {
 
 .settings-menu button[aria-current='page'] {
   color: var(--text);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   border-left-color: var(--accent);
 }
 
@@ -6103,7 +6135,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
 .stock-hero .stock-price .stock-price-value {
   font-family: var(--font-title);
   font-size: clamp(2.6rem, 3vw + 1rem, 3.6rem);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   line-height: 1;
   letter-spacing: -0.01em;
   font-variant-numeric: lining-nums tabular-nums;
@@ -6114,7 +6146,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
   padding: 4px 10px;
   border-radius: var(--radius-pill);
   font-size: 0.95rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   background: color-mix(in srgb, currentColor 12%, transparent);
 }
@@ -6376,7 +6408,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
 .stock-ticket h2.stock-ticket-title {
   font-family: var(--font-sans);
   font-size: 0.72rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0.12em;
 }
 
@@ -6637,12 +6669,12 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
 .stock-ticket-quote > span:first-child {
   font-family: var(--font-title);
   font-size: 1.2rem;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
 }
 
 .stock-ticket-quote > span:last-child {
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .profile-sections > h2 {
@@ -6713,14 +6745,14 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
 
 .price-chart .candle-legend dt {
   font-size: 0.66rem;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   letter-spacing: 0.08em;
   text-transform: var(--label-case);
 }
 
 .price-chart .candle-legend dd {
   font-size: 0.88rem;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   white-space: nowrap;
 }
 
@@ -7402,7 +7434,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
 .book-value > strong {
   font-family: var(--font-title);
   font-size: clamp(2.2rem, 2.4vw + 1rem, 3rem);
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   line-height: 1.1;
   letter-spacing: -0.01em;
   font-variant-numeric: lining-nums tabular-nums;
@@ -7413,7 +7445,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
   padding: 4px 10px;
   border-radius: var(--radius-pill);
   font-size: 0.9rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   background: color-mix(in srgb, currentColor 12%, transparent);
@@ -8586,7 +8618,7 @@ button.link.book-more {
 .selection-list .change {
   grid-column: 5;
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -9316,7 +9348,7 @@ button.link.book-more {
 }
 
 .cmp-chips a {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   color: var(--text);
 }
 
@@ -9384,7 +9416,7 @@ button.link.book-more {
   display: inline-block;
   margin: -3px -8px;
   padding: 3px 8px;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   background: var(--best);
   border-radius: var(--radius-sm);
 }
@@ -9424,7 +9456,7 @@ button.link.book-more {
   max-width: 250px;
   overflow: hidden;
   font-size: 0.92rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   text-overflow: ellipsis;
   color: var(--text);
 }
@@ -9727,7 +9759,7 @@ button.link.book-more {
   .data.cmp-table tbody th + td:not(.cmp-wide) {
     align-self: center;
     text-align: right;
-    font-weight: 600;
+    font-weight: var(--weight-strong);
   }
 
   .data.cmp-table td.cmp-wide {
@@ -10201,7 +10233,7 @@ button.link.book-more {
 }
 
 .theme-card:has(input:checked) .theme-card-name {
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 .theme-card-name svg {
@@ -10246,7 +10278,7 @@ button.link.book-more {
   margin-right: 4px;
   font-family: var(--font-title);
   font-size: 1.3rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   line-height: 1;
   color: var(--text);
 }
@@ -10306,6 +10338,115 @@ button.link.book-more {
 
 .theme-preview-colors > span {
   flex: 1;
+}
+
+/* ==== Default: what its variables (at the top) cannot draw ====
+   Quiet luxury: what is left out. No frame where a tone is enough, no color where a word is enough, one
+   weight for almost everything. */
+:root[data-theme='dark'] {
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+/* The one line in capitals of the site: its name, like a maison's. */
+:root[data-theme='dark'] :is(.brand, .brand-small) {
+  font-size: 1.05rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+:root[data-theme='dark'] :is(.brand, .brand-small) em {
+  font-style: normal;
+  font-weight: inherit;
+  color: inherit;
+}
+
+/* Lettering: a light serif, brought to the size of the one the pages were drawn with. */
+:root[data-theme='dark'] :is(h1, h2, .brand, .brand-small, .empty-title, .wake-title, .stock-price > span:first-child, .stock-ticket-quote > span:first-child, .book-value > strong) {
+  font-size-adjust: 0.43;
+  font-weight: 300;
+}
+
+/* Small, it needs a little more ink and air. */
+:root[data-theme='dark'] :is(h2, .stock-ticket-quote > span:first-child) {
+  font-weight: 350;
+  letter-spacing: 0.01em;
+}
+
+/* Not in the cards of the other themes. */
+:root[data-theme='dark'] :is(strong, th, b:not(.theme-preview b)) {
+  font-weight: 500;
+}
+
+/* A kicker says where one is: gray, without its rule. */
+:root[data-theme='dark'] :is(.page-eyebrow, .page-intro .eyebrow, .stock-hero-id .eyebrow, .stock-ticket-title, .compare-tray .eyebrow, .stock-ticket .order-panel h2 .small-caps) {
+  color: var(--muted);
+}
+
+:root[data-theme='dark'] :is(.page-eyebrow, .page-intro .eyebrow, .stock-hero-id .eyebrow, .stock-ticket-title)::before {
+  content: none;
+}
+
+/* Blocks: a tone above the page, no frame. Those of the order column keep the line between them. */
+:root[data-theme='dark'] :is(.panel, .watchlist-panel, .news-sidebar, .news-row, .table-wrap, .stats, .trading-chart, .stock-ticket, .cmp-block, .perf-chart-plot, .perf-side):not(.empty-panel, .stock-ticket .panel) {
+  border-color: transparent;
+}
+
+/* Tabs: words, the chosen one underlined. */
+:root[data-theme='dark'] :is(.segmented, .view-switch) {
+  gap: 2px 18px;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+:root[data-theme='dark'] :is(.segmented button, .view-switch span) {
+  padding-inline: 0;
+}
+
+:root[data-theme='dark'] .price-chart-views {
+  column-gap: 18px;
+}
+
+:root[data-theme='dark'] .segmented button:is([aria-pressed='true'], [aria-selected='true']),
+:root[data-theme='dark'] .view-switch span.on {
+  background: linear-gradient(var(--text), var(--text)) 0 100% / 100% 1px no-repeat;
+  box-shadow: none;
+}
+
+:root[data-theme='dark'] :is(.topbar nav a, .subbar a).active::after {
+  height: 1px;
+  background: var(--text);
+}
+
+/* A change is a figure: its color and its sign are enough. */
+:root[data-theme='dark'] :is(.stock-hero .stock-price .stock-change, .book-gain) {
+  padding-inline: 0;
+  font-weight: 400;
+  background: none;
+}
+
+/* Boxes to tick: drawn with Blueprint's (below), in this ink. */
+:root[data-theme='dark'] input[type='checkbox']:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5 6.5 11.5 12.5 5' fill='none' stroke='%231a1817' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+
+/* A switch still looks like one. */
+:root[data-theme='dark'] .mode-track {
+  border-radius: 999px;
+}
+
+:root[data-theme='dark'] .nav-count {
+  min-width: 0;
+  margin-left: 5px;
+  padding: 0;
+  color: var(--accent);
+  background: none;
+}
+
+.theme-preview[data-theme='dark'] b {
+  font-size: 1.15rem;
+  font-weight: 300;
+  line-height: 1.3rem;
 }
 
 /* ==== Blueprint: what its variables (at the top) cannot draw ==== */
@@ -10401,8 +10542,8 @@ button.link.book-more {
   box-shadow: none;
 }
 
-/* Boxes to tick, drawn: the browser's own are gray. After Hours has the same, rounder (below). */
-:root:is([data-theme='blueprint'], [data-theme='after-hours']) input:is([type='checkbox'], [type='radio']) {
+/* Boxes to tick, drawn: the browser's own are gray. Default has the same, After Hours rounder ones (below). */
+:root:is([data-theme='dark'], [data-theme='blueprint'], [data-theme='after-hours']) input:is([type='checkbox'], [type='radio']) {
   flex: none;
   margin-block: 0;
   appearance: none;
@@ -10410,11 +10551,11 @@ button.link.book-more {
   border: 1px solid var(--control-border);
 }
 
-:root:is([data-theme='blueprint'], [data-theme='after-hours']) input[type='radio'] {
+:root:is([data-theme='dark'], [data-theme='blueprint'], [data-theme='after-hours']) input[type='radio'] {
   border-radius: 50%;
 }
 
-:root:is([data-theme='blueprint'], [data-theme='after-hours']) input:is([type='checkbox'], [type='radio']):checked {
+:root:is([data-theme='dark'], [data-theme='blueprint'], [data-theme='after-hours']) input:is([type='checkbox'], [type='radio']):checked {
   background-color: var(--accent);
   border-color: var(--accent);
 }
@@ -10423,7 +10564,7 @@ button.link.book-more {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5' fill='none' stroke='%230b2c55' stroke-width='2'/%3E%3C/svg%3E");
 }
 
-:root:is([data-theme='blueprint'], [data-theme='after-hours']) input[type='radio']:checked {
+:root:is([data-theme='dark'], [data-theme='blueprint'], [data-theme='after-hours']) input[type='radio']:checked {
   box-shadow: inset 0 0 0 4px var(--surface);
 }
 
@@ -10493,15 +10634,15 @@ button.link.book-more {
 }
 
 /* What is not a title inside one, and a title written as a label. */
-:root[data-theme='after-hours'] :is(h1, h2) :is(a, button, select, input, .small, .small-caps, .muted),
-:root[data-theme='after-hours'] .stock-ticket h2.stock-ticket-title {
+:root:is([data-theme='dark'], [data-theme='after-hours']) :is(h1, h2) :is(a, button, select, input, .small, .small-caps, .muted),
+:root:is([data-theme='dark'], [data-theme='after-hours']) .stock-ticket h2.stock-ticket-title {
   font-size-adjust: none;
   letter-spacing: 0;
 }
 
-:root[data-theme='after-hours'] .stock-ticket h2.stock-ticket-title {
+:root:is([data-theme='dark'], [data-theme='after-hours']) .stock-ticket h2.stock-ticket-title {
   font-size: 0.86rem;
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 
 /* Its card, in the settings: the same height as the others, and the city closer. */
@@ -10517,28 +10658,28 @@ button.link.book-more {
 }
 
 /* Headlines are read, not looked at. */
-:root[data-theme='after-hours'] :is(.news-article-title, .news-sidebar-title) {
+:root:is([data-theme='dark'], [data-theme='after-hours']) :is(.news-article-title, .news-sidebar-title) {
   font-family: var(--font-sans);
   font-size: 0.95rem;
   line-height: 1.3;
 }
 
-/* Labels in plain letters: no tracking where a rule of its own sets one, and never tiny. */
-:root[data-theme='after-hours'] :is(.topbar nav a, .topbar .account button, .data th, .stats > div > span:first-child, .catalog-filters h3, .market-picker-group, .similar-head, .mini-quote-list h3, .small-caps, .candle-legend dt) {
+/* Labels in plain letters (Default has the same): no tracking where a rule of its own sets one, and never tiny. */
+:root:is([data-theme='dark'], [data-theme='after-hours']) :is(.topbar nav a, .topbar .account button, .data th, .stats > div > span:first-child, .catalog-filters h3, .market-picker-group, .similar-head, .mini-quote-list h3, .small-caps, .candle-legend dt) {
   letter-spacing: 0;
 }
 
-:root[data-theme='after-hours'] :is(.stats > div > span:first-child, .stock-ticket .order-panel h2 .small-caps) {
+:root:is([data-theme='dark'], [data-theme='after-hours']) :is(.stats > div > span:first-child, .stock-ticket .order-panel h2 .small-caps) {
   font-size: 0.8rem;
 }
 
 /* Labels sized for capitals are too small in plain letters. */
-:root[data-theme='after-hours'] :is(.mode-switch, .subbar a, .stock-hero .stock-hero-actions > button, .book-record) {
+:root:is([data-theme='dark'], [data-theme='after-hours']) :is(.mode-switch, .subbar a, .stock-hero .stock-hero-actions > button, .book-record) {
   font-size: 0.8rem;
   letter-spacing: 0;
 }
 
-:root[data-theme='after-hours'] :is(.price-chart .candle-legend dt, .similar-list li.similar-head, .book .data th, .data.watch-table thead th) {
+:root:is([data-theme='dark'], [data-theme='after-hours']) :is(.price-chart .candle-legend dt, .similar-list li.similar-head, .book .data th, .data.watch-table thead th) {
   font-size: 0.76rem;
 }
 
