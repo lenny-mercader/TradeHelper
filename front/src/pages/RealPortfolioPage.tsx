@@ -9,7 +9,7 @@ import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
 import { Term } from '../components/Term'
 import { downloadCsv } from '../csv'
-import { formatDate, formatEur, formatLocal, formatNumber, formatPercent, formatQuantity, formatRatio, trendClass } from '../format'
+import { formatDate, formatEur, formatHeadline, formatLocal, formatNumber, formatPercent, formatQuantity, formatRatio, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
 import { useBenchmark } from '../hooks/useBenchmark'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -143,7 +143,7 @@ export function RealPortfolio({ userId }: { userId: string }) {
             {s && (
               <div className="book-quote">
                 <p className="book-value">
-                  <strong>{formatEur(s.value)}</strong>
+                  <strong>{formatHeadline(s.value)}</strong>
                   {/* The label goes with the gain, not with the value. */}
                   <span className="book-gains">
                     <span className={`book-gain ${trendClass(s.unrealized)}`}>

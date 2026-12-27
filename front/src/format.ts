@@ -46,6 +46,10 @@ export function formatEur(n: number | null | undefined) {
   return isTiny(v) ? tiny(currency).format(v) : money(currency).format(v)
 }
 
+/** The amount a page opens on. A theme may set it on flaps, one per figure: every space is a full one there
+ * (French separates thousands with a narrow space, which also turns letter-spacing off in Chrome). */
+export const formatHeadline = (n: number | null | undefined) => formatEur(n).replace(/\u202f/g, '\u00a0')
+
 /** Plain number in the site's language ("1 234,5" / "1,234.5"). */
 export const formatNumber = (n: number | null | undefined) => (n == null ? DASH : number().format(n))
 

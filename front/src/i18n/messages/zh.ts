@@ -793,7 +793,7 @@ export const zh: Messages = {
     prices: { live: '实时价格（延迟 15 分钟）', close: '收盘价' },
     theme: '主题',
     themeHint: '点击卡片，网站立即切换，仅限此浏览器。',
-    themes: { dark: 'Burgundy', light: '浅色', blueprint: 'Blueprint', 'after-hours': 'After Hours' },
+    themes: { 'big-board': 'Big Board', dark: 'Burgundy', light: '浅色', blueprint: 'Blueprint', 'after-hours': 'After Hours' },
     language: '语言',
     chartRange: '默认时间段',
     chartRangeHint: '打开股票时图表显示的时间段。',

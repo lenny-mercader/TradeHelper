@@ -11,7 +11,7 @@ import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
 import { Term } from '../components/Term'
 import { countryLabel } from '../countryGroups'
-import { formatDate, formatEur, formatLocal, formatPercent, formatQuantity, formatRatio, formatWhen, trendClass } from '../format'
+import { formatDate, formatEur, formatHeadline, formatLocal, formatPercent, formatQuantity, formatRatio, formatWhen, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
 import { useBenchmark } from '../hooks/useBenchmark'
 import { compareUrl, COMPARE_MAX } from '../hooks/useCompareList'
@@ -94,7 +94,7 @@ export function Simulator({ userId }: { userId: string }) {
             {p && (
               <div className="book-quote">
                 <p className="book-value">
-                  <strong>{formatEur(p.total)}</strong>
+                  <strong>{formatHeadline(p.total)}</strong>
                   <span className="book-gains">
                     <span className={`book-gain ${trendClass(p.pnl)}`}>
                       {p.pnl > 0 && '+'}

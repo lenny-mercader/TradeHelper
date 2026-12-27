@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCompact, formatCompactLocal } from './format'
+import { formatCompact, formatCompactLocal, formatHeadline } from './format'
 
 const nb = (s: string) => s.replace(/[  ]/g, ' ')
 
@@ -19,5 +19,11 @@ describe('formatCompact', () => {
 
   it('writes the currency symbol after the amount', () => {
     expect(nb(formatCompactLocal(1.5e9, 'USD'))).toBe('1,5 Md $US')
+  })
+})
+
+describe('formatHeadline', () => {
+  it('has only full spaces, for a theme that sets one figure per flap', () => {
+    expect(formatHeadline(1234567.8)).toBe('1\u00a0234\u00a0567,80\u00a0€')
   })
 })

@@ -20,6 +20,7 @@ import {
   formatCompactLocal,
   formatDate,
   formatEur,
+  formatHeadline,
   formatLocal,
   formatPercent,
   formatRelativeDate,
@@ -108,7 +109,7 @@ export function StockPage() {
                 <h1>{q.name ?? q.symbol}</h1>
                 <div className="stock-hero-quote">
                   <p className="stock-price">
-                    <span className="stock-price-value">{formatEur(q.close)}</span>
+                    <span className="stock-price-value">{formatHeadline(q.close)}</span>
                     <span className={`stock-change ${trendClass(q.change_percent)}`}>{formatPercent(q.change_percent)}</span>
                   </p>
                   <p className="muted small stock-price-when">
