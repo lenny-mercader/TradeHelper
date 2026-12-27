@@ -1,5 +1,5 @@
-/* Design: "quiet luxury". Default: a black suit. Pure black blocks on a chalk-striped cloth, white text,
-   a burgundy lining, square edges, and the site's name as a sewn label. Light: ivory and ink, a single
+/* Design: "quiet luxury". Burgundy, the default: a black suit. Pure black blocks on a chalk-striped
+   cloth, white text, a burgundy lining, square edges, and the site's name as a sewn label. Light: ivory and ink, a single
    brass accent, hairline rules. Blueprint and After Hours are other drawings of the same pages. Each
    theme has its block below; what variables cannot draw is at the end of this file. */
 
@@ -91,7 +91,7 @@
   color-scheme: dark;
 }
 
-/* Default: its shapes, its letters and its cloth. Apart from its colors, which any theme without a value
+/* Burgundy: its shapes, its letters and its cloth. Apart from its colors, which any theme without a value
    of its own takes: these are for this theme alone. */
 [data-theme='dark'] {
   --radius: 0px;
@@ -10350,7 +10350,7 @@ button.link.book-more {
   flex: 1;
 }
 
-/* ==== Default: what its variables (at the top) cannot draw ====
+/* ==== Burgundy: what its variables (at the top) cannot draw ====
    The tailor's bench. The page is black cloth with chalk stripes; what is read lies on plain black.
    White is the chalk: text, chosen tabs. Burgundy is the lining: the band of quotes, the main button. */
 :root[data-theme='dark'] {
@@ -10634,7 +10634,7 @@ button.link.book-more {
   box-shadow: none;
 }
 
-/* Boxes to tick, drawn: the browser's own are gray. Default has the same, After Hours rounder ones (below). */
+/* Boxes to tick, drawn: the browser's own are gray. Burgundy has the same, After Hours rounder ones (below). */
 :root:is([data-theme='dark'], [data-theme='blueprint'], [data-theme='after-hours']) input:is([type='checkbox'], [type='radio']) {
   flex: none;
   margin-block: 0;
@@ -10756,7 +10756,7 @@ button.link.book-more {
   line-height: 1.3;
 }
 
-/* Labels in plain letters (Default has the same): no tracking where a rule of its own sets one, and never tiny. */
+/* Labels in plain letters (Burgundy has the same): no tracking where a rule of its own sets one, and never tiny. */
 :root:is([data-theme='dark'], [data-theme='after-hours']) :is(.topbar nav a, .topbar .account button, .data th, .stats > div > span:first-child, .catalog-filters h3, .market-picker-group, .similar-head, .mini-quote-list h3, .small-caps, .candle-legend dt) {
   letter-spacing: 0;
 }

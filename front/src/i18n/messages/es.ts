@@ -820,7 +820,7 @@ export const es: Messages = {
     prices: { live: 'Precio en directo (diferido 15 min)', close: 'Precio de cierre' },
     theme: 'Tema',
     themeHint: 'Haga clic en una tarjeta: el sitio cambia al instante, en este navegador.',
-    themes: { dark: 'Default', light: 'Claro', blueprint: 'Blueprint', 'after-hours': 'After Hours' },
+    themes: { dark: 'Burgundy', light: 'Claro', blueprint: 'Blueprint', 'after-hours': 'After Hours' },
     language: 'Idioma',
     chartRange: 'Periodo por defecto',
     chartRangeHint: 'El que muestra el gráfico al abrir una acción.',
