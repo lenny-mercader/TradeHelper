@@ -41,12 +41,19 @@ type Props = {
   indicators?: IndicatorId[]
 }
 
-const SMA_COLORS = { sma20: '#f59e0b', sma50: '#8b5cf6' }
-
 function readColors() {
   const css = getComputedStyle(document.documentElement)
   const v = (name: string) => css.getPropertyValue(name).trim()
-  return { text: v('--muted'), grid: v('--grid'), up: v('--up'), down: v('--down') }
+  return {
+    text: v('--muted'),
+    grid: v('--grid'),
+    up: v('--up'),
+    down: v('--down'),
+    sma20: v('--average-short'),
+    sma50: v('--average-long'),
+    rsi: v('--rsi'),
+    font: v('--font-chart'),
+  }
 }
 
 /** Candlesticks and volume in the stock's own currency, with the hovered bar's values spelled out. */
@@ -76,7 +83,7 @@ export function CandleChart(props: Props) {
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
         textColor: colors.text,
-        fontFamily: 'system-ui, sans-serif',
+        fontFamily: colors.font,
         attributionLogo: false, // credited in the footer
       },
       localization: {
@@ -133,14 +140,14 @@ export function CandleChart(props: Props) {
       return s
     }
     const wanted = new Set(shownIndicators.split(','))
-    if (wanted.has('sma20')) line((c) => sma(c, 20), SMA_COLORS.sma20)
-    if (wanted.has('sma50')) line((c) => sma(c, 50), SMA_COLORS.sma50)
+    if (wanted.has('sma20')) line((c) => sma(c, 20), colors.sma20)
+    if (wanted.has('sma50')) line((c) => sma(c, 50), colors.sma50)
     if (wanted.has('bollinger')) {
       line((c) => bollinger(c).upper, colors.text, 0, true)
       line((c) => bollinger(c).lower, colors.text, 0, true)
     }
     if (wanted.has('rsi')) {
-      const r = line((c) => rsi(c), '#0ea5e9', 1)
+      const r = line((c) => rsi(c), colors.rsi, 1)
       r.createPriceLine({ price: 70, color: colors.down, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: '' })
       r.createPriceLine({ price: 30, color: colors.up, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: '' })
       r.applyOptions({ priceFormat: { type: 'price', precision: 0, minMove: 1 } })

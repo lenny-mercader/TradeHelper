@@ -1,16 +1,46 @@
 /* Design: "quiet luxury" — ivory and ink, a single brass accent used sparingly, hairline rules,
-   generous spacing, a serif for titles and figures that matter, Inter for everything else. */
-:root {
+   generous spacing, a serif for titles and figures that matter, Inter for everything else.
+   Blueprint is another drawing of the same pages: see its block below and the end of this file. */
+
+/* What a theme can change beside its colors. On every [data-theme], not only the page's: a preview in
+   the settings starts from these values, not from those of the theme around it. */
+:root,
+[data-theme] {
   --radius: 10px;
   --radius-sm: 6px;
+  --radius-pill: 999px; /* buttons, tabs, tags */
+  --radius-round: 50%; /* icon buttons, marks on a scale */
 
   --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
-  --font-serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  --font-title: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  --font-chart: system-ui, sans-serif; /* the axes, drawn on a canvas */
+  --font-features: 'cv11', 'ss01';
 
+  /* Drawn behind the page. */
+  --backdrop: none;
+  --backdrop-size: auto;
+
+  /* The market map, a dark zone of its own. Both ends keep its white labels above 4.5:1 (WCAG 1.4.3),
+     and so does every blend towards the flat color. */
+  --heat-up: #427a56;
+  --heat-down: #b5503f;
+  --heat-flat: #2e2b27;
+  --heat-line: #141210;
+  --heat-head: #1c1a17;
+  --heat-head-text: #e8e1d4;
+  --heat-head-muted: #a39a8b;
+
+  /* Moving averages and RSI over the candles. */
+  --average-short: #f59e0b;
+  --average-long: #8b5cf6;
+  --rsi: #0ea5e9;
+}
+
+:root {
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.5;
-  font-feature-settings: 'cv11', 'ss01';
+  font-feature-settings: var(--font-features);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -83,6 +113,70 @@
   color-scheme: light;
 }
 
+/* Blueprint: the architect's sheet. White and pale lines on Prussian blue, on graph paper, square
+   corners, a draughtsman's narrow capitals. Everything is blue but what goes up or down. */
+[data-theme='blueprint'] {
+  --bg: #124479;
+  --surface: #0d3464;
+  --surface-2: #144578;
+  --tab-selected: #08264b;
+  --text: #eef5fd;
+  --muted: #b3cdea;
+  --grid: #2d6199;
+  --line-strong: #5a8cc2;
+  --control-border: #7fa8d6;
+  --accent: #9bdcff;
+  --accent-soft: rgb(155 220 255 / 12%);
+  --accent-text: #0b2c55;
+  --ink: #eef5fd;
+  --ink-text: #0d3464;
+  --up: #7fecb4;
+  --down: #ffb0a3;
+  --hover: #15467c;
+  --best: #17566b;
+  --shadow: 0 0 0 1px rgb(4 20 42 / 35%), 0 14px 36px rgb(4 20 42 / 50%);
+
+  --series-1: #5cc4ff;
+  --series-2: #ff9f4a;
+  --series-3: #4fd8a0;
+  --series-4: #ffd43b;
+  --series-5: #ff86bd;
+  --series-6: #b4e052;
+  --series-7: #b79bff;
+  --series-8: #ff7466;
+  color-scheme: dark;
+
+  --radius: 0px;
+  --radius-sm: 0px;
+  --radius-pill: 0px;
+  --radius-round: 0px;
+
+  --font-sans: 'Sofia Sans Variable', 'Sofia Sans', system-ui, sans-serif;
+  --font-title: 'Sofia Sans Condensed Variable', 'Sofia Sans Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --font-chart: var(--font-sans);
+  --font-features: normal;
+
+  /* Graph paper: a line every 24 px, a stronger one every 120. */
+  --backdrop:
+    linear-gradient(to right, rgb(155 200 245 / 14%) 1px, transparent 1px),
+    linear-gradient(rgb(155 200 245 / 14%) 1px, transparent 1px),
+    linear-gradient(to right, rgb(155 200 245 / 6%) 1px, transparent 1px),
+    linear-gradient(rgb(155 200 245 / 6%) 1px, transparent 1px);
+  --backdrop-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
+
+  --heat-up: #1d7f63;
+  --heat-down: #b84a52;
+  --heat-flat: #2a4a70;
+  --heat-line: #08264b;
+  --heat-head: #0a2c56;
+  --heat-head-text: #eef5fd;
+  --heat-head-muted: #b3cdea;
+
+  --average-short: #ff9f4a;
+  --average-long: #b79bff;
+  --rsi: #5cc4ff;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -90,6 +184,8 @@
 body {
   margin: 0;
   background: var(--bg);
+  background-image: var(--backdrop);
+  background-size: var(--backdrop-size);
   color: var(--text);
 }
 
@@ -117,7 +213,7 @@ a:hover {
 
 h1 {
   margin: 0 0 6px;
-  font-family: var(--font-serif);
+  font-family: var(--font-title);
   font-size: 2.4rem;
   font-weight: 500;
   line-height: 1.1;
@@ -126,7 +222,7 @@ h1 {
 
 h2 {
   margin: 0 0 14px;
-  font-family: var(--font-serif);
+  font-family: var(--font-title);
   font-size: 1.35rem;
   font-weight: 600;
   line-height: 1.2;
@@ -187,7 +283,7 @@ main {
 }
 
 .brand {
-  font-family: var(--font-serif);
+  font-family: var(--font-title);
   font-weight: 600;
   font-size: 1.55rem;
   letter-spacing: 0.01em;
@@ -413,7 +509,7 @@ button,
   color: var(--ink-text);
   background: var(--ink);
   border: 1px solid var(--ink);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
@@ -676,7 +772,7 @@ button.link:hover:not(:disabled) {
   padding: 3px;
   background: var(--surface-2);
   border: 1px solid var(--grid);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .segmented button {
@@ -685,7 +781,7 @@ button.link:hover:not(:disabled) {
   color: var(--muted);
   background: transparent;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .segmented button:hover:not(:disabled) {
@@ -785,7 +881,7 @@ button.link:hover:not(:disabled) {
   display: inline-block;
   width: 12px;
   height: 12px;
-  border-radius: 3px;
+  border-radius: min(3px, var(--radius-sm));
   border: 1px solid var(--grid);
   vertical-align: middle;
   margin-right: 4px;
@@ -1018,7 +1114,7 @@ button.link:hover:not(:disabled) {
 }
 
 .news-row-head img {
-  border-radius: 4px;
+  border-radius: min(4px, var(--radius-sm));
 }
 
 .news-row-head:hover {
@@ -1259,7 +1355,7 @@ button.market-picker-button:hover:not(:disabled) {
   padding: 3px;
   margin-bottom: 8px;
   background: var(--surface-2);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .market-picker-tabs button {
@@ -1336,7 +1432,7 @@ button.market-picker-button:hover:not(:disabled) {
 
 .heatmap-legend {
   display: flex;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
 }
 
@@ -1356,14 +1452,14 @@ button.market-picker-button:hover:not(:disabled) {
   height: clamp(440px, 66vh, 860px);
   border-radius: var(--radius-sm);
   overflow: hidden;
-  /* Dark like the tiles in both themes: the 1-2 px gaps between tiles and sectors read as lines. */
-  background: #141210;
+  /* Dark like the tiles in every theme: the 1-2 px gaps between tiles and sectors read as lines. */
+  background: var(--heat-line);
 }
 
 .heatmap-sector {
   position: absolute;
   box-sizing: border-box;
-  border: 1px solid #141210;
+  border: 1px solid var(--heat-line);
 }
 
 .heatmap-sector-name {
@@ -1378,8 +1474,8 @@ button.market-picker-button:hover:not(:disabled) {
   letter-spacing: 0.07em;
   text-transform: uppercase;
   white-space: nowrap;
-  color: #e8e1d4;
-  background: #1c1a17;
+  color: var(--heat-head-text);
+  background: var(--heat-head);
 }
 
 .heatmap-sector-name span:first-child {
@@ -1390,7 +1486,7 @@ button.market-picker-button:hover:not(:disabled) {
 .heatmap-sector-change {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
-  color: #a39a8b;
+  color: var(--heat-head-muted);
 }
 
 .heatmap-tile {
@@ -1406,7 +1502,7 @@ button.market-picker-button:hover:not(:disabled) {
   text-decoration: none;
   line-height: 1;
   /* The grid's own background shows through: thin dark lines between tiles. */
-  border: 1px solid #141210;
+  border: 1px solid var(--heat-line);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
   transition: filter 0.12s ease;
 }
@@ -1715,7 +1811,7 @@ button.market-picker-button:hover:not(:disabled) {
 .allocation-bar {
   height: 8px;
   background: var(--grid);
-  border-radius: 4px;
+  border-radius: min(4px, var(--radius-sm));
   overflow: hidden;
 }
 
@@ -2126,7 +2222,7 @@ button.market-picker-button:hover:not(:disabled) {
   z-index: 2;
   max-width: calc(100% - 90px);
   padding: 3px 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: color-mix(in srgb, var(--bg) 60%, transparent);
   font-size: 0.72rem;
   line-height: 1.5;
@@ -2211,7 +2307,7 @@ button.market-picker-button:hover:not(:disabled) {
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--grid);
-  border-radius: 4px;
+  border-radius: min(4px, var(--radius-sm));
 }
 
 /* Full screen fallback when the browser refuses its own (see ChartGrid). */
@@ -2233,7 +2329,7 @@ button.market-picker-button:hover:not(:disabled) {
   height: 18px;
   padding: 0;
   border: 2px solid var(--grid);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
 }
 
 .color-swatch.default {
@@ -2433,7 +2529,7 @@ button.market-picker-button:hover:not(:disabled) {
 
 .news-sidebar-title,
 .news-article-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-title);
   font-size: 1.02rem;
   font-weight: 600;
   line-height: 1.2;
@@ -2495,7 +2591,7 @@ button.market-picker-button:hover:not(:disabled) {
 }
 
 .stock-price > span:first-child {
-  font-family: var(--font-serif);
+  font-family: var(--font-title);
   font-size: 2rem;
   font-weight: 600;
 }
@@ -2665,7 +2761,7 @@ button.link.read-more:hover:not(:disabled) {
 
 .empty-state .empty-title {
   margin: 0 0 8px;
-  font-family: var(--font-serif);
+  font-family: var(--font-title);
   font-size: 1.7rem;
   font-weight: 500;
 }
@@ -2710,7 +2806,7 @@ button.link.read-more:hover:not(:disabled) {
 }
 
 .indicator-menu summary {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 3px 10px;
 }
 
@@ -2749,7 +2845,7 @@ button.link.read-more:hover:not(:disabled) {
 }
 
 .wake-title {
-  font-family: var(--font-serif);
+  font-family: var(--font-title);
   font-size: 1.5rem;
   font-weight: 500;
 }
@@ -2882,7 +2978,7 @@ button.link.read-more:hover:not(:disabled) {
   font: 500 0.8rem var(--font-sans);
   color: var(--muted);
   border: 1px solid var(--grid);
-  border-radius: 4px;
+  border-radius: min(4px, var(--radius-sm));
   pointer-events: none;
 }
 
@@ -3009,7 +3105,7 @@ button[class*='cl-'] {
 
 .language-picker h2 {
   margin: 4px 0 18px;
-  font-family: var(--font-serif);
+  font-family: var(--font-title);
   font-size: 1.9rem;
   font-weight: 600;
 }
@@ -3059,7 +3155,7 @@ button[class*='cl-'] {
 }
 
 .brand-small {
-  font-family: var(--font-serif);
+  font-family: var(--font-title);
   font-size: 1.15rem;
   font-weight: 600;
 }
@@ -3153,7 +3249,7 @@ button[class*='cl-'] {
   padding: 1px 6px;
   font-size: 0.78rem;
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   white-space: nowrap;
 }
 
@@ -3209,7 +3305,7 @@ button.link.reset-filters:hover:not(:disabled) {
 .best-swatch {
   padding: 1px 6px;
   background: var(--best);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .news-row-top {
@@ -3234,7 +3330,7 @@ button.link.reset-filters:hover:not(:disabled) {
   height: 30px;
   padding: 0;
   font-size: 1.05rem;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
 }
 
 .news-section {
@@ -3338,7 +3434,7 @@ button.news-chip:hover:not(:disabled) {
   font-size: 0.85rem;
   font-weight: 600;
   border: 1px solid var(--grid);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .news-subscribed button.link,
@@ -3627,7 +3723,7 @@ button.quick-action {
   color: var(--muted);
   background: transparent;
   border: 1px solid var(--control-border);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
 }
 
 button.quick-action:hover:not(:disabled) {
@@ -3658,7 +3754,7 @@ button.quick-action.on:hover:not(:disabled) {
   letter-spacing: normal;
   color: var(--accent-text);
   background: var(--accent);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   vertical-align: 1px;
 }
 
@@ -3676,7 +3772,7 @@ button.quick-action.on:hover:not(:disabled) {
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(12px);
   border: 1px solid var(--line-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   box-shadow: var(--shadow);
   animation: tray-in 0.25s ease-out;
 }
@@ -3698,7 +3794,7 @@ button.quick-action.on:hover:not(:disabled) {
   bottom: 16px;
   z-index: 25;
   padding: 8px 14px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-weight: 600;
   box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
 }
@@ -3732,7 +3828,7 @@ button.quick-action.on:hover:not(:disabled) {
   font-weight: 600;
   white-space: nowrap;
   border: 1px solid var(--grid);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .compare-tray-chips a {
@@ -3800,7 +3896,7 @@ body:has(.compare-tray) .site-footer {
   font-size: 0.8rem;
   color: var(--muted);
   border: 1px solid var(--grid);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .stock-tags a:hover {
@@ -3899,7 +3995,7 @@ body:has(.compare-tray) .site-footer {
   padding: 10px 18px;
   color: var(--ink-text);
   background: var(--ink);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .skip-link:focus {
@@ -3942,7 +4038,7 @@ button.carousel-arrow {
   color: var(--muted);
   background: transparent;
   border: 1px solid var(--control-border);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
 }
 
 button.carousel-arrow:hover:not(:disabled) {
@@ -4164,7 +4260,7 @@ input[type='radio'] {
 .compare-tray-chips button.link,
 .compare-tray-actions button.link {
   min-height: 32px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .compare-tray-chips button.link:hover,
@@ -4215,7 +4311,7 @@ input[type='radio'] {
   height: 18px;
   font-size: 0.8rem;
   border: 1px solid var(--control-border);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
 }
 
 .similar-legend {
@@ -4752,7 +4848,7 @@ main > p,
     width: 40px;
     height: 40px;
     border: 1px solid var(--control-border);
-    border-radius: 50%;
+    border-radius: var(--radius-round);
   }
 
   .data td.remove-cell {
@@ -4902,14 +4998,14 @@ main > p,
   margin-left: auto;
   background: var(--surface-2);
   border: 1px solid var(--grid);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .view-switch span {
   padding: 6px 14px;
   font-size: 0.8rem;
   color: var(--muted);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transition: background 0.15s, color 0.15s;
 }
 
@@ -5035,7 +5131,7 @@ body:has(.compare-tray) main {
   height: 18px;
   background: var(--surface-2);
   border: 1px solid var(--control-border);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transition: background 0.15s, border-color 0.15s;
 }
 
@@ -5046,7 +5142,7 @@ body:has(.compare-tray) main {
   width: 12px;
   height: 12px;
   background: var(--muted);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   transition: transform 0.15s, background 0.15s;
 }
 
@@ -5506,7 +5602,7 @@ body.no-scroll {
 .breadth-bar {
   display: flex;
   height: 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   overflow: hidden;
   background: var(--grid);
   margin: 8px 0 6px;
@@ -5639,7 +5735,7 @@ button.link.account-delete {
   right: 0;
   bottom: 0;
   height: 2px;
-  border-radius: 2px;
+  border-radius: min(2px, var(--radius-sm));
   background: var(--accent);
   transform: scaleX(0);
   transform-origin: left;
@@ -5935,7 +6031,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
 }
 
 .stock-hero .stock-price .stock-price-value {
-  font-family: var(--font-serif);
+  font-family: var(--font-title);
   font-size: clamp(2.6rem, 3vw + 1rem, 3.6rem);
   font-weight: 500;
   line-height: 1;
@@ -5946,7 +6042,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
 /* The day's change as a tinted pill: the colour carries the direction, the sign the number. */
 .stock-hero .stock-price .stock-change {
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.95rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -5975,14 +6071,14 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
 .range-bar-track {
   position: relative;
   height: 4px;
-  border-radius: 4px;
+  border-radius: min(4px, var(--radius-sm));
   background: var(--grid);
 }
 
 .range-bar-fill {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 4px;
+  border-radius: min(4px, var(--radius-sm));
   background: color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
@@ -5991,7 +6087,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
   top: 50%;
   width: 12px;
   height: 12px;
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   background: var(--accent);
   border: 2px solid var(--bg);
   box-shadow: 0 0 0 1px var(--accent);
@@ -6439,7 +6535,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
 }
 
 .stock-ticket .order-form .segmented button {
-  border-radius: 7px;
+  border-radius: calc(var(--radius) - 3px);
   line-height: 1.25;
 }
 
@@ -6469,7 +6565,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
 }
 
 .stock-ticket-quote > span:first-child {
-  font-family: var(--font-serif);
+  font-family: var(--font-title);
   font-size: 1.2rem;
   font-weight: 500;
 }
@@ -6507,7 +6603,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
   }
 
   .profile-tabs .segmented button {
-    border-radius: 7px;
+    border-radius: calc(var(--radius) - 3px);
     text-align: center;
   }
 }
@@ -6645,7 +6741,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
   }
 
   .price-chart .indicator-picker button {
-    border-radius: 7px;
+    border-radius: calc(var(--radius) - 3px);
     text-align: center;
   }
 }
@@ -7042,7 +7138,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
   white-space: nowrap;
   text-decoration: none;
   border: 1px solid var(--grid);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transition: color 0.15s, border-color 0.15s;
 }
 
@@ -7234,7 +7330,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
 }
 
 .book-value > strong {
-  font-family: var(--font-serif);
+  font-family: var(--font-title);
   font-size: clamp(2.2rem, 2.4vw + 1rem, 3rem);
   font-weight: 500;
   line-height: 1.1;
@@ -7245,7 +7341,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
 /* The gain as a tinted pill, like a stock's change on its page. */
 .book-gain {
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.9rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -7410,7 +7506,7 @@ button:not(.link, .icon-button, .segmented > button, .news-chip):not(:disabled):
   margin: 6px 0 0 auto;
   overflow: hidden;
   background: var(--grid);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
 }
 
 .book-weight > span {
@@ -7705,7 +7801,7 @@ button.link.book-more {
     min-height: 36px;
     font-size: 1.1rem;
     border: 1px solid var(--grid);
-    border-radius: 999px;
+    border-radius: var(--radius-pill);
   }
 
   .book-add-label {
@@ -7855,7 +7951,7 @@ button.link.book-more {
   width: 7px;
   height: 7px;
   margin-right: 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--muted);
 }
 
@@ -8534,7 +8630,7 @@ button.link.book-more {
   padding: 2px;
   background: var(--surface-2);
   border: 1px solid var(--grid);
-  border-radius: 8px;
+  border-radius: calc(var(--radius) - 2px);
   box-shadow: 0 6px 16px rgb(0 0 0 / 0.25);
   opacity: 0;
   pointer-events: none;
@@ -8556,7 +8652,7 @@ button.link.book-more {
   color: var(--muted);
   background: none;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .data thead .watch-tools button:hover {
@@ -8608,7 +8704,7 @@ button.link.book-more {
   height: 4px;
   vertical-align: middle;
   background: var(--grid);
-  border-radius: 2px;
+  border-radius: min(2px, var(--radius-sm));
 }
 
 .watch-range > span {
@@ -8617,7 +8713,7 @@ button.link.book-more {
   width: 8px;
   height: 8px;
   background: var(--accent);
-  border-radius: 50%;
+  border-radius: var(--radius-round);
   transform: translate(-50%, -50%);
 }
 
@@ -9128,7 +9224,7 @@ button.link.book-more {
   font-variant-numeric: tabular-nums;
   background: var(--surface);
   border: 1px solid var(--grid);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   transition: border-color 0.15s;
 }
 
@@ -9220,7 +9316,7 @@ button.link.book-more {
   padding: 3px 8px;
   font-weight: 600;
   background: var(--best);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
 }
 
 .cmp-table-wrap {
@@ -10054,12 +10150,14 @@ button.link.book-more {
   gap: 8px;
   padding: 12px;
   background: var(--bg);
+  background-image: var(--backdrop);
+  background-size: var(--backdrop-size);
 }
 
 .theme-preview i {
   display: block;
   height: 5px;
-  border-radius: 3px;
+  border-radius: min(3px, var(--radius-pill));
   background: var(--muted);
 }
 
@@ -10074,10 +10172,13 @@ button.link.book-more {
   opacity: 0.55;
 }
 
-.theme-preview-bar i:first-child {
-  width: 30px;
-  background: var(--text);
-  opacity: 1;
+.theme-preview-bar b {
+  margin-right: 4px;
+  font-family: var(--font-title);
+  font-size: 1.3rem;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
 }
 
 .theme-preview-bar i:last-child {
@@ -10135,4 +10236,147 @@ button.link.book-more {
 
 .theme-preview-colors > span {
   flex: 1;
+}
+
+/* ==== Blueprint: what its variables (at the top) cannot draw ==== */
+:root[data-theme='blueprint'] {
+  /* Sofia Sans looks smaller than Inter at the same size: 5% larger, it takes the same width. */
+  font-size-adjust: 0.515;
+  scrollbar-color: var(--line-strong) var(--tab-selected);
+}
+
+/* Lettering: a draughtsman's capitals. */
+:root[data-theme='blueprint'] :is(h1, h2, .brand, .brand-small, .empty-title, .wake-title) {
+  font-size-adjust: none;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+:root[data-theme='blueprint'] :is(.brand, .brand-small) {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+:root[data-theme='blueprint'] :is(.brand, .brand-small) em {
+  font-style: normal;
+  font-weight: 400;
+}
+
+/* The bottom of the header is a ruler, on the marks of the graph paper. */
+:root[data-theme='blueprint'] .site-header::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 8px;
+  background:
+    linear-gradient(to right, var(--line-strong) 1px, transparent 1px) 0 100% / 120px 8px repeat-x,
+    linear-gradient(to right, var(--line-strong) 1px, transparent 1px) 0 100% / 24px 4px repeat-x;
+  pointer-events: none;
+}
+
+/* Frames: pen strokes that overrun at the corners. No weight on the position: a sticky or full-screen
+   panel keeps its own. */
+:where(:root[data-theme='blueprint']) :where(.panel, .watchlist-panel, .news-sidebar) {
+  position: relative;
+}
+
+@media (max-width: 1100px) {
+  /* No longer sticky there: the strokes still need it as their frame. */
+  :root[data-theme='blueprint'] .catalog-filters {
+    position: relative;
+    top: auto;
+  }
+}
+
+:root[data-theme='blueprint'] :is(.panel, .watchlist-panel, .news-sidebar, .table-wrap, .stats, .trading-chart, .stock-ticket, .book-folds, .cmp-block, .perf-chart-plot, .perf-side) {
+  border-color: var(--line-strong);
+}
+
+:root[data-theme='blueprint'] :is(.panel, .watchlist-panel, .news-sidebar)::before,
+:root[data-theme='blueprint'] :is(.panel, .watchlist-panel, .news-sidebar)::after {
+  content: '';
+  position: absolute;
+  inset: -1px -6px;
+  border: solid var(--line-strong);
+  border-width: 1px 0;
+  pointer-events: none;
+}
+
+:root[data-theme='blueprint'] :is(.panel, .watchlist-panel, .news-sidebar)::after {
+  inset: -6px -1px;
+  border-width: 0 1px;
+}
+
+/* Not on a dashed frame, nor where they would make the column or the screen scroll. */
+:root[data-theme='blueprint'] :is(.empty-panel, .heatmap-full, .split-side .panel)::before,
+:root[data-theme='blueprint'] :is(.empty-panel, .heatmap-full, .split-side .panel)::after {
+  content: none;
+}
+
+/* The rule before a kicker is a dimension line. */
+:root[data-theme='blueprint'] :is(.page-eyebrow, .page-intro .eyebrow, .stock-hero-id .eyebrow)::before {
+  width: 30px;
+  height: 9px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat,
+    linear-gradient(currentColor, currentColor) left / 1px 100% no-repeat,
+    linear-gradient(currentColor, currentColor) right / 1px 100% no-repeat;
+}
+
+/* The chosen tab: white paper, blue ink. */
+:root[data-theme='blueprint'] .segmented button:is([aria-pressed='true'], [aria-selected='true']),
+:root[data-theme='blueprint'] .view-switch span.on {
+  color: var(--ink-text);
+  background: var(--ink);
+  box-shadow: none;
+}
+
+/* Boxes to tick, drawn: the browser's own are gray. */
+:root[data-theme='blueprint'] input:is([type='checkbox'], [type='radio']) {
+  flex: none;
+  margin-block: 0;
+  appearance: none;
+  background: var(--surface) center / 100% no-repeat;
+  border: 1px solid var(--control-border);
+}
+
+:root[data-theme='blueprint'] input[type='radio'] {
+  border-radius: 50%;
+}
+
+:root[data-theme='blueprint'] input:is([type='checkbox'], [type='radio']):checked {
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+
+:root[data-theme='blueprint'] input[type='checkbox']:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5' fill='none' stroke='%230b2c55' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+:root[data-theme='blueprint'] input[type='radio']:checked {
+  box-shadow: inset 0 0 0 4px var(--surface);
+}
+
+/* A price that stands alone has no column to line up with. */
+:root[data-theme='blueprint'] :is(.stock-price-value, .book-value > strong) {
+  font-variant-numeric: lining-nums;
+}
+
+/* Photographs are cyanotypes until the pointer is on them. */
+:root[data-theme='blueprint'] :is(.news-article, .news-carousel-article) img {
+  filter: grayscale(1) contrast(1.1);
+  mix-blend-mode: luminosity;
+}
+
+:root[data-theme='blueprint'] :is(.news-article, .news-carousel-article) img.is-logo {
+  filter: grayscale(1) opacity(0.5);
+}
+
+:root[data-theme='blueprint'] :is(.news-article, .news-carousel-article):is(:hover, :focus-visible) img:not(.is-logo) {
+  filter: none;
+  mix-blend-mode: normal;
+}
+
+:root[data-theme='blueprint'] .language-picker::backdrop {
+  background: rgb(4 20 42 / 60%);
 }

@@ -39,6 +39,7 @@ function readColors() {
     text: v('--muted'),
     grid: v('--grid'),
     accent: v('--accent'),
+    font: v('--font-chart'),
     series: [1, 2, 3, 4, 5, 6, 7, 8].map((i) => v(`--series-${i}`)),
   }
 }
@@ -137,7 +138,7 @@ export function OverlayChart({ symbols, timeframe: tf, colorOf, onLegend, active
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
         textColor: colors.text,
-        fontFamily: 'system-ui, sans-serif',
+        fontFamily: colors.font,
         attributionLogo: false, // credited in the footer
       },
       grid: { vertLines: { color: colors.grid }, horzLines: { color: colors.grid } },

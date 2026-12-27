@@ -823,7 +823,7 @@ export const fr = {
     prices: { live: 'Cours en direct (différé de 15 min)', close: 'Cours de clôture' },
     theme: 'Thème',
     themeHint: 'Cliquez sur une carte : le site change aussitôt, sur ce navigateur.',
-    themes: { dark: 'Default', light: 'Clair' },
+    themes: { dark: 'Default', light: 'Clair', blueprint: 'Blueprint' },
     language: 'Langue',
     chartRange: 'Période par défaut',
     chartRangeHint: 'Celle qu’affiche le graphique en ouvrant une action.',

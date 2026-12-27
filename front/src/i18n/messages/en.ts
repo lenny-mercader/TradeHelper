@@ -819,7 +819,7 @@ export const en: Messages = {
     prices: { live: 'Live price (delayed 15 min)', close: 'Closing price' },
     theme: 'Theme',
     themeHint: 'Click a card: the site changes at once, in this browser.',
-    themes: { dark: 'Default', light: 'Light' },
+    themes: { dark: 'Default', light: 'Light', blueprint: 'Blueprint' },
     language: 'Language',
     chartRange: 'Default period',
     chartRangeHint: 'The one the chart shows when you open a stock.',

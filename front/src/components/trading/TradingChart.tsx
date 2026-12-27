@@ -58,6 +58,7 @@ type Colors = {
   up: string
   down: string
   accent: string
+  font: string
   series: string[]
 }
 
@@ -70,6 +71,7 @@ function readColors(): Colors {
     up: v('--up'),
     down: v('--down'),
     accent: v('--accent'),
+    font: v('--font-chart'),
     series: [1, 2, 3, 4, 5, 7].map((i) => v(`--series-${i}`)),
   }
 }
@@ -181,7 +183,7 @@ export function TradingChart({
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
         textColor: colors.text,
-        fontFamily: 'system-ui, sans-serif',
+        fontFamily: colors.font,
         attributionLogo: false, // credited in the footer
         panes: { separatorColor: colors.grid },
       },

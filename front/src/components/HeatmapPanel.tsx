@@ -12,12 +12,7 @@ import { MarketPicker, type MarketChoice } from './MarketPicker'
 import { SessionInfo } from './SessionInfo'
 import { Status } from './Status'
 
-// Fixed, theme-independent colors: a heatmap is its own self-contained visual zone (like a
-// market-data terminal), not themed chrome — white tile labels must stay legible either way.
-// Both ends keep white labels above 4.5:1 (WCAG 1.4.3), and so does every blend towards NEUTRAL.
-const UP = '#427a56'
-const DOWN = '#b5503f'
-const NEUTRAL = '#2e2b27'
+// Its colors come from the theme (--heat-* in index.css), which keeps the white tile labels legible.
 // Daily moves beyond this magnitude get the full color; most daily moves are smaller.
 const MAX_INTENSITY_PERCENT = 3
 const LEGEND_STEPS = [-3, -2, -1, 0, 1, 2, 3]
@@ -25,21 +20,10 @@ const LEGEND_STEPS = [-3, -2, -1, 0, 1, 2, 3]
 const SECTOR_HEADER_PX = 18
 const SECTOR_GAP_PX = 2
 
-function hexToRgb(hex: string): [number, number, number] {
-  const n = Number.parseInt(hex.slice(1), 16)
-  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-}
-
-function mix(a: string, b: string, t: number): string {
-  const [ar, ag, ab] = hexToRgb(a)
-  const [br, bg, bb] = hexToRgb(b)
-  const lerp = (x: number, y: number) => Math.round(x + (y - x) * t)
-  return `rgb(${lerp(ar, br)}, ${lerp(ag, bg)}, ${lerp(ab, bb)})`
-}
-
+/** From the flat color to the full green or red, by the size of the move. */
 function tileColor(changePercent: number): string {
   const t = Math.min(Math.abs(changePercent) / MAX_INTENSITY_PERCENT, 1)
-  return mix(NEUTRAL, changePercent >= 0 ? UP : DOWN, t)
+  return `color-mix(in srgb, var(${changePercent >= 0 ? '--heat-up' : '--heat-down'}) ${(t * 100).toFixed(1)}%, var(--heat-flat))`
 }
 
 type Tile = HeatmapTile & { value: number }

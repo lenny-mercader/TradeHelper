@@ -4,7 +4,7 @@ import { useT } from '../i18n/context'
 
 const COLORS = ['--bg', '--surface-2', '--text', '--muted', '--accent', '--up', '--down']
 
-/** The theme, chosen on a card that shows its colors. */
+/** The theme, chosen on a card that shows its colors, its letters and its shapes. */
 export function ThemeCards() {
   const p = useT().profilePage
   const [theme, setThemeState] = useState<Theme>(storedTheme)
@@ -42,12 +42,12 @@ export function ThemeCards() {
   )
 }
 
-/** A page reduced to its shapes. `data-theme` gives it the colors of that theme (index.css). */
+/** A page reduced to its shapes. `data-theme` gives it the look of that theme (index.css). */
 function ThemePreview({ theme }: { theme: Theme }) {
   return (
     <span className="theme-preview" data-theme={theme} aria-hidden="true">
       <span className="theme-preview-bar">
-        <i />
+        <b>Aa</b>
         <i />
         <i />
         <i />

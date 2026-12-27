@@ -93,12 +93,13 @@ export function CurveChart(props: Props) {
     const css = getComputedStyle(document.documentElement)
     const muted = css.getPropertyValue('--muted').trim()
     const grid = css.getPropertyValue('--grid').trim()
+    const font = css.getPropertyValue('--font-chart').trim()
     const chart = createChart(el, {
       autoSize: true,
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
         textColor: muted,
-        fontFamily: 'system-ui, sans-serif',
+        fontFamily: font,
         attributionLogo: false, // credited in the footer
       },
       localization: { locale: intlTag(), tickmarksPriceFormatter: (v: readonly number[]) => latest.current.marks(v) },
