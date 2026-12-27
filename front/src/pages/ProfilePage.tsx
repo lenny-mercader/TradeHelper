@@ -12,18 +12,15 @@ import {
   type PriceMode,
   setDefaultView,
   setPriceMode,
-  setTheme,
   storedPriceMode,
   storedRange,
-  storedTheme,
   storedView,
-  type Theme,
-  THEMES,
 } from '../hooks/useSettings'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useT } from '../i18n/context'
 import { CurrencySelect } from '../components/CurrencySelect'
 import { LanguageSelect } from '../components/LanguagePicker'
+import { ThemeCards } from '../components/ThemeCards'
 import { AlertList } from '../components/AlertList'
 import { Status } from '../components/Status'
 import { useApi } from '../hooks/useApi'
@@ -174,7 +171,6 @@ function ProPanel() {
 function DisplayPanel() {
   const t = useT()
   const p = t.profilePage
-  const [theme, setThemeState] = useState<Theme>(storedTheme)
   const [price, setPrice] = useState<PriceMode>(storedPriceMode)
   return (
     <section className="panel settings-list">
@@ -199,26 +195,7 @@ function DisplayPanel() {
           ))}
         </select>
       </label>
-      <label className="setting">
-        <span>
-          <strong>{p.theme}</strong>
-          <span className="muted small">{p.themeHint}</span>
-        </span>
-        <select
-          value={theme}
-          onChange={(e) => {
-            const next = e.target.value as Theme
-            setTheme(next)
-            setThemeState(next)
-          }}
-        >
-          {THEMES.map((id) => (
-            <option key={id} value={id}>
-              {p.themes[id]}
-            </option>
-          ))}
-        </select>
-      </label>
+      <ThemeCards />
       <div className="setting">
         <span>
           <strong>{p.currency}</strong>

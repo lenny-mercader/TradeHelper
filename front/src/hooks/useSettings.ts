@@ -1,6 +1,7 @@
 /** Site settings kept in the browser (the settings page): theme, prices and chart defaults. */
-export type Theme = 'auto' | 'light' | 'dark'
-export const THEMES: Theme[] = ['auto', 'light', 'dark']
+/** The first one is for whoever has not chosen. Their colors are in index.css. */
+export const THEMES = ['dark', 'light'] as const
+export type Theme = (typeof THEMES)[number]
 export const CHART_RANGES = ['1D', '5D', '1M', '3M', '6M', 'YTD', '1Y', '5Y', 'MAX'] as const
 export type ChartRangeId = (typeof CHART_RANGES)[number]
 export type ChartView = 'line' | 'candles'
@@ -29,17 +30,16 @@ function put(key: string, value: string | null) {
 
 export function storedTheme(): Theme {
   const v = get(THEME_KEY)
-  return v === 'light' || v === 'dark' ? v : 'auto'
+  return THEMES.find((theme) => theme === v) ?? THEMES[0]
 }
 
 function applyTheme(theme: Theme) {
   if (typeof document === 'undefined') return
-  if (theme === 'auto') delete document.documentElement.dataset.theme
-  else document.documentElement.dataset.theme = theme
+  document.documentElement.dataset.theme = theme
 }
 
 export function setTheme(theme: Theme) {
-  put(THEME_KEY, theme === 'auto' ? null : theme)
+  put(THEME_KEY, theme)
   applyTheme(theme)
 }
 

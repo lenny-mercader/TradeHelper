@@ -1,85 +1,23 @@
 /* Design: "quiet luxury" — ivory and ink, a single brass accent used sparingly, hairline rules,
    generous spacing, a serif for titles and figures that matter, Inter for everything else. */
 :root {
-  --bg: #f5f2ec;
-  --surface: #fcfaf6;
-  --surface-2: #f0ebe2;
-  --tab-selected: #e4dccd; /* the chosen tab of a group: a shade darker */
-  --text: #1d1b18;
-  --muted: #5e564c;
-  --grid: #e3ddd2;
-  --line-strong: #cfc6b7;
-  /* Edges of fields and icon buttons: at least 3:1 against every surface (WCAG 1.4.11). */
-  --control-border: #8c8273;
-  --accent: #7a5c28;
-  --accent-soft: rgb(140 106 50 / 10%);
-  --accent-text: #fcfaf6;
-  --ink: #1d1b18;
-  --ink-text: #f5f2ec;
-  --up: #17683d;
-  --down: #a8322a;
-  --hover: #f1ece3;
-  --best: #e9efe6;
-  --shadow: 0 1px 2px rgb(40 30 15 / 4%), 0 8px 24px rgb(40 30 15 / 6%);
   --radius: 10px;
   --radius-sm: 6px;
 
   --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
   --font-serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
 
-  /* Categorical chart palette (8 slots, fixed order; see chartColors.ts): muted but distinct. */
-  --series-1: #3e6a8f;
-  --series-2: #b8763e;
-  --series-3: #4f8a6a;
-  --series-4: #b9933c;
-  --series-5: #a8577a;
-  --series-6: #5f7f3a;
-  --series-7: #6d5ea8;
-  --series-8: #b34f4f;
-
   font-family: var(--font-sans);
   font-size: 15px;
   line-height: 1.5;
   font-feature-settings: 'cv11', 'ss01';
-  color-scheme: light dark;
   -webkit-font-smoothing: antialiased;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #0e0d0b;
-    --surface: #161412;
-    --surface-2: #1d1a17;
-    --tab-selected: #0a0908; /* the chosen tab of a group: a shade darker */
-    --text: #ebe5da;
-    --muted: #aaa194;
-    --grid: #2a2622;
-    --line-strong: #3a352f;
-    --control-border: #736b5f;
-    --accent: #c9a96b;
-    --accent-soft: rgb(201 169 107 / 10%);
-    --accent-text: #15120d;
-    --ink: #ebe5da;
-    --ink-text: #121009;
-    --up: #6fcf8e;
-    --down: #ff8a73;
-    --hover: #1f1c18;
-    --best: #1e2a21;
-    --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 32px rgb(0 0 0 / 35%);
-
-    --series-1: #7fa6c9;
-    --series-2: #d99a62;
-    --series-3: #7fb895;
-    --series-4: #d8b866;
-    --series-5: #cf85a6;
-    --series-6: #9cbc6a;
-    --series-7: #a197d8;
-    --series-8: #e07f7f;
-  }
-}
-
-/* Theme chosen in the settings (data-theme on <html>, see hooks/useSettings); none: the system's. */
-:root[data-theme='dark'] {
+/* The themes (hooks/useSettings puts the chosen one on <html>). Each block also colors its own preview
+   in the settings, whatever the theme around it: a new theme is a new block here and its name in THEMES. */
+:root,
+[data-theme='dark'] {
   --bg: #0e0d0b;
   --surface: #161412;
   --surface-2: #1d1a17;
@@ -88,6 +26,7 @@
   --muted: #aaa194;
   --grid: #2a2622;
   --line-strong: #3a352f;
+  /* Edges of fields and icon buttons: at least 3:1 against every surface (WCAG 1.4.11). */
   --control-border: #736b5f;
   --accent: #c9a96b;
   --accent-soft: rgb(201 169 107 / 10%);
@@ -100,6 +39,7 @@
   --best: #1e2a21;
   --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 12px 32px rgb(0 0 0 / 35%);
 
+  /* Categorical chart palette (8 slots, fixed order; see chartColors.ts): muted but distinct. */
   --series-1: #7fa6c9;
   --series-2: #d99a62;
   --series-3: #7fb895;
@@ -111,7 +51,35 @@
   color-scheme: dark;
 }
 
-:root[data-theme='light'] {
+[data-theme='light'] {
+  --bg: #f5f2ec;
+  --surface: #fcfaf6;
+  --surface-2: #f0ebe2;
+  --tab-selected: #e4dccd; /* the chosen tab of a group: a shade darker */
+  --text: #1d1b18;
+  --muted: #5e564c;
+  --grid: #e3ddd2;
+  --line-strong: #cfc6b7;
+  --control-border: #8c8273;
+  --accent: #7a5c28;
+  --accent-soft: rgb(140 106 50 / 10%);
+  --accent-text: #fcfaf6;
+  --ink: #1d1b18;
+  --ink-text: #f5f2ec;
+  --up: #17683d;
+  --down: #a8322a;
+  --hover: #f1ece3;
+  --best: #e9efe6;
+  --shadow: 0 1px 2px rgb(40 30 15 / 4%), 0 8px 24px rgb(40 30 15 / 6%);
+
+  --series-1: #3e6a8f;
+  --series-2: #b8763e;
+  --series-3: #4f8a6a;
+  --series-4: #b9933c;
+  --series-5: #a8577a;
+  --series-6: #5f7f3a;
+  --series-7: #6d5ea8;
+  --series-8: #b34f4f;
   color-scheme: light;
 }
 
@@ -10002,4 +9970,169 @@ button.link.book-more {
 .mcp-address .link {
   margin: 0;
   font-size: inherit;
+}
+
+/* The theme, in the settings: one card per theme, drawn with that theme's own colors. */
+.theme-choice {
+  margin: 0;
+  padding: 14px 0 18px;
+  border: 0;
+  border-top: 1px solid var(--grid);
+  min-width: 0;
+}
+
+.theme-choice > legend {
+  float: left; /* a legend sits on the border otherwise */
+  width: 100%;
+  padding: 0;
+  margin-bottom: 12px;
+}
+
+.theme-choice > legend > span {
+  display: block;
+}
+
+.theme-cards {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 14px;
+}
+
+.theme-card {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.theme-card:hover {
+  border-color: var(--accent);
+}
+
+.theme-card:has(input:checked) {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.theme-card:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.theme-card-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--grid);
+}
+
+.theme-card:has(input:checked) .theme-card-name {
+  font-weight: 600;
+}
+
+.theme-card-name svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.theme-card:not(:has(input:checked)) .theme-card-name svg {
+  visibility: hidden;
+}
+
+/* A page of the site, reduced to its shapes. */
+.theme-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--bg);
+}
+
+.theme-preview i {
+  display: block;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--muted);
+}
+
+.theme-preview-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.theme-preview-bar i {
+  width: 18px;
+  opacity: 0.55;
+}
+
+.theme-preview-bar i:first-child {
+  width: 30px;
+  background: var(--text);
+  opacity: 1;
+}
+
+.theme-preview-bar i:last-child {
+  width: 26px;
+  height: 11px;
+  margin-left: auto;
+  background: var(--accent);
+  opacity: 1;
+}
+
+.theme-preview-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34%;
+  gap: 10px;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+.theme-preview-panel svg {
+  display: block;
+  width: 100%;
+  height: 58px;
+}
+
+.theme-preview-rows {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.theme-preview-rows > span {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.theme-preview-rows i {
+  flex: 1;
+}
+
+.theme-preview-rows i:last-child {
+  flex: 0 0 12px;
+}
+
+/* Its color code. */
+.theme-preview-colors {
+  display: flex;
+  height: 14px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+}
+
+.theme-preview-colors > span {
+  flex: 1;
 }
