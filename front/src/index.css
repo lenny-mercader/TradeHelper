@@ -10432,14 +10432,13 @@ button.link.book-more {
   scrollbar-color: var(--line-strong) transparent;
 }
 
-/* Text on flaps, one letter each: a fixed-width face, and the black between two flaps drawn over them. The
-   last layer hides what is left after the last flap. */
+/* Text on flaps, one letter each: a fixed-width face, and the black between two flaps drawn over them. They
+   stop before the space that follows the last letter. */
 :root[data-theme='big-board'] :is(.brand, .brand-small, .stock-price-value, .book-value > strong),
 .theme-preview[data-theme='big-board'] b {
   --pitch: calc(1ch + 0.2em);
-  --gaps:
-    linear-gradient(#000000, #000000) 100% 0 / 0.13em 100% no-repeat,
-    repeating-linear-gradient(to right, transparent 0 calc(var(--pitch) - 0.06em), #000000 0 var(--pitch));
+  --gaps: repeating-linear-gradient(to right, transparent 0 calc(var(--pitch) - 0.06em), #000000 0 var(--pitch));
+  --flaps: 0 0 / calc(100% - 0.13em) 100% no-repeat;
   position: relative;
   display: inline-block;
   padding: 0.16em 0 0.1em 0.07em;
@@ -10449,7 +10448,7 @@ button.link.book-more {
   letter-spacing: 0.2em;
   text-rendering: geometricPrecision; /* no advance rounded to a pixel: the letters would leave their flaps */
   white-space: nowrap;
-  background: var(--gaps), var(--flap);
+  background: var(--gaps), var(--flap) var(--flaps);
 }
 
 /* The hinge, across the letters. */
@@ -10487,7 +10486,7 @@ button.link.book-more {
   content: '';
   position: absolute;
   inset: 0 0 50%;
-  background: var(--gaps), var(--flap-top);
+  background: var(--gaps), linear-gradient(var(--flap-top) 0 0) var(--flaps);
   transform: perspective(12em) rotateX(-90deg);
   transform-origin: 50% 100%;
   backface-visibility: hidden;
