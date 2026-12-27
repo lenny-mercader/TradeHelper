@@ -14,9 +14,10 @@ from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import delete, func, select
 
+from app import limits
 from app.auth import CurrentUser
 from app.models import Account, Instrument, RealTrade
-from app.routers.deps import ClosingDep, SessionDep, SettingsDep, load_instrument
+from app.routers.deps import OWN_TURN, ClosingDep, SessionDep, SettingsDep, load_instrument
 from app.schemas import PositionOut
 from app.services import real, real_history, risk
 from app.services.profile import user_settings
@@ -167,7 +168,7 @@ def delete_account(account_id: int, session: SessionDep, user_id: CurrentUser) -
     session.commit()
 
 
-@router.get("/summary", response_model=SummaryOut)
+@router.get("/summary", response_model=SummaryOut, dependencies=[OWN_TURN])
 def summary(
     session: SessionDep, user_id: CurrentUser, closing: ClosingDep, account: int | None = None
 ) -> SummaryOut:
@@ -204,7 +205,7 @@ class TaxYearOut(BaseModel):
     withheld: float
 
 
-@router.get("/tax", response_model=list[TaxYearOut])
+@router.get("/tax", response_model=list[TaxYearOut], dependencies=[OWN_TURN])
 def tax(session: SessionDep, user_id: CurrentUser) -> list[TaxYearOut]:
     """Realized gains and dividends by year and account kind, for the tax return."""
     return [TaxYearOut(**vars(r), net=r.net) for r in real.tax_summary(session, user_id)]
@@ -217,7 +218,7 @@ class ValueHistoryOut(BaseModel):
     benchmark_key: str
 
 
-@router.get("/history", response_model=ValueHistoryOut)
+@router.get("/history", response_model=ValueHistoryOut, dependencies=[OWN_TURN])
 def get_history(
     session: SessionDep,
     settings: SettingsDep,
@@ -252,7 +253,7 @@ class RiskOut(BaseModel):
     benchmark: str  # which one
 
 
-@router.get("/risk", response_model=RiskOut)
+@router.get("/risk", response_model=RiskOut, dependencies=[OWN_TURN])
 def get_risk(
     session: SessionDep,
     settings: SettingsDep,
@@ -307,7 +308,7 @@ def _trades_out(session, rows: list[RealTrade]) -> list[TradeOut]:
     ]
 
 
-@router.get("/trades", response_model=list[TradeOut])
+@router.get("/trades", response_model=list[TradeOut], dependencies=[OWN_TURN])
 def list_trades(session: SessionDep, user_id: CurrentUser, account: int | None = None) -> list[TradeOut]:
     if account is not None:
         _account(session, user_id, account)
@@ -370,15 +371,19 @@ _importing: set[str] = set()
 _import_lock = threading.Lock()
 
 
+def _wait(seconds: int) -> HTTPException:
+    return HTTPException(
+        status.HTTP_429_TOO_MANY_REQUESTS,
+        {"code": "too_many_requests", "params": {}, "message": "Too many requests: wait a minute"},
+        headers={"Retry-After": str(seconds)},
+    )
+
+
 @contextmanager
 def _one_import(user_id: str) -> Iterator[None]:
     with _import_lock:
         if user_id in _importing or len(_importing) >= MAX_IMPORTS:
-            raise HTTPException(
-                status.HTTP_429_TOO_MANY_REQUESTS,
-                {"code": "too_many_requests", "params": {}, "message": "Too many requests: wait a minute"},
-                headers={"Retry-After": "60"},
-            )
+            raise _wait(60)
         _importing.add(user_id)
     try:
         yield
@@ -395,6 +400,8 @@ def import_trade_republic(
     from app.services.tr_import import ImportError_
 
     account = _account(session, user_id, account_id)
+    if seconds := limits.imports.wait(user_id):
+        raise _wait(seconds)
     try:
         with _one_import(user_id):
             result = real.import_trade_republic(session, settings, user_id, account, body.content)

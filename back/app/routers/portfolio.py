@@ -9,7 +9,7 @@ from sqlalchemy import select
 
 from app.auth import CurrentUser
 from app.models import Instrument, Order, Portfolio
-from app.routers.deps import ClosingDep, SessionDep, SettingsDep, load_instrument
+from app.routers.deps import OWN_TURN, ClosingDep, SessionDep, SettingsDep, load_instrument
 from app.schemas import (
     AllocationSlice,
     OrderIn,
@@ -75,7 +75,7 @@ def _find(session, user_id: str, portfolio_id: int | None) -> Portfolio:
 BenchmarkKey = Literal["sp500", "nasdaq", "msci_world", "cac40", "msci_emu"]
 
 
-@router.get("")
+@router.get("", dependencies=[OWN_TURN])
 def get_portfolio(
     session: SessionDep,
     settings: SettingsDep,
@@ -101,7 +101,7 @@ def get_portfolio(
     return PortfolioOut(**data)
 
 
-@router.get("/history")
+@router.get("/history", dependencies=[OWN_TURN])
 def get_history(
     session: SessionDep,
     settings: SettingsDep,
@@ -162,7 +162,7 @@ def cancel_order(order_id: int, session: SessionDep, user_id: CurrentUser) -> Or
     return _order_out(order, session.get(Instrument, order.symbol))
 
 
-@router.post("/reset")
+@router.post("/reset", dependencies=[OWN_TURN])
 def reset(
     session: SessionDep,
     settings: SettingsDep,

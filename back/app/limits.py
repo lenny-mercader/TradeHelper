@@ -5,10 +5,13 @@ too much: without limits, a single visitor could stop the site for everybody. Al
 memory (one server process) and generous for people: a page asks for about ten things.
 """
 
+import asyncio
 import ipaddress
 import threading
 import time
 from collections import Counter, deque
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from contextvars import ContextVar
 
 from starlette.exceptions import HTTPException
@@ -87,6 +90,9 @@ class Budget:
 new_stocks = Budget(600, 86_400, each=100)
 # Searches passed on to Yahoo; past that, the site's own catalogue still answers.
 remote_searches = Budget(120, 60, each=40)
+# Assistants' tokens that Clerk is asked about. Many sent at once would all leave before the first
+# answer, which is what WRONG_TOKENS_PER_MINUTE counts.
+token_checks = Budget(60, 10, each=20)
 
 
 class CallLimit:
@@ -111,6 +117,49 @@ class CallLimit:
 
 # Feeds a user adds or tries: the server downloads each one, wherever it is.
 added_feeds = CallLimit(30, 500)
+# Files a user imports, and the securities they have us look up on Yahoo.
+imports = CallLimit(5, 50)
+import_lookups = CallLimit(200, 600)
+
+
+class Turns:
+    """At most `each` calculations at once for one user, `most` for everybody. The others wait for
+    their turn up to `wait` seconds, without holding a thread meanwhile."""
+
+    def __init__(self, most: int, each: int, wait: float) -> None:
+        self.each, self.wait = each, wait
+        self.everybody = asyncio.Semaphore(most)
+        self.lanes: dict[str, asyncio.Semaphore] = {}
+        self.asking: Counter[str] = Counter()
+
+    @asynccontextmanager
+    async def _through(self, lane: asyncio.Semaphore) -> AsyncIterator[None]:
+        try:
+            await asyncio.wait_for(lane.acquire(), self.wait)
+        except TimeoutError:
+            detail = {"code": "too_many_requests", "params": {}, "message": "Too many requests: wait a minute"}
+            raise HTTPException(429, detail, {"Retry-After": "10"}) from None
+        try:
+            yield
+        finally:
+            lane.release()
+
+    @asynccontextmanager
+    async def turn(self, user_id: str) -> AsyncIterator[None]:
+        lane = self.lanes.setdefault(user_id, asyncio.Semaphore(self.each))
+        self.asking[user_id] += 1
+        try:
+            # Their own first: someone who asks for a lot waits behind themself, not in front of the others.
+            async with self._through(lane), self._through(self.everybody):
+                yield
+        finally:
+            self.asking[user_id] -= 1
+            if not self.asking[user_id]:
+                del self.asking[user_id], self.lanes[user_id]
+
+
+# A portfolio rebuilt from all its trades: tens of megabytes when it is full, on a server of 512.
+portfolio_turns = Turns(8, each=3, wait=20)
 
 
 class RequestLimits:

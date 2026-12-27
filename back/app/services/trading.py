@@ -34,6 +34,7 @@ MAX_INITIAL_CASH = Decimal("10000000")
 MAX_PORTFOLIOS = 10
 MAX_PENDING_ORDERS = 50
 MAX_ORDERS = 5000  # kept per portfolio, cancelled ones included; a reset clears them
+MAX_SYMBOLS = 300  # different ones traded per portfolio: valuing it reads the prices of each
 MAX_QUANTITY = 1_000_000
 MAX_PRICE = Decimal(10) ** 9  # in any currency: no real price comes near it
 # Cryptocurrencies: down to 8 decimals (a satoshi), and a buy of at least 1 EUR, so a tiny
@@ -213,47 +214,52 @@ class Book:
     trades: list[ClosedTrade] = field(default_factory=list)
 
 
+def add_fill(book: Book, f: Fill) -> None:
+    """One more fill, after those already in the book."""
+    pos = book.positions.setdefault(f.symbol, Position(f.symbol))
+    shares = f.shares
+    book.fees += f.fee
+    if f.side == "short":
+        proceeds = f.amount - f.fee
+        pos.quantity -= shares
+        pos.cost -= proceeds
+        book.cash_flow += proceeds
+        return
+    if f.side == "cover":
+        shares = min(shares, -pos.quantity)
+        credit = -pos.cost * shares / -pos.quantity if pos.quantity else Decimal(0)
+        paid = f.amount + f.fee
+        book.realized += credit - paid
+        book.cash_flow -= paid
+        book.trades.append(ClosedTrade(f.symbol, f.filled_on, credit - paid, credit))
+        pos.quantity += shares
+        pos.cost += credit
+        if abs(pos.quantity) < Decimal(1).scaleb(-FRACTION_DIGITS):
+            del book.positions[f.symbol]
+        return
+    if f.side == "buy":
+        pos.quantity += shares
+        pos.cost += f.amount + f.fee
+        book.cash_flow -= f.amount + f.fee
+        return
+    shares = min(shares, pos.quantity)
+    cost_out = pos.cost * shares / pos.quantity if pos.quantity else Decimal(0)
+    proceeds = f.amount - f.fee
+    book.realized += proceeds - cost_out
+    book.cash_flow += proceeds
+    book.trades.append(ClosedTrade(f.symbol, f.filled_on, proceeds - cost_out, cost_out))
+    pos.quantity -= shares
+    pos.cost -= cost_out
+    # Below a satoshi: rounding dust, not a holding (0.0001 BTC is a few euros).
+    if pos.quantity < Decimal(1).scaleb(-FRACTION_DIGITS):
+        del book.positions[f.symbol]
+
+
 def build_book(fills: list[Fill]) -> Book:
     """Positions and realized P&L from fills in chronological order."""
     book = Book()
     for f in fills:
-        pos = book.positions.setdefault(f.symbol, Position(f.symbol))
-        shares = f.shares
-        book.fees += f.fee
-        if f.side == "short":
-            proceeds = f.amount - f.fee
-            pos.quantity -= shares
-            pos.cost -= proceeds
-            book.cash_flow += proceeds
-            continue
-        if f.side == "cover":
-            shares = min(shares, -pos.quantity)
-            credit = -pos.cost * shares / -pos.quantity if pos.quantity else Decimal(0)
-            paid = f.amount + f.fee
-            book.realized += credit - paid
-            book.cash_flow -= paid
-            book.trades.append(ClosedTrade(f.symbol, f.filled_on, credit - paid, credit))
-            pos.quantity += shares
-            pos.cost += credit
-            if abs(pos.quantity) < Decimal(1).scaleb(-FRACTION_DIGITS):
-                del book.positions[f.symbol]
-            continue
-        if f.side == "buy":
-            pos.quantity += shares
-            pos.cost += f.amount + f.fee
-            book.cash_flow -= f.amount + f.fee
-            continue
-        shares = min(shares, pos.quantity)
-        cost_out = pos.cost * shares / pos.quantity if pos.quantity else Decimal(0)
-        proceeds = f.amount - f.fee
-        book.realized += proceeds - cost_out
-        book.cash_flow += proceeds
-        book.trades.append(ClosedTrade(f.symbol, f.filled_on, proceeds - cost_out, cost_out))
-        pos.quantity -= shares
-        pos.cost -= cost_out
-        # Below a satoshi: rounding dust, not a holding (0.0001 BTC is a few euros).
-        if pos.quantity < Decimal(1).scaleb(-FRACTION_DIGITS):
-            del book.positions[f.symbol]
+        add_fill(book, f)
     return book
 
 
@@ -464,6 +470,9 @@ def place_order(
     kept = session.scalar(select(func.count()).select_from(Order).where(Order.portfolio_id == portfolio.id)) or 0
     if kept >= MAX_ORDERS:
         raise OrderError("too_many_orders", f"At most {MAX_ORDERS} orders: reset the portfolio", max=MAX_ORDERS)
+    traded = held_symbols(session, portfolio.id)
+    if instrument.symbol not in traded and len(traded) >= MAX_SYMBOLS:
+        raise OrderError("too_many_symbols", f"At most {MAX_SYMBOLS} different stocks", max=MAX_SYMBOLS)
 
     latest = last_close(session, instrument.symbol)
     if latest is None:

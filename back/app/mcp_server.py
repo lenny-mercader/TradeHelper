@@ -9,7 +9,9 @@ the portfolios with `mcp` set. Real accounts, resets and deletions have no tool,
 import datetime as dt
 import hashlib
 import logging
+import threading
 import time
+from collections import Counter
 from collections.abc import Iterator
 from contextlib import contextmanager
 from decimal import Decimal
@@ -29,6 +31,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.applications import Starlette
 
+from app import limits
 from app.auth import is_deleted
 from app.config import Settings, get_settings
 from app.db import get_session
@@ -46,6 +49,7 @@ VERIFY_URL = "https://api.clerk.com/v1/oauth_applications/access_tokens/verify"
 TOKEN_CACHE = 60  # seconds a checked token is trusted: a withdrawn access stops within that time
 CALLS_PER_MINUTE = 60
 CALLS_PER_DAY = 1000
+CALLS_AT_ONCE = 10  # by the assistants of one user
 RECENT_ORDERS = 20
 SEARCH_LIMIT = 10
 
@@ -70,6 +74,9 @@ class ClerkTokens:
         self._known = {k: v for k, v in self._known.items() if v[0] > now}
         if key in self._known:
             return self._known[key][1]
+        if not limits.token_checks.take():
+            log.warning("Too many access tokens to check")
+            return None
         try:
             async with httpx.AsyncClient(timeout=10) as client:
                 res = await client.post(
@@ -103,6 +110,23 @@ class ClerkTokens:
 
 
 limit = CallLimit(CALLS_PER_MINUTE, CALLS_PER_DAY)
+_running: Counter[str] = Counter()  # calls being answered, by user
+_running_lock = threading.Lock()
+
+
+@contextmanager
+def _one_of_a_few(user_id: str) -> Iterator[None]:
+    with _running_lock:
+        if _running[user_id] >= CALLS_AT_ONCE:
+            raise ToolError(f"At most {CALLS_AT_ONCE} calls at once: wait for the answers to the others")
+        _running[user_id] += 1
+    try:
+        yield
+    finally:
+        with _running_lock:
+            _running[user_id] -= 1
+            if not _running[user_id]:
+                del _running[user_id]
 
 
 @contextmanager
@@ -113,13 +137,18 @@ def _call() -> Iterator[tuple[Session, Settings, str]]:
         raise ToolError("Sign in to TradeHelper first")
     if seconds := limit.wait(token.subject):
         raise ToolError(f"Too many calls: try again in {seconds} s")
-    with contextmanager(get_session)() as session:
+    with _one_of_a_few(token.subject), contextmanager(get_session)() as session:
         try:
             yield session, get_settings(), token.subject
+        except ToolError:
+            raise
         except trading.OrderError as exc:
             raise ToolError(str(exc)) from None
         except HTTPException as exc:  # unknown symbol, data source down (routers/deps.py)
             raise ToolError(exc.detail["message"] if isinstance(exc.detail, dict) else str(exc.detail)) from None
+        except Exception:  # its words would show the assistant how the database is made
+            log.exception("An assistant's call failed")
+            raise ToolError("TradeHelper could not do that: check the values, or try again later") from None
 
 
 def open_portfolio(session: Session, user_id: str, portfolio_id: int) -> Portfolio:

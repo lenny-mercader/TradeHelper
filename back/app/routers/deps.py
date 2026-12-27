@@ -1,11 +1,13 @@
 import logging
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from contextlib import contextmanager
 from typing import Annotated, Literal
 
 from fastapi import Depends, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session
 
+from app import limits
+from app.auth import CurrentUser
 from app.config import Settings, get_settings
 from app.db import get_session
 from app.models import Instrument
@@ -59,6 +61,16 @@ def cache_for(seconds: int, stale: int = 60):
         shared_cache(response, seconds, stale)
 
     return Depends(set_header)
+
+
+async def _own_turn(user_id: CurrentUser) -> AsyncIterator[None]:
+    async with limits.portfolio_turns.turn(user_id):
+        yield
+
+
+# For the routes that go through all of a user's trades: `dependencies=[OWN_TURN]`. The turn ends with
+# the calculation, not once a slow connection has received the answer.
+OWN_TURN = Depends(_own_turn, scope="function")
 
 
 @contextmanager

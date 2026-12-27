@@ -8,14 +8,16 @@ security by ISIN, which is looked up on Yahoo (an EUR listing preferred, US list
 import csv
 import datetime as dt
 import io
-import re
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 
+from app.services.real import OLDEST
+
 SOURCE = "traderepublic"
 REQUIRED = {"datetime", "category", "type", "asset_class", "name", "symbol", "shares", "price", "amount", "fee", "tax", "currency", "description", "transaction_id"}
 MAX_BYTES = 5_000_000
+MAX_TEXT = 300  # a name or a description: past that, it is no longer one
 TOO_BIG = Decimal(10) ** 12
 # Exchanges whose listing is preferred for a European ISIN, in that order (Yahoo suffixes).
 EUR_SUFFIXES = (".PA", ".DE", ".AS", ".MI", ".BR", ".MC", ".F", ".LS", ".VI")
@@ -63,11 +65,13 @@ def _dec(value: str) -> Decimal:
 
 def _long_name(description: str, isin: str, fallback: str) -> str:
     # "Buy trade IE00BJ5JPG56 iShares IV plc - iShares MSCI China UCITS ETF USD (Acc), quantity: 1"
-    m = re.search(re.escape(isin) + r"\s+(.+?),\s*quantity:", description)
-    if not m:
+    # No regular expression: on a text made for it, one could keep the whole server busy for minutes.
+    name, quantity, _ = description[:MAX_TEXT].partition(isin)[2].partition("quantity:")
+    name = name.rstrip()
+    if not quantity or not name.endswith(","):
         return fallback
-    name = m.group(1).strip()
-    return name.split(" - ", 1)[1] if " - " in name else name
+    name = name[:-1].strip()
+    return (name.split(" - ", 1)[1] if " - " in name else name) or fallback
 
 
 def _lines(reader: csv.DictReader) -> Iterator[dict[str, str]]:
@@ -86,10 +90,12 @@ def parse(text: str) -> Parsed:
     if not reader.fieldnames or not REQUIRED <= set(reader.fieldnames):
         raise ImportError_("not_trade_republic", "Not a Trade Republic transaction export")
     out = Parsed()
+    latest = dt.datetime.now(dt.UTC) + dt.timedelta(days=1)
     for r in _lines(reader):
         t = (r["type"] or "").upper()
         kind = {"BUY": "buy", "SELL": "sell", "DIVIDEND": "dividend", "STOCKPERK": "bonus"}.get(t)
-        if kind is None or not r["symbol"]:
+        isin = r["symbol"].strip()[:MAX_TEXT]
+        if kind is None or not isin:
             out.ignored += 1
             continue
         try:
@@ -98,14 +104,17 @@ def parse(text: str) -> Parsed:
             raise ImportError_("bad_file", "Bad date") from e
         if at.tzinfo is None:
             at = at.replace(tzinfo=dt.UTC)
+        # The database takes dates that cannot be read back: the account could not be opened any more.
+        if at.year < OLDEST.year or at.year > latest.year or at > latest:
+            raise ImportError_("bad_file", "Impossible date")
         trade = kind in ("buy", "sell")
         out.rows.append(
             Row(
                 external_id=r["transaction_id"],
                 kind=kind,
                 at=at,
-                isin=r["symbol"].strip(),
-                name=_long_name(r["description"] or "", r["symbol"].strip(), r["name"] or r["symbol"]),
+                isin=isin,
+                name=_long_name(r["description"], isin, r["name"][:MAX_TEXT] or isin),
                 crypto=(r["asset_class"] or "").upper() == "CRYPTO",
                 quantity=_dec(r["shares"]) if kind != "dividend" else Decimal(0),
                 price=_dec(r["price"]) if trade and r["price"] else None,

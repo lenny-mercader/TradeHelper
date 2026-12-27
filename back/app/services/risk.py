@@ -17,6 +17,7 @@ from app.services.portfolio import BENCHMARKS
 DAYS = 365
 MIN_RETURNS = 60  # fewer sessions than this: too little to say anything
 TRADING_DAYS = 252
+MAX_PAIRED = 40  # the largest positions, compared two by two: 200 of them would make 20,000 pairs
 
 
 @dataclass
@@ -86,7 +87,7 @@ def compute(
     var_m = statistics.variance(market)
     risk.beta = statistics.covariance(portfolio, market) / var_m if var_m > 0 else None
 
-    symbols = sorted(weights)
+    symbols = sorted(sorted(weights, key=lambda s: -abs(weights[s]))[:MAX_PAIRED])
     for i, a in enumerate(symbols):
         for b in symbols[i + 1 :]:
             try:

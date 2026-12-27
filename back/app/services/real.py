@@ -11,6 +11,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app import limits
 from app.models import Account, Instrument, RealTrade
 from app.services import fx
 from app.services.portfolio import PositionView, value_positions
@@ -19,6 +20,9 @@ ACCOUNT_KINDS = ("pea", "cto", "crypto")
 TRADE_KINDS = ("buy", "sell", "dividend", "bonus")
 MAX_ACCOUNTS = 10
 MAX_TRADES = 20_000  # per user, all accounts together
+# Different securities per user, sold ones included: valuing them reads years of prices for each.
+MAX_SYMBOLS = 200
+OLDEST = dt.date(1970, 1, 1)
 MAX_LOOKUPS = 200  # securities looked up on Yahoo per imported file; the next import goes on
 DUST = 1e-9  # what's left of a position sold in fractions
 
@@ -118,6 +122,11 @@ def room(session: Session, user_id: str) -> int:
     """How many more trades the user may store."""
     count = select(func.count()).select_from(RealTrade).where(RealTrade.user_id == user_id)
     return MAX_TRADES - (session.scalar(count) or 0)
+
+
+def traded(session: Session, user_id: str) -> set[str]:
+    """Every security the user ever recorded a trade in."""
+    return set(session.scalars(select(RealTrade.symbol).where(RealTrade.user_id == user_id).distinct()))
 
 
 @dataclass
@@ -224,8 +233,13 @@ def add_trade(
         raise TradeError("too_many_trades", "Too many trades", max=MAX_TRADES)
     if traded_on > dt.date.today():
         raise TradeError("future_date", "The date is in the future")
+    if traded_on < OLDEST:
+        raise TradeError("date_too_old", "The date is too old")
     if fee < 0 or tax < 0:
         raise TradeError("bad_amount", "Fees and taxes can't be negative")
+    known = traded(session, user_id)
+    if instrument.symbol not in known and len(known) >= MAX_SYMBOLS:
+        raise TradeError("too_many_symbols", f"At most {MAX_SYMBOLS} different stocks", max=MAX_SYMBOLS)
     if kind in ("buy", "sell"):
         if quantity <= 0 or price is None or price <= 0:
             raise TradeError("bad_trade", "Enter a quantity and a price above 0")
@@ -332,6 +346,7 @@ def import_trade_republic(session: Session, settings, user_id: str, account: Acc
     unresolved: list[str] = []
     imported = duplicates = 0
     left = room(session, user_id)
+    held = traded(session, user_id)
     for row in parsed.rows:
         if row.external_id in known:
             duplicates += 1
@@ -339,11 +354,14 @@ def import_trade_republic(session: Session, settings, user_id: str, account: Acc
         if row.isin not in symbols:
             symbol = None
             try:
-                if len(symbols) >= MAX_LOOKUPS:
-                    raise ProviderError("too many securities in one file")
+                if len(symbols) >= MAX_LOOKUPS or limits.import_lookups.wait(user_id):
+                    raise ProviderError("too many securities looked up")
                 symbol = tr_import.resolve(row.isin, row.name, row.crypto, yahoo.search)
                 if symbol:
+                    if symbol not in held and len(held) >= MAX_SYMBOLS:
+                        raise ProviderError("too many different securities")
                     instruments.ensure_loaded(session, settings, symbol, visited=True)
+                    held.add(symbol)
             except (NotFoundError, ProviderError):
                 symbol = None
             symbols[row.isin] = symbol

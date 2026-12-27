@@ -349,10 +349,12 @@ def history(
     values: list[float] = []
     benchmark_list: list[float | None] = []
     applied = 0
+    # One book kept up day after day: made again for each, thousands of orders would take minutes.
+    book = trading.Book()
     for day in axis:
         while applied < len(all_fills) and all_fills[applied].filled_on <= day:
+            trading.add_fill(book, all_fills[applied])
             applied += 1
-        book = trading.build_book(all_fills[:applied])
         value = initial + float(book.cash_flow)
         for symbol, pos in book.positions.items():
             close = prices[symbol].at(day) if symbol in prices else None
