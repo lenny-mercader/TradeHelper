@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { setTheme, storedTheme, type Theme, THEMES } from '../hooks/useSettings'
 import { useT } from '../i18n/context'
 
-const COLORS = ['--bg', '--surface-2', '--text', '--muted', '--accent', '--up', '--down']
+const COLORS = ['--bg', '--surface-2', '--text', '--muted', '--signature', '--up', '--down']
 
 /** The theme, chosen on a card that shows its colors, its letters and its shapes. */
 export function ThemeCards() {

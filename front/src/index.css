@@ -28,6 +28,8 @@
   --backdrop: none;
   --backdrop-size: auto;
 
+  --signature: var(--accent); /* the color a theme is known by, on its card in the settings */
+
   /* The market map, a dark zone of its own. Both ends keep its white labels above 4.5:1 (WCAG 1.4.3),
      and so does every blend towards the flat color. */
   --heat-up: #427a56;
@@ -110,6 +112,7 @@
   /* Black cloth, chalk stripes. */
   --backdrop: repeating-linear-gradient(to right, rgb(255 255 255 / 10%) 0 1px, transparent 1px 30px);
 
+  --signature: var(--ink);
   --lining: #64122a; /* burgundy: the band of quotes */
   --stitch: repeating-linear-gradient(to right, var(--text) 0 12px, transparent 12px 19px);
 
@@ -10294,7 +10297,7 @@ button.link.book-more {
   width: 26px;
   height: 11px;
   margin-left: auto;
-  background: var(--accent);
+  background: var(--signature);
   opacity: 1;
 }
 
@@ -10396,6 +10399,10 @@ button.link.book-more {
 
 :root[data-theme='dark'] h1 {
   margin-bottom: 14px;
+}
+
+:root[data-theme='dark'] .profile-page > h1 {
+  margin-bottom: 30px;
 }
 
 :root[data-theme='dark'] :is(h2, .empty-title, .wake-title) {
