@@ -10532,6 +10532,22 @@ button.link.book-more {
   padding-inline: 0;
 }
 
+/* Its groups of tabs are stacked: without bars around them, white tells them apart. */
+:root:is([data-theme='plain'], [data-theme='light']) .stock-ticket .order-form .segmented {
+  margin-top: 8px;
+}
+
+@media (min-width: 1100px) {
+  /* With a form open the column scrolls: its scrollbar stands in the margin of the page, off the text, and
+     the rule keeps to the text. */
+  :root:is([data-theme='plain'], [data-theme='light']) .split-side.stock-ticket {
+    margin-right: -16px;
+    padding: 2px 16px 0 0;
+    background: linear-gradient(var(--text) 0 0) 0 0 / calc(100% - 16px) 2px no-repeat;
+    border-top: 0;
+  }
+}
+
 @media (min-width: 768px) and (max-width: 1099px) {
   :root:is([data-theme='plain'], [data-theme='light']) .split-side.stock-ticket > .panel:nth-child(even) {
     padding-right: 24px;
@@ -10573,9 +10589,14 @@ button.link.book-more {
 }
 
 @media (min-width: 768px) {
-  /* Two groups side by side: the space says where the second one starts. */
-  :root:is([data-theme='plain'], [data-theme='light']) .segmented + .segmented {
+  /* The periods and the bar lengths, side by side: the space says where the second group starts. */
+  :root:is([data-theme='plain'], [data-theme='light']) .segmented + .trading-steps {
     margin-left: 28px;
+  }
+
+  /* So are the side and the kind of an order, in the simulator. */
+  :root:is([data-theme='plain'], [data-theme='light']) .book-forms .order-form-row:has(> .segmented) {
+    column-gap: 42px;
   }
 }
 
