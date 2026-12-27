@@ -1,8 +1,9 @@
-/* Design. Big Board, the default: the split-flap board of an exchange, white letters on black flaps and
-   one signal yellow. Burgundy: a black suit. Pure black blocks on a chalk-striped cloth, white text, a
-   burgundy lining, square edges, and the site's name as a sewn label. Light: ivory and ink, a single brass
-   accent, hairline rules. Blueprint and After Hours are other drawings of the same pages. Each theme has its
-   block below; what variables cannot draw is at the end of this file. */
+/* Design. Sombre, the default: black and white, the only colors being those of the market. Big Board: the
+   split-flap board of an exchange, white letters on black flaps and one signal yellow. Burgundy: a black
+   suit. Pure black blocks on a chalk-striped cloth, white text, a burgundy lining, square edges, and the
+   site's name as a sewn label. Light: ivory and ink, a single brass accent, hairline rules. Blueprint and
+   After Hours are other drawings of the same pages. Each theme has its block below; what variables cannot
+   draw is at the end of this file. */
 
 /* What a theme can change beside its colors. On every [data-theme], not only the page's: a preview in
    the settings starts from these values, not from those of the theme around it. */
@@ -130,7 +131,67 @@
   --rsi: #6fb1f0;
 }
 
-/* Big Board, the default: the quotation board of an exchange, with its split flaps. Letters painted white
+/* Sombre, the default: black, white, and nothing else. No color of its own, no frame, no pattern: the only
+   colors on a page are those of the market, up or down. White says what is chosen and what can be done. */
+[data-theme='plain'] {
+  --bg: #000000;
+  --surface: #121214;
+  --surface-2: #1e1e21;
+  --tab-selected: #ffffff;
+  --text: #ffffff;
+  --muted: #b6b6bd;
+  --grid: #2a2a2e;
+  --line-strong: #55555d;
+  --control-border: #85858e;
+  --accent: #ffffff;
+  --accent-soft: rgb(255 255 255 / 10%);
+  --accent-text: #000000;
+  --ink: #ffffff;
+  --ink-text: #000000;
+  --up: #2be080;
+  --down: #ff6464;
+  --hover: #222226;
+  --best: #0c3320;
+  --shadow: 0 18px 44px rgb(0 0 0 / 80%);
+
+  --series-1: #ffffff;
+  --series-2: #4aa8ff;
+  --series-3: #ffb52e;
+  --series-4: #ff7ac0;
+  --series-5: #2be080;
+  --series-6: #a896ff;
+  --series-7: #ff8650;
+  --series-8: #49d6e0;
+  color-scheme: dark;
+
+  --radius: 14px;
+  --radius-sm: 8px;
+
+  --font-sans: 'Onest Variable', 'Onest', system-ui, sans-serif;
+  --font-title: var(--font-sans);
+  --font-chart: var(--font-sans);
+  --font-features: normal;
+
+  --label-case: none;
+  --label-spacing: 0;
+  --label-size: 0.88rem;
+  --weight-medium: 500;
+  --weight-strong: 650;
+
+  --heat-up: #0a8449;
+  --heat-down: #d02f38;
+  --heat-flat: #26262a;
+  --heat-line: #000000;
+  --heat-head: #000000;
+  --heat-head-text: #ffffff;
+  --heat-head-muted: #b6b6bd;
+
+  --average-short: #ffb52e;
+  --average-long: #4aa8ff;
+  --rsi: #a896ff;
+}
+
+/* Big Board: the quotation board of an exchange, with its split flaps. Letters painted white
    on black flaps, cut in two at the hinge: the upper half catches the light. One signal yellow, that of
    the signs around it, for where one is and what can be done. */
 [data-theme='big-board'] {
@@ -10426,6 +10487,119 @@ button.link.book-more {
   flex: 1;
 }
 
+/* ==== Sombre: what its variables (at the top) cannot draw ====
+   Little, on purpose: what sets a block apart is its shade, what sets a text apart is its size. */
+:root[data-theme='plain'] :is(.brand, .brand-small) {
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+:root[data-theme='plain'] :is(.brand, .brand-small) em {
+  font-style: normal;
+  font-weight: inherit;
+}
+
+:root[data-theme='plain'] :is(h1, .stock-price > span:first-child, .book-value > strong) {
+  font-size: clamp(2.1rem, 1.5rem + 1.9vw, 3.2rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+:root[data-theme='plain'] h1 {
+  margin-bottom: 14px;
+}
+
+:root[data-theme='plain'] :is(h2, .empty-title, .wake-title) {
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+/* Labels say where one is, without a mark. */
+:root[data-theme='plain'] :is(.page-eyebrow, .page-intro .eyebrow, .stock-hero-id .eyebrow, .stock-ticket-title, .compare-tray .eyebrow, .stock-ticket .order-panel h2 .small-caps) {
+  color: var(--muted);
+}
+
+:root[data-theme='plain'] :is(.page-eyebrow, .page-intro .eyebrow, .stock-hero-id .eyebrow, .stock-ticket-title)::before {
+  content: none;
+}
+
+/* A price that stands alone has no column to line up with. */
+:root[data-theme='plain'] :is(.stock-price-value, .stock-ticket-quote > span:first-child, .book-value > strong) {
+  font-variant-numeric: lining-nums;
+}
+
+/* One black, from the header to the footer: a single line, under the header, for what scrolls behind it. */
+:root[data-theme='plain'] :is(.page-intro, .book-head, .stock-hero, .macro-bar) {
+  border-color: transparent;
+}
+
+:root[data-theme='plain'] .site-header {
+  background: #000000;
+  backdrop-filter: none;
+}
+
+:root[data-theme='plain'] :is(.topbar nav a, .subbar a).active::after {
+  height: 2px;
+}
+
+/* Blocks: a shade, no frame. Those of the order column keep the line between them. */
+:root[data-theme='plain'] :is(.panel, .watchlist-panel, .news-sidebar, .news-row, .table-wrap, .stats, .trading-chart, .stock-ticket, .cmp-block, .perf-chart-plot, .perf-side):not(.empty-panel, .stock-ticket .panel) {
+  border-color: transparent;
+}
+
+/* The chosen tab is the white one. */
+:root[data-theme='plain'] :is(.segmented, .view-switch) {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+:root[data-theme='plain'] .segmented button:is([aria-pressed='true'], [aria-selected='true']),
+:root[data-theme='plain'] .view-switch span.on {
+  color: #000000;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+:root[data-theme='plain'] :is(button.secondary, .button.secondary) {
+  border-color: var(--control-border);
+}
+
+/* A change is a figure: its color and its sign are enough. */
+:root[data-theme='plain'] :is(.stock-hero .stock-price .stock-change, .book-gain) {
+  padding-inline: 0;
+  background: none;
+}
+
+:root[data-theme='plain'] .book-gains > .small {
+  padding-left: 0;
+}
+
+:root[data-theme='plain'] .star-button:is([aria-pressed='true'], :hover) {
+  color: var(--accent);
+}
+
+:root[data-theme='plain'] input[type='checkbox'] {
+  border-radius: 5px;
+}
+
+/* What cannot be done yet is not lit: white, faded, would be gray on gray. No weight on the root: a button
+   with a look of its own keeps it. */
+:where(:root[data-theme='plain']) button:where(:disabled) {
+  color: var(--muted);
+  background: none;
+  border-color: var(--control-border);
+}
+
+@media (max-width: 767px) {
+  /* The first section, chosen, follows the round corner of the menu. */
+  :root[data-theme='plain'] .topbar nav > a:first-child {
+    border-radius: 13px 0 0 13px;
+  }
+}
+
 /* ==== Big Board: what its variables (at the top) cannot draw ====
    Three materials: the black of the hall, the flaps of the board (--flap), and yellow enamel for the signs. */
 :root[data-theme='big-board'] {
@@ -10916,7 +11090,7 @@ button.link.book-more {
 }
 
 /* Boxes to tick: drawn with Blueprint's (below), in this ink. */
-:root:is([data-theme='big-board'], [data-theme='dark']) input[type='checkbox']:checked {
+:root:is([data-theme='plain'], [data-theme='big-board'], [data-theme='dark']) input[type='checkbox']:checked {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5' fill='none' stroke='%23050506' stroke-width='2'/%3E%3C/svg%3E");
 }
 
@@ -11028,7 +11202,7 @@ button.link.book-more {
 }
 
 /* Boxes to tick, drawn: the browser's own are gray. Burgundy and Big Board have the same, After Hours rounder ones (below). */
-:root:is([data-theme='big-board'], [data-theme='dark'], [data-theme='blueprint'], [data-theme='after-hours']) input:is([type='checkbox'], [type='radio']) {
+:root:is([data-theme='plain'], [data-theme='big-board'], [data-theme='dark'], [data-theme='blueprint'], [data-theme='after-hours']) input:is([type='checkbox'], [type='radio']) {
   flex: none;
   margin-block: 0;
   appearance: none;
@@ -11036,11 +11210,11 @@ button.link.book-more {
   border: 1px solid var(--control-border);
 }
 
-:root:is([data-theme='big-board'], [data-theme='dark'], [data-theme='blueprint'], [data-theme='after-hours']) input[type='radio'] {
+:root:is([data-theme='plain'], [data-theme='big-board'], [data-theme='dark'], [data-theme='blueprint'], [data-theme='after-hours']) input[type='radio'] {
   border-radius: 50%;
 }
 
-:root:is([data-theme='big-board'], [data-theme='dark'], [data-theme='blueprint'], [data-theme='after-hours']) input:is([type='checkbox'], [type='radio']):checked {
+:root:is([data-theme='plain'], [data-theme='big-board'], [data-theme='dark'], [data-theme='blueprint'], [data-theme='after-hours']) input:is([type='checkbox'], [type='radio']):checked {
   background-color: var(--accent);
   border-color: var(--accent);
 }
@@ -11049,7 +11223,7 @@ button.link.book-more {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5' fill='none' stroke='%230b2c55' stroke-width='2'/%3E%3C/svg%3E");
 }
 
-:root:is([data-theme='big-board'], [data-theme='dark'], [data-theme='blueprint'], [data-theme='after-hours']) input[type='radio']:checked {
+:root:is([data-theme='plain'], [data-theme='big-board'], [data-theme='dark'], [data-theme='blueprint'], [data-theme='after-hours']) input[type='radio']:checked {
   box-shadow: inset 0 0 0 4px var(--surface);
 }
 
@@ -11125,7 +11299,7 @@ button.link.book-more {
   letter-spacing: 0;
 }
 
-:root:is([data-theme='big-board'], [data-theme='dark'], [data-theme='after-hours']) .stock-ticket h2.stock-ticket-title {
+:root:is([data-theme='plain'], [data-theme='big-board'], [data-theme='dark'], [data-theme='after-hours']) .stock-ticket h2.stock-ticket-title {
   font-size: 0.86rem;
   font-weight: var(--weight-strong);
 }
@@ -11143,28 +11317,28 @@ button.link.book-more {
 }
 
 /* Headlines are read, not looked at. */
-:root:is([data-theme='dark'], [data-theme='after-hours']) :is(.news-article-title, .news-sidebar-title) {
+:root:is([data-theme='plain'], [data-theme='dark'], [data-theme='after-hours']) :is(.news-article-title, .news-sidebar-title) {
   font-family: var(--font-sans);
   font-size: 0.95rem;
   line-height: 1.3;
 }
 
 /* Labels in plain letters (Burgundy and Big Board have the same): no tracking where a rule of its own sets one, and never tiny. */
-:root:is([data-theme='big-board'], [data-theme='dark'], [data-theme='after-hours']) :is(.topbar nav a, .topbar .account button, .data th, .stats > div > span:first-child, .catalog-filters h3, .market-picker-group, .similar-head, .mini-quote-list h3, .small-caps, .candle-legend dt) {
+:root:is([data-theme='plain'], [data-theme='big-board'], [data-theme='dark'], [data-theme='after-hours']) :is(.topbar nav a, .topbar .account button, .data th, .stats > div > span:first-child, .catalog-filters h3, .market-picker-group, .similar-head, .mini-quote-list h3, .small-caps, .candle-legend dt) {
   letter-spacing: 0;
 }
 
-:root:is([data-theme='big-board'], [data-theme='dark'], [data-theme='after-hours']) :is(.stats > div > span:first-child, .stock-ticket .order-panel h2 .small-caps) {
+:root:is([data-theme='plain'], [data-theme='big-board'], [data-theme='dark'], [data-theme='after-hours']) :is(.stats > div > span:first-child, .stock-ticket .order-panel h2 .small-caps) {
   font-size: 0.8rem;
 }
 
 /* Labels sized for capitals are too small in plain letters. */
-:root:is([data-theme='big-board'], [data-theme='dark'], [data-theme='after-hours']) :is(.mode-switch, .subbar a, .stock-hero .stock-hero-actions > button, .book-record) {
+:root:is([data-theme='plain'], [data-theme='big-board'], [data-theme='dark'], [data-theme='after-hours']) :is(.mode-switch, .subbar a, .stock-hero .stock-hero-actions > button, .book-record) {
   font-size: 0.8rem;
   letter-spacing: 0;
 }
 
-:root:is([data-theme='big-board'], [data-theme='dark'], [data-theme='after-hours']) :is(.price-chart .candle-legend dt, .similar-list li.similar-head, .book .data th, .data.watch-table thead th) {
+:root:is([data-theme='plain'], [data-theme='big-board'], [data-theme='dark'], [data-theme='after-hours']) :is(.price-chart .candle-legend dt, .similar-list li.similar-head, .book .data th, .data.watch-table thead th) {
   font-size: 0.76rem;
 }
 
