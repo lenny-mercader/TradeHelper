@@ -1,7 +1,7 @@
-/* Design: "quiet luxury". Default: warm charcoal and ivory, one weight, a light serif for titles and the
-   figures that matter, hardly a frame, no gold and no capitals but the name of the site. Light: ivory and
-   ink, a single brass accent, hairline rules. Blueprint and After Hours are other drawings of the same
-   pages. Each theme has its block below; what variables cannot draw is at the end of this file. */
+/* Design: "quiet luxury". Default: a black suit. Pure black blocks on a chalk-striped cloth, white text,
+   a burgundy lining, square edges, and the site's name as a sewn label. Light: ivory and ink, a single
+   brass accent, hairline rules. Blueprint and After Hours are other drawings of the same pages. Each
+   theme has its block below; what variables cannot draw is at the end of this file. */
 
 /* What a theme can change beside its colors. On every [data-theme], not only the page's: a preview in
    the settings starts from these values, not from those of the theme around it. */
@@ -56,67 +56,74 @@
    in the settings, whatever the theme around it: a new theme is a new block here and its name in THEMES. */
 :root,
 [data-theme='dark'] {
-  --bg: #1a1817;
-  --surface: #23201e;
-  --surface-2: #2c2926;
-  --tab-selected: #131110; /* the chosen tab of a group: a shade darker */
-  --text: #ece7de;
-  --muted: #aea69a;
-  --grid: #36322e;
-  --line-strong: #4b463f;
+  --bg: #0d0e10;
+  --surface: #000000;
+  --surface-2: #131417;
+  --tab-selected: #ffffff; /* the chosen tab of a group */
+  --text: #ffffff;
+  --muted: #b9bdc6;
+  --grid: #2a2c31;
+  --line-strong: #61656f;
   /* Edges of fields and icon buttons: at least 3:1 against every surface (WCAG 1.4.11). */
-  --control-border: #857c6f;
-  --accent: #cdb99d;
-  --accent-soft: rgb(205 185 157 / 9%);
-  --accent-text: #1a1817;
-  --ink: #ece7de;
-  --ink-text: #1a1817;
-  --up: #9ac5a1;
-  --down: #e09c86;
-  --hover: #2a2724;
-  --best: #2a312b;
-  --shadow: 0 16px 40px rgb(0 0 0 / 28%);
+  --control-border: #868b96;
+  --accent: #ffffff;
+  --accent-soft: rgb(255 255 255 / 9%);
+  --accent-text: #000000;
+  --ink: #8f1a37;
+  --ink-text: #ffffff;
+  --up: #45d993;
+  --down: #ff7d6b;
+  --hover: #191a1e;
+  --best: #0d2f20;
+  --shadow: 0 18px 44px rgb(0 0 0 / 65%);
 
   /* Categorical chart palette (8 slots, fixed order; see chartColors.ts): muted but distinct. */
-  --series-1: #8aaeca;
-  --series-2: #d39b6b;
-  --series-3: #82b898;
-  --series-4: #d6bd78;
-  --series-5: #c98ba6;
-  --series-6: #a2b974;
-  --series-7: #a59ad2;
-  --series-8: #d5827c;
+  --series-1: #ffffff;
+  --series-2: #e5607f;
+  --series-3: #4cc38a;
+  --series-4: #e9c46a;
+  --series-5: #6fb1f0;
+  --series-6: #b5d35c;
+  --series-7: #a99bf0;
+  --series-8: #ff9a5c;
   color-scheme: dark;
 }
 
-/* Default: its shapes and letters. Apart from its colors, which any theme without a value of its own
-   takes: these are for this theme alone. */
+/* Default: its shapes, its letters and its cloth. Apart from its colors, which any theme without a value
+   of its own takes: these are for this theme alone. */
 [data-theme='dark'] {
-  --radius: 2px;
-  --radius-sm: 2px;
-  --radius-pill: 2px;
+  --radius: 0px;
+  --radius-sm: 0px;
+  --radius-pill: 0px;
 
-  --font-title: 'Noto Serif Display Variable', 'Noto Serif Display', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Ysabeau Office Variable', 'Ysabeau Office', Optima, 'Gill Sans', system-ui, sans-serif;
+  --font-title: var(--font-sans);
   --font-chart: var(--font-sans);
   --font-features: normal;
 
   --label-case: none;
   --label-spacing: 0;
-  --label-size: 0.88rem;
-  --weight-medium: 400;
-  --weight-strong: 500;
+  --label-size: 0.92rem;
+  --weight-medium: 500;
+  --weight-strong: 600;
 
-  --heat-up: #4b6d57;
-  --heat-down: #945a4c;
-  --heat-flat: #35312c;
-  --heat-line: #1a1817;
-  --heat-head: #23201e;
-  --heat-head-text: #ece7de;
-  --heat-head-muted: #aea69a;
+  /* Black cloth, chalk stripes. */
+  --backdrop: repeating-linear-gradient(to right, rgb(255 255 255 / 10%) 0 1px, transparent 1px 30px);
 
-  --average-short: #d9b57c;
-  --average-long: #a99ed6;
-  --rsi: #8aaeca;
+  --lining: #64122a; /* burgundy: the band of quotes */
+  --stitch: repeating-linear-gradient(to right, var(--text) 0 12px, transparent 12px 19px);
+
+  --heat-up: #177a4e;
+  --heat-down: #b02f3d;
+  --heat-flat: #2b2d33;
+  --heat-line: #000000;
+  --heat-head: #000000;
+  --heat-head-text: #ffffff;
+  --heat-head-muted: #b9bdc6;
+
+  --average-short: #e9c46a;
+  --average-long: #a99bf0;
+  --rsi: #6fb1f0;
 }
 
 [data-theme='light'] {
@@ -10341,17 +10348,36 @@ button.link.book-more {
 }
 
 /* ==== Default: what its variables (at the top) cannot draw ====
-   Quiet luxury: what is left out. No frame where a tone is enough, no color where a word is enough, one
-   weight for almost everything. */
+   The tailor's bench. The page is black cloth with chalk stripes; what is read lies on plain black.
+   White is the chalk: text, chosen tabs. Burgundy is the lining: the band of quotes, the main button. */
 :root[data-theme='dark'] {
+  /* Ysabeau looks smaller than Inter at the same size. */
+  font-size-adjust: 0.485;
   scrollbar-color: var(--line-strong) transparent;
 }
 
-/* The one line in capitals of the site: its name, like a maison's. */
+/* The name of the site, on its sewn label. */
 :root[data-theme='dark'] :is(.brand, .brand-small) {
-  font-size: 1.05rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  position: relative;
+  padding: 3px 17px 5px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #000000;
+  background: #fff;
+}
+
+:root[data-theme='dark'] :is(.brand, .brand-small)::before,
+:root[data-theme='dark'] :is(.brand, .brand-small)::after {
+  content: '';
+  position: absolute;
+  inset: 4px auto 4px 6px;
+  width: 1.5px;
+  background: repeating-linear-gradient(var(--lining) 0 4px, transparent 4px 7px);
+}
+
+:root[data-theme='dark'] :is(.brand, .brand-small)::after {
+  inset: 4px 6px 4px auto;
 }
 
 :root[data-theme='dark'] :is(.brand, .brand-small) em {
@@ -10360,24 +10386,34 @@ button.link.book-more {
   color: inherit;
 }
 
-/* Lettering: a light serif, brought to the size of the one the pages were drawn with. */
-:root[data-theme='dark'] :is(h1, h2, .brand, .brand-small, .empty-title, .wake-title, .stock-price > span:first-child, .stock-ticket-quote > span:first-child, .book-value > strong) {
-  font-size-adjust: 0.43;
-  font-weight: 300;
-}
-
-/* Small, it needs a little more ink and air. */
-:root[data-theme='dark'] :is(h2, .stock-ticket-quote > span:first-child) {
-  font-weight: 350;
-  letter-spacing: 0.01em;
-}
-
-/* Not in the cards of the other themes. */
-:root[data-theme='dark'] :is(strong, th, b:not(.theme-preview b)) {
+/* Lettering: large and plain. */
+:root[data-theme='dark'] :is(h1, .stock-price > span:first-child, .book-value > strong) {
+  font-size: clamp(2.3rem, 1.6rem + 1.9vw, 3.3rem);
   font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
 }
 
-/* A kicker says where one is: gray, without its rule. */
+:root[data-theme='dark'] h1 {
+  margin-bottom: 14px;
+}
+
+:root[data-theme='dark'] :is(h2, .empty-title, .wake-title) {
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+/* What gives the context of a title comes after it. */
+:root[data-theme='dark'] :is(.page-intro, .book-id, .stock-hero-id) {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+:root[data-theme='dark'] :is(.page-intro > h1, .page-intro > .page-intro-row, .book-headline, .stock-hero-headline) {
+  order: -1;
+}
+
 :root[data-theme='dark'] :is(.page-eyebrow, .page-intro .eyebrow, .stock-hero-id .eyebrow, .stock-ticket-title, .compare-tray .eyebrow, .stock-ticket .order-panel h2 .small-caps) {
   color: var(--muted);
 }
@@ -10386,48 +10422,102 @@ button.link.book-more {
   content: none;
 }
 
-/* Blocks: a tone above the page, no frame. Those of the order column keep the line between them. */
+:root[data-theme='dark'] .stock-ticket h2.stock-ticket-title {
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+
+/* Under it, the basting thread. */
+:root[data-theme='dark'] :is(.page-intro, .book-head, .stock-hero) {
+  border-bottom: 0;
+  background: var(--stitch) 0 100% / 100% 1.5px no-repeat;
+}
+
+/* The header is plain black, and shows its lining. */
+:root[data-theme='dark'] .site-header {
+  background: #000000;
+  border-bottom: 0;
+}
+
+:root[data-theme='dark'] .macro-bar {
+  --text: #fff;
+  --muted: #f0cdd5;
+  --up: #8df0bf;
+  --down: #ffc0b4;
+  --accent-soft: rgb(255 255 255 / 14%);
+  color: #fff;
+  background: var(--lining);
+  border-top: 0;
+  mask-image: none;
+}
+
+:root[data-theme='dark'] :is(.topbar nav a, .subbar a).active::after {
+  height: 2px;
+  background: #fff;
+}
+
+/* Blocks: plain black on the cloth, no frame. Those of the order column keep the line between them. */
 :root[data-theme='dark'] :is(.panel, .watchlist-panel, .news-sidebar, .news-row, .table-wrap, .stats, .trading-chart, .stock-ticket, .cmp-block, .perf-chart-plot, .perf-side):not(.empty-panel, .stock-ticket .panel) {
   border-color: transparent;
 }
 
-/* Tabs: words, the chosen one underlined. */
+/* Long texts too: nothing small is read over the stripes. */
+:root[data-theme='dark'] :is(.calendar-day ul, .glossary-list) {
+  background: var(--surface);
+}
+
+:root[data-theme='dark'] :is(.calendar-day li, .glossary-list > div) {
+  padding-inline: 18px;
+}
+
+:root[data-theme='dark'] :is(.calendar-day li, .glossary-list > div):last-child {
+  border-bottom: 0;
+}
+
+/* The chosen tab is chalked in. */
 :root[data-theme='dark'] :is(.segmented, .view-switch) {
-  gap: 2px 18px;
   padding: 0;
   background: none;
   border: 0;
 }
 
 :root[data-theme='dark'] :is(.segmented button, .view-switch span) {
-  padding-inline: 0;
-}
-
-:root[data-theme='dark'] .price-chart-views {
-  column-gap: 18px;
+  padding-inline: 10px;
 }
 
 :root[data-theme='dark'] .segmented button:is([aria-pressed='true'], [aria-selected='true']),
 :root[data-theme='dark'] .view-switch span.on {
-  background: linear-gradient(var(--text), var(--text)) 0 100% / 100% 1px no-repeat;
+  color: #000000;
+  background: #fff;
   box-shadow: none;
 }
 
-:root[data-theme='dark'] :is(.topbar nav a, .subbar a).active::after {
-  height: 1px;
-  background: var(--text);
+:root[data-theme='dark'] :is(button.secondary, .button.secondary) {
+  border-color: var(--control-border);
 }
 
 /* A change is a figure: its color and its sign are enough. */
 :root[data-theme='dark'] :is(.stock-hero .stock-price .stock-change, .book-gain) {
   padding-inline: 0;
-  font-weight: 400;
   background: none;
+}
+
+:root[data-theme='dark'] .stock-tags {
+  gap: 0 18px;
+}
+
+:root[data-theme='dark'] .stock-tags a {
+  padding: 0;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 4px;
+  border: 0;
 }
 
 /* Boxes to tick: drawn with Blueprint's (below), in this ink. */
 :root[data-theme='dark'] input[type='checkbox']:checked {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5 6.5 11.5 12.5 5' fill='none' stroke='%231a1817' stroke-width='1.5'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5 6.5 12 13 4.5' fill='none' stroke='%23050506' stroke-width='2'/%3E%3C/svg%3E");
 }
 
 /* A switch still looks like one. */
@@ -10439,14 +10529,9 @@ button.link.book-more {
   min-width: 0;
   margin-left: 5px;
   padding: 0;
-  color: var(--accent);
+  font-weight: 700;
+  color: var(--text);
   background: none;
-}
-
-.theme-preview[data-theme='dark'] b {
-  font-size: 1.15rem;
-  font-weight: 300;
-  line-height: 1.3rem;
 }
 
 /* ==== Blueprint: what its variables (at the top) cannot draw ==== */
@@ -10634,8 +10719,8 @@ button.link.book-more {
 }
 
 /* What is not a title inside one, and a title written as a label. */
-:root:is([data-theme='dark'], [data-theme='after-hours']) :is(h1, h2) :is(a, button, select, input, .small, .small-caps, .muted),
-:root:is([data-theme='dark'], [data-theme='after-hours']) .stock-ticket h2.stock-ticket-title {
+:root[data-theme='after-hours'] :is(h1, h2) :is(a, button, select, input, .small, .small-caps, .muted),
+:root[data-theme='after-hours'] .stock-ticket h2.stock-ticket-title {
   font-size-adjust: none;
   letter-spacing: 0;
 }
