@@ -8505,8 +8505,10 @@ button.link.book-more {
   opacity: 1;
 }
 
-.sim-compare-table td:first-child {
-  width: 23%;
+@media (min-width: 768px) {
+  .sim-compare-table td:first-child {
+    width: 23%;
+  }
 }
 
 /* Shorter than a portfolio's own chart: the figures below it start on the first screen. */
