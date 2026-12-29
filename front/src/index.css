@@ -8505,9 +8505,13 @@ button.link.book-more {
   opacity: 1;
 }
 
+.sim-compare-table td:first-child {
+  width: 23%;
+}
+
 /* Shorter than a portfolio's own chart: the figures below it start on the first screen. */
 :root .book.is-sim.is-comparing .book-curve .perf-chart-plot {
-  height: clamp(220px, calc(100vh - 560px), 480px);
+  height: clamp(220px, calc(100vh - 610px), 480px);
 }
 
 .book .sim-compare-table .sim-compare-name {
@@ -8533,16 +8537,13 @@ button.link.book-more {
     max-width: calc(100% - 90px);
   }
 
+  /* Two rows: every status stays in sight. */
   .order-filter {
-    display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
+    border-radius: var(--radius);
   }
 
-  .order-filter button {
-    flex: none;
-    padding-inline: 9px;
+  .is-comparing .table-wrap + .muted {
+    display: none; /* about columns that are not shown here */
   }
 }
 

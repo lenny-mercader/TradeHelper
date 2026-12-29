@@ -709,8 +709,8 @@ export const en: Messages = {
     compareTitle: 'Portfolio comparison',
     compareWhich: 'Portfolios shown',
     comparePeriod: 'Period compared',
-    compareOwnStart: 'Each since its start',
-    compareSince: (date: string) => `All since ${date}`,
+    compareOwnStart: 'Since the start',
+    compareSince: (date: string) => `Since ${date}`,
     startedWith: (amount: string, date: string) => `${amount} on ${date}`,
     compareWhole:
       'Cash, positions, realized gains and win rate don’t depend on the period chosen: they count from each portfolio’s start.',

@@ -710,8 +710,8 @@ export const es: Messages = {
     compareTitle: 'Comparación de carteras',
     compareWhich: 'Carteras mostradas',
     comparePeriod: 'Periodo comparado',
-    compareOwnStart: 'Cada una desde su inicio',
-    compareSince: (date: string) => `Todas desde el ${date}`,
+    compareOwnStart: 'Desde el inicio',
+    compareSince: (date: string) => `Desde el ${date}`,
     startedWith: (amount: string, date: string) => `${amount} el ${date}`,
     compareWhole:
       'La liquidez, las posiciones, las plusvalías realizadas y la tasa de acierto no dependen del periodo elegido: cuentan desde el inicio de cada cartera.',

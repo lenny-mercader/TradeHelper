@@ -709,8 +709,8 @@ export const ru: Messages = {
     compareTitle: 'Сравнение портфелей',
     compareWhich: 'Показанные портфели',
     comparePeriod: 'Период сравнения',
-    compareOwnStart: 'Каждый со своего начала',
-    compareSince: (date: string) => `Все с ${date}`,
+    compareOwnStart: 'С начала',
+    compareSince: (date: string) => `С ${date}`,
     startedWith: (amount: string, date: string) => `${amount}, ${date}`,
     compareWhole:
       'Свободные средства, позиции, реализованная прибыль и доля успешных сделок не зависят от выбранного периода: они считаются с начала каждого портфеля.',

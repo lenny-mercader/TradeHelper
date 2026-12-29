@@ -712,8 +712,8 @@ export const fr = {
     compareTitle: 'Comparaison des portefeuilles',
     compareWhich: 'Portefeuilles affichés',
     comparePeriod: 'Période comparée',
-    compareOwnStart: 'Chacun depuis son début',
-    compareSince: (date: string) => `Tous depuis le ${date}`,
+    compareOwnStart: 'Depuis le début',
+    compareSince: (date: string) => `Depuis le ${date}`,
     startedWith: (amount: string, date: string) => `${amount} le ${date}`,
     compareWhole:
       'Liquidités, positions, plus-values réalisées et taux de réussite ne dépendent pas de la période choisie : ils comptent depuis le début de chaque portefeuille.',

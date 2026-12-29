@@ -229,7 +229,7 @@ export function PortfolioComparison({
             </tbody>
           </table>
         </div>
-        {pro && common && !sameStart && <p className="muted small hide-mobile">{t.portfolio.compareWhole}</p>}
+        {pro && common && !sameStart && <p className="muted small">{t.portfolio.compareWhole}</p>}
       </section>
       <footer className="book-foot">
         <p className="muted small">{t.trading.disclaimer}</p>

@@ -687,8 +687,8 @@ export const zh: Messages = {
     compareTitle: '投资组合对比',
     compareWhich: '显示的组合',
     comparePeriod: '对比区间',
-    compareOwnStart: '各自从创建起',
-    compareSince: (date: string) => `均自 ${date} 起`,
+    compareOwnStart: '自创建起',
+    compareSince: (date: string) => `自 ${date} 起`,
     startedWith: (amount: string, date: string) => `${date}，${amount}`,
     compareWhole:
       '可用资金、持仓、已实现盈亏和胜率不受所选区间影响：均从各组合创建时算起。',
