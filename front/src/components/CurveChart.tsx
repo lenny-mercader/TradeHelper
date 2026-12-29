@@ -31,6 +31,8 @@ export type Curve = {
   faded?: boolean
   /** Filled down to the axis. */
   area?: boolean
+  /** Draw the last quote against the price axis. */
+  showLast?: boolean
 }
 
 /** A horizontal line; `pinned` ones stay on screen in the starting view. */
@@ -170,13 +172,24 @@ export function CurveChart(props: Props) {
     for (const c of curves) {
       let s = all.get(c.id)
       if (!s) {
-        const common = { priceLineVisible: false, lastValueVisible: false, crosshairMarkerRadius: 3 }
+        const common = { crosshairMarkerRadius: 3 }
         s = c.area ? chart.addSeries(AreaSeries, common) : chart.addSeries(LineSeries, common)
         all.set(c.id, s)
       }
       const last = c.values.findLast((v) => v !== null) ?? 1
       const decimals = priceDecimals(last)
-      s.applyOptions({ priceFormat: { type: 'price', precision: decimals, minMove: 10 ** -decimals } })
+      const minMove = 10 ** -decimals
+      const format = c.showLast && new Intl.NumberFormat(intlTag(), {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals,
+      })
+      s.applyOptions({
+        priceLineVisible: !!c.showLast,
+        lastValueVisible: !!c.showLast,
+        priceFormat: format
+          ? { type: 'custom', minMove, formatter: format.format }
+          : { type: 'price', precision: decimals, minMove },
+      })
       s.setData(
         times.flatMap((time, i) => {
           const value = c.values[i]

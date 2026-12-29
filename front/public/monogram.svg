@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 26 31" fill="#d6b77c">
+  <rect x=".6" y=".6" width="24.8" height="29.8" rx=".7" fill="none" stroke="#d6b77c" stroke-width=".8"/>
+  <!-- T and H share a stem. -->
+  <path d="M4 6h13l.5 3.8h-.6C16.3 7.5 15.8 7 13 7h-1.6v15.3c0 1.2.5 1.4 2.4 1.6v.6H7v-.6c1.9-.2 2.4-.4 2.4-1.6V7H8c-2.8 0-3.3.5-3.9 2.8h-.6Z"/>
+  <path d="M16 11h6v.6c-1.8.2-2 .4-2 1.6v9.1c0 1.2.2 1.4 2 1.6v.6h-6v-.6c1.8-.2 2-.4 2-1.6v-4.4h-7v-1h7v-3.7c0-1.2-.2-1.4-2-1.6Z"/>
+</svg>

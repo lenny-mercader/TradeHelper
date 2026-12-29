@@ -31,6 +31,7 @@ import {
 } from '../format'
 import { usePortfolios } from '../hooks/usePortfolios'
 import { useProMode } from '../hooks/useProMode'
+import { storedTheme } from '../hooks/useSettings'
 import { useApi } from '../hooks/useApi'
 import { displayCurrency } from '../hooks/useCurrency'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -46,6 +47,8 @@ export function StockPage() {
   const t = useT()
   const symbol = (useParams().symbol ?? '').toUpperCase()
   const pro = useProMode()
+  const [theme] = useState(storedTheme)
+  const [print, setPrint] = useState<HTMLDivElement | null>(null)
   const { isLoaded, userId } = useAuth()
   // Keyed by user too: `followed` depends on who is signed in. Wait for Clerk to avoid a double load.
   const quote = useApi(isLoaded ? `${symbol}:${userId ?? 'anonymous'}` : null, () =>
@@ -108,6 +111,7 @@ export function StockPage() {
               <div className="stock-hero-headline">
                 <h1>{q.name ?? q.symbol}</h1>
                 <div className="stock-hero-quote">
+                  {theme === 'estampe' && <div ref={setPrint} className="stock-print" aria-hidden="true" />}
                   <p className="stock-price">
                     <span className="stock-price-value">{formatHeadline(q.close)}</span>
                     <span className={`stock-change ${trendClass(q.change_percent)}`}>{formatPercent(q.change_percent)}</span>
@@ -173,6 +177,8 @@ export function StockPage() {
               <Status loading={history.loading} error={history.error} />
               {history.data && (
                 <PriceChart
+                  theme={theme}
+                  printTarget={print}
                   symbol={q.symbol}
                   currency={q.currency}
                   history={history.data}

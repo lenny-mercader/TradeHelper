@@ -1,5 +1,5 @@
-/* Design. Light: ivory and ink, a single brass accent, blocks under a rule of ink, no cards. Sombre, the
-   default: the same drawing at night, black, white and gold. Big Board: the split-flap board of an exchange,
+/* Design. Sombre (default) and Estampe are in themes.css. Light: ivory and ink, a single brass accent,
+   blocks under a rule of ink. Ébène: the same drawing at night. Big Board: the split-flap board of an exchange,
    white letters on black flaps and one signal yellow. Burgundy: a black suit. Pure black blocks on a
    chalk-striped cloth, white text, a burgundy lining, square edges, and the site's name as a sewn label.
    Blueprint and After Hours are other drawings of the same pages. Each theme has its block below; what
@@ -132,7 +132,7 @@
   --rsi: #6fb1f0;
 }
 
-/* Sombre, the default: Light at night. The same letters, the same shapes, the same rules (it sets none of
+/* Ébène: Light at night. The same letters, the same shapes, the same rules (it sets none of
    its own): only the colors turn over. Black for the ivory, white for the ink, gold for the brass. */
 [data-theme='plain'] {
   --bg: #000000;
@@ -10518,21 +10518,11 @@ button.link.book-more {
 .theme-preview-rows {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-}
-
-.theme-preview-rows > span {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.theme-preview-rows i {
-  flex: 1;
-}
-
-.theme-preview-rows i:last-child {
-  flex: 0 0 12px;
+  justify-content: center;
+  align-items: flex-end;
+  font: var(--weight-strong) 0.76rem/1.7 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Its color code. */
@@ -10548,7 +10538,7 @@ button.link.book-more {
   flex: 1;
 }
 
-/* ==== Sombre: Light's drawing, and what the dark alone asks for ==== */
+/* ==== Ébène: Light's drawing, and what the dark alone asks for ==== */
 
 /* What cannot be done yet is not lit: white, faded, would be gray on gray. No weight on the root: a button
    with a look of its own keeps it. */
@@ -10558,7 +10548,7 @@ button.link.book-more {
   border-color: var(--control-border);
 }
 
-/* ==== Light and Sombre: a page, not a board of cards ====
+/* ==== Light and Ébène: a page, not a board of cards ====
    A block opens under a rule of ink, hairlines divide it, and what it holds lines up with the page. Only what
    opens over the page keeps a frame. */
 :root:is([data-theme='plain'], [data-theme='light']) main {
@@ -11230,7 +11220,7 @@ button.link.book-more {
   border-color: var(--control-border);
 }
 
-/* A change is a figure: its color and its sign are enough. Here, and in Light and Sombre. */
+/* A change is a figure: its color and its sign are enough. Here, and in Light and Ébène. */
 :root:is([data-theme='plain'], [data-theme='light'], [data-theme='dark']) :is(.stock-hero .stock-price .stock-change, .book-gain) {
   padding-inline: 0;
   background: none;
@@ -11361,8 +11351,8 @@ button.link.book-more {
   box-shadow: none;
 }
 
-/* Boxes to tick, drawn: the browser's own are gray. Sombre, Burgundy and Big Board have the same, After Hours
-   rounder ones (below). Those of Sombre keep the room they have in Light. */
+/* Boxes to tick, drawn: the browser's own are gray. Ébène, Burgundy and Big Board have the same, After Hours
+   rounder ones (below). Those of Ébène keep the room they have in Light. */
 :root:is([data-theme='plain'], [data-theme='big-board'], [data-theme='dark'], [data-theme='blueprint'], [data-theme='after-hours']) input:is([type='checkbox'], [type='radio']) {
   flex: none;
   min-width: 16px; /* drawn, a box has no width of its own */

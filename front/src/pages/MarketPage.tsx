@@ -79,8 +79,8 @@ export function MarketPage() {
 
   return (
     <>
-      {/* The page's title for screen readers; the heatmap's own title opens the page visually. */}
-      <h1 className="sr-only">{t.market.title}</h1>
+      {/* Only Estampe opens with a landscape. Elsewhere the map is the first visible heading. */}
+      <h1 className="market-title sr-only">{t.market.title}</h1>
 
       {/* Reopening lives right where the sidebar itself would be, not off in the page header:
           hidden on mobile too, since the sidebar never shows there (see `newsOpen` below) —

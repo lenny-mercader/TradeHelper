@@ -34,7 +34,7 @@ quand on débute. TradeHelper réunit au même endroit :
 | **Alertes et calendrier** | Alertes de prix avec e-mail facultatif, dates de résultats, de dividendes et de décisions de la Fed et de la BCE |
 | **Assistant IA** | Serveur MCP : une IA (Claude, ChatGPT...) peut consulter les portefeuilles fictifs que l'utilisateur lui ouvre, et y passer des ordres |
 
-Le site existe en français, anglais, espagnol, russe et chinois, s'affiche en 6 devises et propose 6 thèmes.
+Le site existe en français, anglais, espagnol, russe et chinois, s'affiche en 6 devises et propose 8 thèmes.
 
 | Fiche d'une action | Comparateur |
 | --- | --- |

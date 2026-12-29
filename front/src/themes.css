@@ -1,0 +1,555 @@
+/* Both editions use an opaque header, a quiet reading face and separate type for prices.
+   The attributes are also set on the thumbnails, independently of the page's theme. */
+[data-theme='night'],
+[data-theme='estampe'] {
+  --radius: 8px;
+  --radius-sm: 5px;
+  --radius-pill: 5px;
+  --radius-round: 50%;
+  --font-sans: 'Onest Variable', 'Segoe UI', sans-serif;
+  --font-chart: var(--font-sans);
+  --font-features: normal;
+  --label-case: none;
+  --label-spacing: 0;
+  --label-size: 0.88rem;
+  --weight-medium: 500;
+  --weight-strong: 600;
+  --ink: var(--accent);
+  --ink-text: var(--accent-text);
+}
+
+/* Sombre. Ink black, ivory type and a brushed champagne accent. */
+[data-theme='night'] {
+  color-scheme: dark;
+  --bg: #060606;
+  --surface: #10100f;
+  --surface-2: #1a1917;
+  --tab-selected: #302a21;
+  --text: #f5f1e7;
+  --muted: #bcb7ad;
+  --grid: #302e2a;
+  --line-strong: #655c49;
+  --control-border: #8e8676;
+  --accent: #d6b77c;
+  --accent-soft: rgb(214 183 124 / 12%);
+  --accent-text: #110f0b;
+  --up: #80cfaa;
+  --down: #f7978b;
+  --hover: #211e19;
+  --best: #152e25;
+  --shadow: 0 16px 38px rgb(0 0 0 / 38%);
+  --radius: 6px;
+  --radius-sm: 4px;
+  --radius-pill: 4px;
+  --font-title: 'Cormorant Garamond', Georgia, serif;
+
+  --heat-up: #296b53;
+  --heat-down: #974343;
+  --heat-flat: #282724;
+  --heat-line: #10100f;
+  --heat-head: #10100f;
+  --heat-head-text: #f5f1e7;
+  --heat-head-muted: #bcb7ad;
+
+  --series-1: #d6b77c;
+  --series-2: #8ebdf1;
+  --series-3: #80cfaa;
+  --series-4: #eaa16d;
+  --series-5: #cbaff3;
+  --series-6: #b8d475;
+  --series-7: #6ed4df;
+  --series-8: #f7978b;
+  --average-short: #d6b77c;
+  --average-long: #cbaff3;
+  --rsi: #8ebdf1;
+}
+
+/* Estampe. The orange belongs to the sun and the seal. Indigo is the action colour. */
+[data-theme='estampe'] {
+  color-scheme: light;
+  --bg: #f3f5f2;
+  --surface: #fffefa;
+  --surface-2: #e5edf1;
+  --tab-selected: #d9e5ee;
+  --text: #102c49;
+  --muted: #506478;
+  --grid: #cfdbde;
+  --line-strong: #91a5b6;
+  --control-border: #718295;
+  --signature: #fa652e;
+  --accent: #174e94;
+  --accent-soft: rgb(23 78 148 / 10%);
+  --accent-text: #fff;
+  --up: #007054;
+  --down: #ad304e;
+  --hover: #eaf1f5;
+  --best: #dfefe6;
+  --shadow: 0 10px 24px rgb(16 44 73 / 13%);
+  --font-title: 'Fraunces Variable', Georgia, serif;
+  --font-mono: 'Overpass Mono Variable', monospace;
+
+  --heat-up: #007654;
+  --heat-down: #ab2f4b;
+  --heat-flat: #2e4056;
+  --heat-line: #fffefa;
+  --heat-head: #102c49;
+  --heat-head-text: #fffefa;
+  --heat-head-muted: #c9d9e5;
+
+  --series-1: #174e94;
+  --series-2: #ad5219;
+  --series-3: #007054;
+  --series-4: #93700d;
+  --series-5: #91407e;
+  --series-6: #567622;
+  --series-7: #6752a2;
+  --series-8: #ad304e;
+  --average-short: #ad5219;
+  --average-long: #6752a2;
+  --rsi: #174e94;
+}
+
+/* Eight choices fit on two rows at desktop widths. Keep the form's reading measure elsewhere. */
+.profile-page:has(.theme-choice) {
+  max-width: 1240px;
+}
+
+.profile-page:has(.theme-choice) > h1 {
+  margin-bottom: 24px;
+}
+
+.theme-preview[data-theme='estampe'] .theme-preview-bar::after {
+  content: '';
+  width: 68%;
+  height: 100%;
+  background: url('/estampe.svg') right bottom / contain no-repeat;
+  margin-left: auto;
+  mask-image: linear-gradient(90deg, transparent, black 32%);
+}
+
+.theme-cards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1199px) {
+  .theme-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .theme-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.theme-preview[data-theme='night'] .theme-preview-bar b {
+  letter-spacing: 0.045em;
+}
+
+.theme-preview[data-theme='estampe'] .theme-preview-bar {
+  height: calc(1.3rem + 16px);
+  margin-block: -8px;
+}
+
+.theme-preview[data-theme='estampe'] .theme-preview-bar b {
+  font-size: 1.08rem;
+}
+
+.theme-preview[data-theme='estampe'] .theme-preview-bar i {
+  display: none;
+}
+
+:root:is([data-theme='night'], [data-theme='estampe']) {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+:root:is([data-theme='night'], [data-theme='estampe']) .site-header {
+  background: var(--surface);
+  backdrop-filter: none;
+}
+
+:root:is([data-theme='night'], [data-theme='estampe']) :is(.brand, .brand-small) {
+  white-space: nowrap;
+}
+
+:root:is([data-theme='night'], [data-theme='estampe']) .home-center > .panel {
+  margin-block: 0;
+}
+
+@media (min-width: 768px) {
+  :root:is([data-theme='night'], [data-theme='estampe']) .catalog-filters {
+    padding-inline: 16px;
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1240px) {
+  :root:is([data-theme='night'], [data-theme='estampe']) .catalog-main .data :is(th, td) {
+    padding-inline: 7px;
+  }
+
+  :root:is([data-theme='night'], [data-theme='estampe']) .catalog-main .instrument-cell .name {
+    max-width: clamp(125px, 15vw, 180px);
+  }
+}
+
+:root:is([data-theme='night'], [data-theme='estampe']) :is(.topbar nav a, .subbar a, .topbar .account button) {
+  font-size: 0.87rem;
+  letter-spacing: 0;
+}
+
+:root:is([data-theme='night'], [data-theme='estampe']) :is(.topbar nav a.active, .subbar a.active) {
+  font-weight: 650;
+}
+
+:root:is([data-theme='night'], [data-theme='estampe']) :is(.stock-price .stock-price-value, .book-value > strong, .stock-ticket-quote > span:first-child) {
+  font-family: var(--font-sans);
+  font-weight: 550;
+  letter-spacing: -0.035em;
+}
+
+:root:is([data-theme='night'], [data-theme='estampe']) .stock-hero .stock-hero-headline .stock-price .stock-price-value {
+  font-size: clamp(1.7rem, 2.4vw, 2.4rem);
+}
+
+:root:is([data-theme='night'], [data-theme='estampe']) .stock-hero .stock-price .stock-change {
+  padding: 0;
+  background: transparent;
+  font-size: 1rem;
+}
+
+:root:is([data-theme='night'], [data-theme='estampe']) :is(.stock-ticket h2.stock-ticket-title, .small-caps, .data thead th, .stats > div > span:first-child, .eyebrow) {
+  font: 600 0.75rem/1.45 var(--font-sans);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+:root:is([data-theme='night'], [data-theme='estampe']) :is(.price-chart .range-picker button, .price-chart .view-switch span, .stock-hero .stock-hero-actions > button) {
+  letter-spacing: 0;
+  font-size: 0.81rem;
+}
+
+:root:is([data-theme='night'], [data-theme='estampe']) :is(.segmented button[aria-pressed='true'], .segmented button[aria-selected='true'], .view-switch span.on, .market-picker-tabs button[aria-selected='true']) {
+  background: var(--ink);
+  color: var(--ink-text);
+  box-shadow: none;
+}
+
+:root:is([data-theme='night'], [data-theme='estampe']) :is(input[type='radio'], input[type='checkbox']) {
+  accent-color: var(--accent);
+}
+
+:root:is([data-theme='night'], [data-theme='estampe']) :is(button.secondary, .button.secondary) {
+  border-color: var(--control-border);
+}
+
+:root:is([data-theme='night'], [data-theme='estampe']) :is(button.secondary, .button.secondary):hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Sombre: fine rules, mixed-case navigation, undisturbed columns of figures. */
+:root[data-theme='night'] .site-header {
+  background: var(--bg);
+  border-bottom-color: color-mix(in srgb, var(--accent) 25%, var(--bg));
+}
+
+:root[data-theme='night'] :is(.brand, .brand-small) {
+  letter-spacing: -0.025em;
+}
+
+:root[data-theme='night'] :is(.brand, .brand-small)::before {
+  content: '';
+  display: inline-block;
+  width: 1.06em;
+  height: 1.26em;
+  margin-right: 0.44em;
+  vertical-align: -0.28em;
+  background: url('/monogram.svg') center / contain no-repeat;
+}
+
+:root[data-theme='night'] :is(.brand, .brand-small) em {
+  font-weight: 500;
+}
+
+:root[data-theme='night'] .macro-bar {
+  background-color: #0c0c0b;
+  font-size: 0.78rem;
+}
+
+:root[data-theme='night'] .macro-item + .macro-item::before {
+  content: '';
+  height: 11px;
+  width: 1px;
+  background: var(--line-strong);
+  margin-right: 12px;
+}
+
+:root[data-theme='night'] h2:not(.eyebrow) {
+  font-size: 1.52rem;
+  letter-spacing: -0.015em;
+}
+
+:root[data-theme='night'] :is(h1, .empty-title, .wake-title) {
+  font-weight: 500;
+}
+
+:root[data-theme='night'] :is(.stock-ticket .panel h2, .similar-head, .news-sidebar-title) {
+  font-size: 1.32rem;
+}
+
+:root[data-theme='night'] :is(.topbar nav a.active, .subbar a.active, .settings-menu button[aria-current='page']) {
+  color: var(--accent);
+}
+
+:root[data-theme='night'] :is(.data thead th, .stock-ticket-head) {
+  background: #151411;
+}
+
+:root[data-theme='night'] :is(.segmented, .view-switch, .market-picker-tabs) {
+  background: var(--bg);
+}
+
+:root[data-theme='night'] :is(.segmented button[aria-pressed='true'], .segmented button[aria-selected='true'], .view-switch span.on, .market-picker-tabs button[aria-selected='true']) {
+  background: var(--tab-selected);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+:root[data-theme='night'] .range-picker button[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--ink-text);
+  box-shadow: none;
+}
+
+/* Estampe: the seal, a band of quotations in reverse, a woodcut along the heading. */
+:root[data-theme='estampe'] :is(h1, h2:not(.eyebrow), .brand, .brand-small) {
+  font-variation-settings: 'opsz' 72;
+  font-weight: 560;
+  letter-spacing: -0.035em;
+}
+
+:root[data-theme='estampe'] :is(.brand, .brand-small) {
+  font-weight: 640;
+  letter-spacing: -0.055em;
+}
+
+:root[data-theme='estampe'] :is(.brand, .brand-small)::before {
+  content: '';
+  display: inline-block;
+  width: 1.26em;
+  height: 1.26em;
+  margin-right: 0.34em;
+  vertical-align: -0.26em;
+  background: url('/estampe-mark.svg') center / contain no-repeat;
+}
+
+:root[data-theme='estampe'] .macro-bar {
+  --text: #fffefa;
+  --muted: #d6e0e9;
+  --accent: #fffefa;
+  --accent-soft: rgb(255 255 255 / 12%);
+  --up: #89e5be;
+  --down: #ffabb2;
+  background: #102c49;
+  color: var(--text);
+  font: 500 0.78rem var(--font-mono);
+  border: 0;
+  mask-image: none;
+}
+
+:root[data-theme='estampe'] .macro-name {
+  color: var(--text);
+  font: 600 0.8rem var(--font-sans);
+}
+
+:root[data-theme='estampe'] :is(.page-eyebrow, .page-intro .eyebrow, .stock-hero-id .eyebrow, .range-picker button) {
+  font-family: var(--font-mono);
+}
+
+:root[data-theme='estampe'] :is(.market-title, .profile-page > h1, .page-intro) {
+  position: relative;
+  padding-right: 42%;
+  min-height: clamp(108px, 12vw, 165px);
+  border-bottom: 1px solid var(--text);
+  margin: 0 0 22px;
+}
+
+:root[data-theme='estampe'] :is(.market-title, .profile-page > h1) {
+  width: auto;
+  height: auto;
+  clip-path: none;
+  white-space: normal;
+  display: flex;
+  align-items: center;
+  font-size: clamp(2.1rem, 3.5vw, 3.2rem);
+}
+
+:root[data-theme='estampe'] :is(.market-title, .profile-page > h1, .page-intro)::after,
+.stock-print {
+  content: '';
+  display: block;
+  width: 42%;
+  max-width: 560px;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  aspect-ratio: 10 / 3;
+  pointer-events: none;
+  background: url('/estampe.svg') right bottom / contain no-repeat;
+  mask-image: linear-gradient(90deg, transparent, black 38%);
+}
+
+:root[data-theme='estampe'] main:has(> :is(.market-title, .stock-hero)) {
+  padding-top: 0;
+}
+
+:root[data-theme='estampe'] .stock-hero {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) minmax(42%, 1fr);
+  grid-template-areas: 'id print' 'actions print';
+  padding-block: 20px;
+  gap: 12px 0;
+  min-height: clamp(175px, 16vw, 216px);
+  border-bottom-color: var(--text);
+}
+
+:root[data-theme='estampe'][data-mode='pro'] .stock-hero {
+  grid-template-areas: 'id print' 'actions print' 'range print';
+}
+
+.stock-print {
+  width: 55%;
+  max-width: 720px;
+}
+
+.stock-print svg {
+  display: block;
+  width: 100%;
+}
+
+:root[data-theme='estampe'] .stock-hero-headline {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+:root[data-theme='estampe'] .stock-hero-id > .eyebrow {
+  display: flex;
+  margin-bottom: 7px;
+}
+
+:root[data-theme='estampe'] .stock-hero-id h1 {
+  overflow-wrap: anywhere;
+}
+
+:root[data-theme='estampe'] .stock-hero :is(.range-bar, .stock-hero-actions) {
+  justify-self: start;
+  justify-content: flex-start;
+}
+
+:root[data-theme='estampe'] .price-chart .range-picker {
+  background: transparent;
+  border-color: transparent;
+  padding: 0;
+}
+
+:root[data-theme='estampe'] .price-chart .price-chart-head h2 {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+}
+
+@media (max-width: 767px) {
+  :root:is([data-theme='night'], [data-theme='estampe']) :is(.topbar nav a, .stock-hero .stock-hero-actions > button) {
+    font-size: 0.77rem;
+  }
+
+  :root[data-theme='estampe'] .page-intro {
+    padding-right: 0;
+    padding-bottom: clamp(58px, 15vw, 100px);
+  }
+
+  :root[data-theme='estampe'] .page-intro::after {
+    width: min(60%, 335px);
+  }
+
+  :root[data-theme='estampe'] .stock-hero,
+  :root[data-theme='estampe'][data-mode='pro'] .stock-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'id' 'range' 'actions';
+    padding-block: 16px;
+    row-gap: 6px;
+  }
+
+  :root[data-theme='estampe'] .stock-hero-id h1 {
+    font-size: clamp(1.65rem, 6vw, 2rem);
+    margin: 0;
+  }
+
+  :root[data-theme='estampe'] .stock-hero-headline {
+    gap: 6px;
+  }
+
+  :root[data-theme='estampe'] .stock-hero-headline .stock-hero-quote {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) 46%;
+    align-items: center;
+    row-gap: 4px;
+  }
+
+  :root[data-theme='estampe'] .stock-hero .stock-price {
+    gap: 4px 10px;
+    overflow-wrap: anywhere;
+  }
+
+  .stock-print {
+    position: static;
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+  }
+
+  :root[data-theme='estampe'] .stock-hero .stock-price-when {
+    grid-column: 1 / -1;
+  }
+
+  :root:is([data-theme='night'], [data-theme='estampe']) .price-chart-views {
+    flex-wrap: wrap;
+  }
+
+  :root:is([data-theme='night'], [data-theme='estampe']) .topbar nav {
+    grid-template-columns: 1fr 1.16fr 1fr 1.32fr 0.9fr;
+  }
+
+  :root:is([data-theme='night'], [data-theme='estampe']) .topbar nav a {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 379px) {
+  :root:is([data-theme='night'], [data-theme='estampe']) .topbar {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+
+  :root:is([data-theme='night'], [data-theme='estampe']) .topbar nav a {
+    font-size: 0.72rem;
+  }
+
+  :root:is([data-theme='night'], [data-theme='estampe']) .brand {
+    font-size: 1.15rem;
+  }
+
+  :root:is([data-theme='night'], [data-theme='estampe']) .mode-switch {
+    gap: 5px;
+    padding-inline: 0;
+    font-size: 0.72rem;
+  }
+}

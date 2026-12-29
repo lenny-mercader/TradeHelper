@@ -832,7 +832,7 @@ export const ru: Messages = {
     prices: { live: 'Текущая цена (задержка 15 мин)', close: 'Цена закрытия' },
     theme: 'Тема',
     themeHint: 'Нажмите на карточку: сайт сразу изменится в этом браузере.',
-    themes: { plain: 'Тёмная (Default)', 'big-board': 'Big Board', dark: 'Burgundy', light: 'Светлая', blueprint: 'Blueprint', 'after-hours': 'After Hours' },
+    themes: { night: 'Тёмная (по умолчанию)', estampe: 'Estampe', plain: 'Ébène', 'big-board': 'Big Board', dark: 'Burgundy', light: 'Светлая', blueprint: 'Blueprint', 'after-hours': 'After Hours' },
     language: 'Язык',
     chartRange: 'Период по умолчанию',
     chartRangeHint: 'Его показывает график при открытии акции.',

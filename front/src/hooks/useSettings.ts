@@ -1,6 +1,6 @@
 /** Site settings kept in the browser (the settings page): theme, prices and chart defaults. */
-/** The first one is for whoever has not chosen (index.html has it too, for the first paint). Their colors are in index.css. */
-export const THEMES = ['plain', 'big-board', 'dark', 'light', 'blueprint', 'after-hours'] as const
+/** The first theme matches index.html for first paint. Keep old keys: "plain" is Ébène, "dark" is Burgundy. */
+export const THEMES = ['night', 'estampe', 'plain', 'light', 'big-board', 'dark', 'blueprint', 'after-hours'] as const
 export type Theme = (typeof THEMES)[number]
 export const CHART_RANGES = ['1D', '5D', '1M', '3M', '6M', 'YTD', '1Y', '5Y', 'MAX'] as const
 export type ChartRangeId = (typeof CHART_RANGES)[number]

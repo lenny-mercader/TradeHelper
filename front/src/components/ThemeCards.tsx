@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { setTheme, storedTheme, type Theme, THEMES } from '../hooks/useSettings'
 import { useT } from '../i18n/context'
+import { formatPercent } from '../format'
 
 const COLORS = ['--bg', '--surface-2', '--text', '--muted', '--signature', '--up', '--down']
 
@@ -47,7 +48,7 @@ function ThemePreview({ theme }: { theme: Theme }) {
   return (
     <span className="theme-preview" data-theme={theme} aria-hidden="true">
       <span className="theme-preview-bar">
-        <b>Aa</b>
+        <b>AAPL</b>
         <i />
         <i />
         <i />
@@ -65,12 +66,8 @@ function ThemePreview({ theme }: { theme: Theme }) {
           />
         </svg>
         <span className="theme-preview-rows">
-          {['--up', '--down', '--up', '--up'].map((color, i) => (
-            <span key={i}>
-              <i />
-              <i style={{ background: `var(${color})` }} />
-            </span>
-          ))}
+          <span className="up">{formatPercent(1.48)}</span>
+          <span className="down">{formatPercent(-0.64)}</span>
         </span>
       </span>
       <span className="theme-preview-colors">

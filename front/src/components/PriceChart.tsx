@@ -1,5 +1,7 @@
 import { isProMode, useProMode } from '../hooks/useProMode'
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Estampe } from './Estampe'
 import { api, type Chart, type HistoryPoint, type LiveQuote } from '../api'
 import { formatDate, formatEur, formatLocal, formatPercent, trendClass } from '../format'
 import { useApi } from '../hooks/useApi'
@@ -30,7 +32,7 @@ import { moneyMarks, readsBetterInLog } from '../trading/scale'
 import { CandleChart } from './CandleChart'
 import { CurveChart, type Level } from './CurveChart'
 import { INDICATORS, type IndicatorId } from '../trading/indicators'
-import { setDefaultView, storedRange, storedView as savedView } from '../hooks/useSettings'
+import { setDefaultView, storedRange, storedView as savedView, type Theme } from '../hooks/useSettings'
 
 type RangeId = Timeframe
 const RANGES = TIMEFRAMES
@@ -148,6 +150,8 @@ const toPoints = (chart: Chart): Point[] =>
     .filter((p): p is Point => p.value !== null && p.value > 0)
 
 type Props = {
+  theme: Theme
+  printTarget?: HTMLDivElement | null
   symbol: string
   currency: string | null
   history: HistoryPoint[]
@@ -167,7 +171,7 @@ function storedIndicators(): IndicatorId[] {
   }
 }
 
-export function PriceChart({ symbol, currency, history, live, advancedTo }: Props) {
+export function PriceChart({ symbol, currency, history, live, advancedTo, theme, printTarget }: Props) {
   const t = useT()
   const tag = intlTag()
   const dayTime = useMemo(() => dayTimeFormat(tag), [tag])
@@ -279,7 +283,10 @@ export function PriceChart({ symbol, currency, history, live, advancedTo }: Prop
     if (view === 'candles') return series.base ? { pct: (last.value / series.base - 1) * 100, cur: 'EUR' } : null
     return series.baseLocal ? { pct: (last.local / series.baseLocal - 1) * 100, cur: currency } : null
   })()
-  const color = change == null || change >= 0 ? 'var(--up)' : 'var(--down)'
+  // These two themes keep the line neutral. Signed returns and candles still carry direction.
+  const color = theme === 'estampe' || theme === 'night'
+    ? 'var(--accent)'
+    : change == null || change >= 0 ? 'var(--up)' : 'var(--down)'
   const money = (v: number) => (series?.inEur ? formatEur(v) : formatLocal(v, currency))
   const intraday = intradayBars
   const viewKey = `${symbol}|${range}|${step}|${visit}`
@@ -302,8 +309,8 @@ export function PriceChart({ symbol, currency, history, live, advancedTo }: Prop
     [range, series, line.rate, t],
   )
   const curves = useMemo(
-    () => [{ id: 'price', values: line.values, color, width: 2 as const, area: true }],
-    [line, color],
+    () => [{ id: 'price', values: line.values, color, width: 2 as const, area: true, showLast: theme === 'estampe' }],
+    [line, color, theme],
   )
 
   function tooltipLabel(time: string) {
@@ -314,6 +321,7 @@ export function PriceChart({ symbol, currency, history, live, advancedTo }: Prop
 
   return (
     <section className="panel price-chart">
+      {printTarget && createPortal(<Estampe values={line.values} start={line.start} />, printTarget)}
       <div className="price-chart-head">
         <div>
           <h2>
