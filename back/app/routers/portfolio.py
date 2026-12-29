@@ -5,7 +5,7 @@ from dataclasses import asdict
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import Select, func, select
 
 from app.auth import CurrentUser
 from app.models import Instrument, Order, Portfolio
@@ -24,7 +24,7 @@ from app.services import trading
 
 router = APIRouter(prefix="/portfolio", tags=["portfolio"])
 
-ORDER_HISTORY_LIMIT = 200
+ORDER_HISTORY_LIMIT = 200  # of each status: the site filters them (ORDERS_KEPT in front/src/api.ts)
 
 # Which of the user's portfolios (routers/portfolios.py lists them): their first one by default.
 PortfolioId = Annotated[int | None, Query(alias="portfolio")]
@@ -118,18 +118,28 @@ def get_history(
     return PortfolioHistory(dates=h.dates, values=h.values, benchmark=h.benchmark, benchmark_key=h.benchmark_key)
 
 
+def latest_orders(portfolio_id: int) -> Select[tuple[Order, Instrument]]:
+    """The latest orders of each status, so that many filled ones never hide the few that were rejected."""
+    newest = (Order.placed_at.desc(), Order.id.desc())
+    ranked = (
+        select(Order.id, func.row_number().over(partition_by=Order.status, order_by=newest).label("rank"))
+        .where(Order.portfolio_id == portfolio_id)
+        .subquery()
+    )
+    return (
+        select(Order, Instrument)
+        .join(ranked, ranked.c.id == Order.id)
+        .join(Instrument, Instrument.symbol == Order.symbol)
+        .where(ranked.c.rank <= ORDER_HISTORY_LIMIT)
+        .order_by((Order.status != "pending"), *newest)
+    )
+
+
 @router.get("/orders")
 def list_orders(session: SessionDep, user_id: CurrentUser, portfolio_id: PortfolioId = None) -> list[OrderOut]:
     """Pending orders first, then the most recent ones."""
     portfolio = _find(session, user_id, portfolio_id)
-    rows = session.execute(
-        select(Order, Instrument)
-        .join(Instrument, Instrument.symbol == Order.symbol)
-        .where(Order.portfolio_id == portfolio.id)
-        .order_by((Order.status != "pending"), Order.placed_at.desc(), Order.id.desc())
-        .limit(ORDER_HISTORY_LIMIT)
-    ).all()
-    return [_order_out(o, i) for o, i in rows]
+    return [_order_out(o, i) for o, i in session.execute(latest_orders(portfolio.id))]
 
 
 @router.post("/orders", status_code=status.HTTP_201_CREATED)

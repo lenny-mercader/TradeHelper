@@ -1,11 +1,12 @@
 import { useAuth } from '@clerk/react'
 import { type ReactNode, useState } from 'react'
-import { Link } from 'react-router'
-import { api, BENCHMARKS, type AllocationSlice, type Order, type Portfolio, type Quote } from '../api'
+import { Link, useSearchParams } from 'react-router'
+import { api, BENCHMARKS, ORDERS_KEPT, type AllocationSlice, type Order, type OrderStatus, type Portfolio, type Quote } from '../api'
 import { Figures, Positions, Section } from '../components/Book'
 import { OrderForm } from '../components/OrderForm'
 import { PortfolioActions, PortfolioBar } from '../components/PortfolioBar'
 import { PortfolioChart } from '../components/PortfolioChart'
+import { PortfolioComparison } from '../components/PortfolioComparison'
 import { SearchBox } from '../components/SearchBox'
 import { SignInPrompt } from '../components/SignInPrompt'
 import { Status } from '../components/Status'
@@ -61,10 +62,14 @@ export function Simulator({ userId }: { userId: string }) {
   const reload = () => setVersion((v) => v + 1)
   const portfolios = usePortfolios(userId, version)
   const { id } = portfolios
+  // The portfolios side by side, in the address: the browser's back button leaves it.
+  const [params, setParams] = useSearchParams()
+  const comparing = params.has('compare') && portfolios.all.length > 1
   // Another portfolio: the order form opens or not by what that one holds.
   function show(next: number | null) {
     portfolios.choose(next)
     setOrdering(null)
+    if (comparing) setParams({})
   }
 
   // keepPrevious: after an action the page stays on screen (and the order form keeps its
@@ -73,9 +78,9 @@ export function Simulator({ userId }: { userId: string }) {
   const tick = usePolling(180_000, true)
   const [benchmark] = useBenchmark() // picked in the compare bar at the bottom
   const key = `${userId}:${id}:${version}:${tick}:${benchmark}`
-  const portfolio = useApi(key, () => api.portfolio(benchmark, id), { keepPrevious: true })
+  const portfolio = useApi(comparing ? null : key, () => api.portfolio(benchmark, id), { keepPrevious: true })
   // History and orders wait for the summary, which fills pending orders first.
-  const ready = portfolio.loading ? null : key
+  const ready = comparing || portfolio.loading ? null : key
   const history = useApi(ready, () => api.portfolioHistory(benchmark, id), { keepPrevious: true })
   const orders = useApi(ready, () => api.orders(id), { keepPrevious: true })
 
@@ -85,7 +90,7 @@ export function Simulator({ userId }: { userId: string }) {
   const hasCurve = history.data != null && history.data.dates.length >= 2
 
   return (
-    <div className="book is-single is-sim">
+    <div className={`book is-single is-sim${comparing ? ' is-comparing' : ''}`}>
       <header className="book-head">
         <div className="book-id">
           {pro && <span className="eyebrow page-eyebrow">{t.portfolio.eyebrow}</span>}
@@ -123,8 +128,19 @@ export function Simulator({ userId }: { userId: string }) {
         <PortfolioBar
           all={portfolios.all}
           current={portfolios.current}
+          comparing={comparing}
+          onCompare={() => setParams(comparing ? {} : { compare: '1' })}
           onChoose={show}
           onCreated={(created) => (show(created), reload())}
+        />
+      )}
+      {comparing && (
+        <PortfolioComparison
+          items={portfolios.all}
+          benchmark={benchmark}
+          refreshKey={`${userId}:${version}:${tick}`}
+          pro={pro}
+          onOpen={show}
         />
       )}
       <Status loading={portfolio.loading && !p} error={portfolio.error} loadingText={t.portfolio.updating} />
@@ -361,6 +377,8 @@ function NewOrder({ p, portfolio, onPlaced }: { p: Portfolio; portfolio: number 
   )
 }
 
+const STATUSES: OrderStatus[] = ['pending', 'filled', 'cancelled', 'rejected']
+
 function Orders({
   orders,
   status,
@@ -375,8 +393,11 @@ function Orders({
   const t = useT()
   const [error, setError] = useState<string | null>(null)
   const list = orders ?? []
-  const { rows, more } = useFirstRows(list)
-  const pending = list.filter((o) => o.status === 'pending').length
+  const [only, setOnly] = useState<OrderStatus | null>(null) // null: every status
+  const kept = only ? list.filter((o) => o.status === only) : list
+  const { rows, more } = useFirstRows(kept)
+  const count = (status: OrderStatus) => list.filter((o) => o.status === status).length
+  const pending = count('pending')
 
   async function cancel(id: number) {
     setError(null)
@@ -405,6 +426,22 @@ function Orders({
       {orders && list.length === 0 && <p className="muted">{t.portfolio.noOrder}</p>}
       {error && <p className="error">{error}</p>}
       {list.length > 0 && (
+        <div className="segmented order-filter" role="group" aria-label={t.portfolio.orderFilter}>
+          <button type="button" aria-pressed={only === null} onClick={() => setOnly(null)}>
+            {t.portfolio.allOrders}
+          </button>
+          {STATUSES.map((status) => {
+            const n = count(status)
+            return (
+              <button type="button" key={status} aria-pressed={only === status} onClick={() => setOnly(status)}>
+                {t.trading.status[status]} <span className="order-count">{n < ORDERS_KEPT ? n : `${ORDERS_KEPT}+`}</span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {list.length > 0 && kept.length === 0 && <p className="muted">{t.portfolio.noOrderWith}</p>}
+      {kept.length > 0 && (
         <div className="table-wrap">
           <table className="data book-dense book-orders">
             <thead>

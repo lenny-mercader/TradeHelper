@@ -2,8 +2,9 @@ from decimal import Decimal
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy.dialects import postgresql
 
-from app.routers.portfolio import order_error
+from app.routers.portfolio import latest_orders, order_error
 from app.routers.portfolios import PortfolioIn
 from app.services import trading
 
@@ -27,6 +28,13 @@ def test_name_is_trimmed_and_required():
     assert PortfolioIn(name="  IA ", initial_cash=500).name == "IA"
     with pytest.raises(ValidationError):
         PortfolioIn(name="   ", initial_cash=500)
+
+
+def test_orders_are_limited_status_by_status():
+    # Thousands of filled orders must not push the rejected ones out of the list.
+    sql = " ".join(str(latest_orders(7).compile(dialect=postgresql.dialect())).split())
+    assert "row_number() OVER (PARTITION BY orders.status ORDER BY orders.placed_at DESC, orders.id DESC)" in sql
+    assert "LIMIT" not in sql
 
 
 def test_someone_elses_portfolio_is_not_found():

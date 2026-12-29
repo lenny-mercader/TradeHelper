@@ -422,6 +422,8 @@ export type CatalogFilters = {
 export type OrderSide = 'buy' | 'sell' | 'short' | 'cover'
 export type OrderType = 'market' | 'limit' | 'stop'
 export type OrderStatus = 'pending' | 'filled' | 'cancelled' | 'rejected'
+/** The latest orders of each status the server sends (ORDER_HISTORY_LIMIT in back/app/routers/portfolio.py). */
+export const ORDERS_KEPT = 200
 
 export type OrderInput = {
   symbol: string

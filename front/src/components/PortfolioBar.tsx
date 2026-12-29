@@ -4,15 +4,20 @@ import { useT } from '../i18n/context'
 
 const DEFAULT_CASH = '10000'
 
-/** Which of the simulator's portfolios is shown, and adding one. */
+/** Which of the simulator's portfolios is shown, comparing them, and adding one. */
 export function PortfolioBar({
   all,
   current,
+  comparing,
+  onCompare,
   onChoose,
   onCreated,
 }: {
   all: PortfolioItem[]
   current: PortfolioItem | null
+  /** They are shown side by side, none of them on its own. */
+  comparing: boolean
+  onCompare: () => void
   onChoose: (id: number) => void
   onCreated: (id: number) => void
 }) {
@@ -24,13 +29,19 @@ export function PortfolioBar({
         {all.length > 1 ? (
           <div className="segmented account-tabs" role="group" aria-label={t.portfolio.which}>
             {all.map((p) => (
-              <button type="button" key={p.id} aria-pressed={p.id === current?.id} onClick={() => onChoose(p.id)}>
+              <button type="button" key={p.id} aria-pressed={!comparing && p.id === current?.id} onClick={() => onChoose(p.id)}>
                 {p.name ?? t.portfolio.mainName}
               </button>
             ))}
           </div>
         ) : (
           <strong className="book-account">{current?.name ?? t.portfolio.mainName}</strong>
+        )}
+        {all.length > 1 && (
+          <button type="button" className="link book-add" onClick={onCompare}>
+            <span aria-hidden="true">{comparing ? '×' : '⇄'}</span>{' '}
+            <span className="book-add-label">{comparing ? t.portfolio.compareClose : t.portfolio.compare}</span>
+          </button>
         )}
         <button type="button" className="link book-add" aria-expanded={adding} onClick={() => setAdding((a) => !a)}>
           <span aria-hidden="true">{adding ? '×' : '+'}</span>{' '}

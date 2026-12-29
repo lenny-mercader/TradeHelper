@@ -8460,6 +8460,92 @@ button.link.book-more {
   padding: 2px 0;
 }
 
+/* Which orders are listed: one status, or all of them. */
+.order-filter {
+  margin-bottom: 12px;
+}
+
+.order-count {
+  margin-left: 2px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+/* The simulator's portfolios side by side: whose curves are shown, and since when. */
+.sim-compare-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin-bottom: 10px;
+}
+
+.sim-compare-head .chart-legend {
+  align-items: center;
+  margin: 0;
+}
+
+.sim-compare-head .chart-legend .link {
+  min-height: 24px;
+  padding: 0;
+  color: var(--text);
+}
+
+.sim-compare-head .chart-legend .link[aria-pressed='false'] {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.sim-compare-head .chart-legend .link[aria-pressed='false'] .swatch {
+  opacity: 0.3;
+}
+
+.sim-compare-head .chart-legend .link:disabled {
+  opacity: 1;
+}
+
+/* Shorter than a portfolio's own chart: the figures below it start on the first screen. */
+:root .book.is-sim.is-comparing .book-curve .perf-chart-plot {
+  height: clamp(220px, calc(100vh - 560px), 480px);
+}
+
+.book .sim-compare-table .sim-compare-name {
+  min-height: 24px;
+  padding: 0;
+  font-weight: var(--weight-strong);
+  color: var(--text);
+  text-align: left;
+  white-space: normal;
+}
+
+.is-comparing .table-wrap + .muted {
+  margin-top: 10px;
+}
+
+.is-comparing .book-section {
+  margin-top: 24px;
+}
+
+@media (max-width: 767px) {
+  /* Two signs after the tabs instead of one: compare, and add. */
+  .book .account-bar:has(> .book-add ~ .book-add) .account-tabs {
+    max-width: calc(100% - 90px);
+  }
+
+  .order-filter {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .order-filter button {
+    flex: none;
+    padding-inline: 9px;
+  }
+}
+
 @media (min-width: 1100px) {
   /* Five figures: each as tall as it needs, the column no taller than the curve. */
   :root[data-mode='pro'] .is-sim .book-first:not(.no-curve) > .sim-totals.book-totals {
