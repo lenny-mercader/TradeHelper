@@ -67,6 +67,7 @@ export const es: Messages = {
     placeholder: 'Buscar una acción',
     searching: 'Buscando…',
     noResult: 'Sin resultados',
+    failed: 'La búsqueda no está disponible. Inténtalo de nuevo en un momento.',
   },
   quick: {
     follow: (x: string) => `Añadir ${x} a Mi lista`,

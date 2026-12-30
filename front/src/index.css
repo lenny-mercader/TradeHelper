@@ -2748,12 +2748,9 @@ button.market-picker-button:hover:not(:disabled) {
   filter: saturate(1);
 }
 
-.news-carousel-article img.is-logo,
-.news-article img.is-logo {
-  object-fit: contain;
-  padding: 18% 24%;
-  background: var(--surface-2);
-  filter: grayscale(1) opacity(0.5);
+.news-carousel-article img[hidden],
+.news-article img[hidden] {
+  display: none;
 }
 
 .news-sidebar-title,
@@ -2783,11 +2780,38 @@ button.market-picker-button:hover:not(:disabled) {
   gap: 18px;
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
+  scroll-snap-type: x proximity;
+  padding-bottom: 10px;
 }
 
 .news-article {
   flex-basis: 220px;
   padding: 0;
+  scroll-snap-align: start;
+}
+
+.news-article-date {
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+/* A text-only brief uses the headline in place of a repeated publisher logo. */
+.news-article:not(:has(img:not([hidden]))) {
+  padding: 14px;
+  background: var(--surface-2);
+  border-top: 2px solid var(--line-strong);
+}
+
+.news-article:not(:has(img:not([hidden]))):is(:hover, :focus-visible) {
+  border-color: var(--accent);
+}
+
+.news-article:not(:has(img:not([hidden]))) .news-article-title {
+  -webkit-line-clamp: 6;
+}
+
+.news-carousel-article:not(:has(img:not([hidden]))) .news-sidebar-title {
+  -webkit-line-clamp: 5;
 }
 
 .watchlist-panel {
@@ -4191,13 +4215,6 @@ body:has(.compare-tray) .site-footer {
   position: relative;
 }
 
-/* Small phones: the catalogue keeps name, move and the follow / compare buttons in view. */
-@media (max-width: 479px) {
-  .hide-narrow {
-    display: none;
-  }
-}
-
 /* ---- HCI criteria (docs/criteres-ergonomie.md) ---- */
 
 /* A6: first stop of the keyboard, hidden until focused. */
@@ -4516,7 +4533,54 @@ input[type='radio'] {
     display: none;
   }
 }
-.topbar .search input { padding-left: 12px; padding-right: 12px; }
+.topbar .search input { padding-right: 12px; }
+
+.search-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.search:focus-within .search-icon {
+  color: var(--accent);
+}
+
+.search .search-icon + input[type='search'] {
+  padding-left: 40px;
+}
+
+.topbar .display-link {
+  display: inline-grid;
+  flex: 0 0 40px;
+  height: 40px;
+  place-items: center;
+  color: var(--muted);
+  border-radius: var(--radius-sm);
+}
+
+.topbar .display-link:is(:hover, :focus-visible) {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+@media (min-width: 768px) {
+  .topbar .display-link {
+    margin-inline: -8px;
+  }
+
+  .topbar .mode-switch {
+    margin-left: -6px;
+  }
+}
+
+@media (min-width: 1440px) {
+  .topbar .search:has(.search-kbd) input {
+    padding-right: 38px;
+  }
+}
 
 .quick-legend-icon {
   display: inline-grid;
@@ -4635,8 +4699,38 @@ main > p,
     min-height: 44px;
   }
 
+  .topbar .search {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .topbar .display-link {
+    order: 4;
+    height: 44px;
+    flex-basis: 44px;
+    border: 1px solid var(--grid);
+  }
+
   .topbar .search-results {
-    width: 100%;
+    left: 0;
+    width: calc(100% + 44px);
+  }
+
+  .topbar .search-results button {
+    min-height: 44px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1px 8px;
+    padding-block: 7px;
+  }
+
+  .topbar .search-results .name {
+    grid-area: 2 / 1 / 3 / -1;
+    color: var(--muted);
+    font-size: 0.83rem;
+  }
+
+  .topbar .search input::placeholder {
+    font-size: 0.88rem;
   }
 }
 
@@ -4695,15 +4789,6 @@ main > p,
 }
 
 @media (max-width: 767px) {
-  .filters-toggle {
-    width: 100%;
-    min-height: 44px;
-    margin-top: 12px;
-    letter-spacing: 0.02em;
-    text-transform: none;
-    font-size: 0.93rem;
-  }
-
   /* M2: filter rows, sort heads and row actions as 44 px targets. */
   .catalog-continent-row label,
   .catalog-continent-countries label,
@@ -5156,28 +5241,157 @@ main > p,
   }
 }
 
-/* Tablets and phones in landscape (768–1100 px): filters fold above a full-width table, and
-   the price column gives way so follow and compare stay in view (M12, D2). */
+/* Filters fold above the full-width table. The price stacks with the daily change. */
 @media (max-width: 1100px) {
   .catalog-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .catalog-filters {
+  .catalog-layout .catalog-filters {
     position: static;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
   }
 
-  .filters-toggle {
-    width: 100%;
+  .catalog-filters .search input {
     min-height: 44px;
-    margin-top: 12px;
-    letter-spacing: 0.02em;
-    text-transform: none;
-    font-size: 0.93rem;
   }
 
-  .catalog-main .hide-narrow {
-    display: none;
+  #filtres-detail {
+    grid-column: 1 / -1;
+  }
+
+  .catalog-filters .filters-toggle {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    width: auto;
+    min-height: 44px;
+    margin: 0;
+    letter-spacing: 0;
+    text-transform: none;
+    font-size: 0.88rem;
+  }
+
+  .catalog-filters .filters-toggle[aria-expanded='true'] {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+}
+
+.catalog-price {
+  display: block;
+  color: var(--text);
+  font-weight: var(--weight-strong);
+}
+
+.catalog-price .row-date {
+  max-width: 10em;
+  white-space: normal;
+}
+
+@media (max-width: 767px) {
+  main:has(> .catalog-intro) {
+    padding-top: 12px;
+  }
+
+  .page-intro.catalog-intro {
+    margin: 0 0 12px;
+    padding-bottom: 0;
+    border: 0;
+  }
+
+  .catalog-intro h1 {
+    margin: 0;
+  }
+
+  .catalog-intro summary {
+    cursor: pointer;
+    color: var(--accent);
+    font-weight: var(--weight-medium);
+    padding-block: 10px;
+    min-height: 44px;
+  }
+
+  .catalog-intro details p {
+    font-size: 0.92rem;
+    padding-bottom: 8px;
+  }
+
+  .catalog-layout {
+    gap: 12px;
+  }
+
+  :is(.catalog-main, .crypto-catalog) .toolbar {
+    gap: 6px 12px;
+    margin: 0 0 10px;
+    font-size: 0.86rem;
+  }
+
+  :is(.catalog-main, .crypto-catalog) .sort-hint {
+    margin-left: 0;
+  }
+
+  :is(.catalog-main, .crypto-catalog) .data th {
+    padding-block: 0;
+  }
+
+  :is(.catalog-main, .crypto-catalog) .pagination {
+    flex-wrap: wrap;
+    font-size: 0.86rem;
+  }
+
+  :is(.catalog-main, .crypto-catalog) .pagination button {
+    padding-inline: 8px;
+    font-size: inherit;
+  }
+
+  .crypto-toolbar .search {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 479px) {
+  :is(.catalog-main, .crypto-catalog) .data {
+    table-layout: fixed;
+  }
+
+  :is(.catalog-main, .crypto-catalog) .data .actions-col {
+    width: 92px;
+    padding-inline: 2px 4px;
+  }
+
+  :is(.catalog-main, .crypto-catalog) .data :is(th, td) {
+    padding-inline: 5px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  :is(.catalog-main, .crypto-catalog) .data .instrument-cell .name {
+    max-width: 100%;
+    white-space: nowrap;
+  }
+
+  :is(.catalog-main, .crypto-catalog) .data th button.sort-header {
+    gap: 2px;
+    font-size: 0.7rem;
+    letter-spacing: 0;
+    max-width: 100%;
+    white-space: normal;
+    text-transform: none;
+  }
+
+  .catalog-price {
+    font-size: clamp(0.82rem, 3.8vw, 0.96rem);
+    letter-spacing: -0.02em;
   }
 }
 
@@ -5681,6 +5895,15 @@ body:has(.compare-tray) main {
   max-width: 100%;
 }
 
+/* The surrounding setting already names each selector. Keep its own accessible label. */
+.setting > .language-select > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .setting input[type='checkbox'] {
   width: 20px;
   height: 20px;
@@ -5695,14 +5918,25 @@ body:has(.compare-tray) main {
 
   .settings-menu {
     position: static;
-    flex-direction: row;
-    overflow-x: auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .settings-menu:has(:nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .settings-menu button {
     border-left: 0;
     border-bottom: 2px solid transparent;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 6px 3px;
+    min-height: 44px;
+    justify-content: center;
+    text-align: center;
+    font-size: 0.85rem;
+    letter-spacing: 0;
   }
 
   .settings-menu button[aria-current='page'] {
@@ -11063,7 +11297,7 @@ button.link.book-more {
   filter: grayscale(1) contrast(1.12);
 }
 
-:root[data-theme='big-board'] :is(.news-article, .news-carousel-article):is(:hover, :focus-visible) img:not(.is-logo) {
+:root[data-theme='big-board'] :is(.news-article, .news-carousel-article):is(:hover, :focus-visible) img {
   filter: none;
 }
 
@@ -11393,11 +11627,7 @@ button.link.book-more {
   mix-blend-mode: luminosity;
 }
 
-:root[data-theme='blueprint'] :is(.news-article, .news-carousel-article) img.is-logo {
-  filter: grayscale(1) opacity(0.5);
-}
-
-:root[data-theme='blueprint'] :is(.news-article, .news-carousel-article):is(:hover, :focus-visible) img:not(.is-logo) {
+:root[data-theme='blueprint'] :is(.news-article, .news-carousel-article):is(:hover, :focus-visible) img {
   filter: none;
   mix-blend-mode: normal;
 }
@@ -11564,11 +11794,6 @@ button.link.book-more {
 
 :root[data-theme='after-hours'] input[type='checkbox']:checked {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5 6.5 11.5 12.5 5' fill='none' stroke='%232a1230' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-}
-
-/* A source's logo, where an article has no picture: a gray filter would wash the violet out. */
-:root[data-theme='after-hours'] :is(.news-article, .news-carousel-article) img.is-logo {
-  filter: opacity(0.75);
 }
 
 :root[data-theme='after-hours'] .language-picker::backdrop {

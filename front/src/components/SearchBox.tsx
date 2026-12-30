@@ -24,7 +24,7 @@ export function SearchBox({
   const inputRef = useRef<HTMLInputElement>(null)
   const [active, setActive] = useState(0)
   const [query, setQuery] = useState('')
-  const [results, setResults] = useState<{ query: string; items: SearchResult[] } | null>(null)
+  const [results, setResults] = useState<{ query: string; items: SearchResult[]; failed?: boolean } | null>(null)
   const [open, setOpen] = useState(false)
   const trimmed = query.trim()
 
@@ -34,9 +34,11 @@ export function SearchBox({
     const timer = setTimeout(() => {
       api
         .search(trimmed, controller.signal)
-        .then((items) => setResults({ query: trimmed, items }))
+        .then((items) => {
+          if (!controller.signal.aborted) setResults({ query: trimmed, items })
+        })
         .catch(() => {
-          /* aborted or failed: keep previous results */
+          if (!controller.signal.aborted) setResults({ query: trimmed, items: [], failed: true })
         })
     }, DEBOUNCE_MS)
     return () => {
@@ -59,7 +61,8 @@ export function SearchBox({
     return () => window.removeEventListener('keydown', onKey)
   }, [shortcut])
 
-  const items = trimmed && results ? results.items : []
+  // During the debounce, Enter must never open the previous query's first result.
+  const items = trimmed && results?.query === trimmed ? results.items : []
   const searching = trimmed !== '' && results?.query !== trimmed
 
   function choose(result: SearchResult) {
@@ -72,6 +75,10 @@ export function SearchBox({
 
   return (
     <div className="search">
+      <svg className="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="7" />
+        <path d="m16 16 5 5" strokeLinecap="round" />
+      </svg>
       <input
         ref={inputRef}
         type="search"
@@ -107,8 +114,10 @@ export function SearchBox({
       />
       {open && trimmed && (
         <ul className="search-results">
-          {searching && items.length === 0 && <li className="muted">{t.search.searching}</li>}
-          {!searching && items.length === 0 && <li className="muted">{t.search.noResult}</li>}
+          {searching && <li className="muted">{t.search.searching}</li>}
+          {!searching && items.length === 0 && (
+            <li className="muted">{results?.failed ? t.search.failed : t.search.noResult}</li>
+          )}
           {items.map((r, i) => (
             <li key={r.symbol}>
               <button

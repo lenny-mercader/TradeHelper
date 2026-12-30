@@ -175,6 +175,7 @@ function DisplayPanel() {
   return (
     <section className="panel settings-list">
       <h2>{p.tabs.display}</h2>
+        <ThemeCards />
       <label className="setting setting-stacked">
         <span>
           <strong>{p.price}</strong>
@@ -195,7 +196,6 @@ function DisplayPanel() {
           ))}
         </select>
       </label>
-      <ThemeCards />
       <div className="setting">
         <span>
           <strong>{p.currency}</strong>

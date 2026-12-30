@@ -64,6 +64,7 @@ export const zh: Messages = {
     placeholder: '搜索股票',
     searching: '搜索中…',
     noResult: '没有结果',
+    failed: '暂时无法搜索，请稍后重试。',
   },
   quick: {
     follow: (x: string) => `将 ${x} 加入自选股`,

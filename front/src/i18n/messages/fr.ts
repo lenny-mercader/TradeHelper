@@ -68,6 +68,7 @@ export const fr = {
     placeholder: 'Rechercher une action',
     searching: 'Recherche…',
     noResult: 'Aucun résultat',
+    failed: 'Recherche indisponible. Réessayez dans un instant.',
   },
   quick: {
     follow: (s: string) => `Ajouter ${s} à Ma liste`,

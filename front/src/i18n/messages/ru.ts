@@ -69,6 +69,7 @@ export const ru: Messages = {
     placeholder: 'Найти акцию',
     searching: 'Поиск…',
     noResult: 'Ничего не найдено',
+    failed: 'Поиск недоступен. Повторите попытку чуть позже.',
   },
   quick: {
     follow: (x: string) => `Добавить ${x} в «Мой список»`,

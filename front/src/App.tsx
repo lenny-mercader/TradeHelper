@@ -94,6 +94,17 @@ function App() {
             </button>
           </nav>
           <SearchBox shortcut onSelect={(r) => navigate(`/stock/${encodeURIComponent(r.symbol)}`)} />
+          <Link
+            to="/profile?tab=display"
+            className="display-link"
+            aria-label={t.profilePage.tabs.display}
+            title={t.profilePage.tabs.display}
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" />
+            </svg>
+          </Link>
           <div className="account">
             <Show when="signed-out">
               <SignInButton mode="modal">

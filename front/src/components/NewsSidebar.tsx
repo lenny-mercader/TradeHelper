@@ -54,12 +54,9 @@ function FeedCarousel({ feed }: { feed: NewsFeed }) {
       {article && (
         <div className="news-carousel">
           <a className="news-carousel-article" href={article.url} target="_blank" rel="noreferrer">
-            <img
-              src={article.image_url ?? feed.logo_url}
-              className={article.image_url ? undefined : "is-logo"}
-              alt=""
-              loading="lazy"
-            />
+            {article.image_url && (
+              <img key={article.image_url} src={article.image_url} alt="" loading="lazy" onError={(e) => { e.currentTarget.hidden = true }} />
+            )}
             <span className="news-sidebar-title" lang={feed.language ?? undefined}>
               {article.title}
             </span>

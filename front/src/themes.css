@@ -131,15 +131,50 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-@media (max-width: 1199px) {
+@media (max-width: 1060px) {
   .theme-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 500px) {
+@media (max-width: 359px) {
   .theme-cards {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 360px) and (max-width: 550px), (min-width: 1061px) and (max-width: 1199px) {
+  .theme-cards {
+    gap: 10px;
+  }
+
+  .theme-preview {
+    padding: 8px;
+  }
+
+  .theme-preview-bar i:not(:last-child) {
+    display: none;
+  }
+
+  .theme-preview-panel {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 6px;
+    padding: 5px;
+  }
+
+  .theme-preview-panel svg {
+    height: 42px;
+  }
+
+  .theme-preview-rows {
+    font-size: 0.7rem;
+  }
+
+  .theme-card-name {
+    padding: 6px 8px;
+    gap: 3px;
+    font-size: 0.83rem;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -297,6 +332,36 @@
 
 :root[data-theme='night'] :is(.stock-ticket .panel h2, .similar-head, .news-sidebar-title) {
   font-size: 1.32rem;
+}
+
+:root[data-theme='night'] .stock-hero-id > .eyebrow {
+  display: flex;
+  margin-bottom: 5px;
+  font-size: 0.74rem;
+}
+
+:root[data-theme='night'] .topbar .search input:not(:focus) {
+  border-color: var(--line-strong);
+}
+
+:root[data-theme='night'] .topbar .search input::placeholder {
+  color: var(--muted);
+}
+
+:root[data-theme='night'] .news-article-title {
+  font-size: 1.18rem;
+  line-height: 1.25;
+}
+
+:root[data-theme='night'] .stock-hero .stock-hero-actions > button {
+  min-height: 38px;
+  padding-inline: 16px;
+}
+
+@media (max-width: 767px) {
+  :root[data-theme='night'] .stock-hero .stock-hero-actions > button {
+    min-height: 44px;
+  }
 }
 
 :root[data-theme='night'] :is(.topbar nav a.active, .subbar a.active, .settings-menu button[aria-current='page']) {
@@ -534,6 +599,15 @@
 }
 
 @media (max-width: 379px) {
+  :root:is([data-theme='night'], [data-theme='estampe']) .topbar nav {
+    grid-template-columns: 1fr 1.26fr 0.95fr 1.36fr 0.87fr;
+  }
+
+  .topbar .account button:has(img) {
+    padding-inline: 4px;
+    min-width: 44px;
+  }
+
   :root:is([data-theme='night'], [data-theme='estampe']) .topbar {
     gap: 6px;
     padding-inline: 10px;

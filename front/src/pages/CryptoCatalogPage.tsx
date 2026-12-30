@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api, type CryptoSort } from '../api'
 import { CompareToggle, FollowToggle, QuickActionsLegend } from '../components/QuickActions'
+import { CatalogIntro, CatalogQuote } from '../components/CatalogControls'
 import { Status } from '../components/Status'
-import { formatCompactEur, formatEur, formatLocal, formatPercent, trendClass } from '../format'
+import { formatCompactEur, formatLocal } from '../format'
 import { CRYPTO_MARKET } from '../countryGroups'
 import { SessionInfo } from '../components/SessionInfo'
 import { useApi } from '../hooks/useApi'
@@ -48,6 +49,7 @@ export function CryptoCatalogPage() {
   const navigate = useNavigate()
   // "Variation (veille)" does not fit a phone's column: the intro already says it is yesterday's.
   const isPhone = useMediaQuery('(max-width: 600px)')
+  const stacked = useMediaQuery('(max-width: 479px)')
   const { q, hidePegged, sort, order, page, update } = useFilters()
   const [searchInput, setSearchInput] = useState(q)
   useEffect(() => {
@@ -83,18 +85,13 @@ export function CryptoCatalogPage() {
 
   return (
     <>
-      <header className="page-intro">
-        <span className="eyebrow">{t.cryptoCatalog.eyebrow}</span>
-        <h1>{t.cryptoCatalog.title}</h1>
-        <p className="muted">
-          {t.cryptoCatalog.intro}
-        </p>
+      <CatalogIntro copy={t.cryptoCatalog}>
         {result.data?.date && (
           <p className="muted small">
             <SessionInfo market={CRYPTO_MARKET} date={result.data.date} />
           </p>
         )}
-      </header>
+      </CatalogIntro>
 
       <div className="crypto-catalog">
         <div className="toolbar crypto-toolbar">
@@ -132,8 +129,8 @@ export function CryptoCatalogPage() {
               <thead>
                 <tr>
                   {sortHeader('rank', '#', 'rank-col hide-mobile')}
-                  {sortHeader('name', t.cryptoCatalog.colCoin, 'left')}
-                  <th className="hide-narrow">{t.catalog.colPrice}</th>
+                  {sortHeader('name', stacked ? t.catalog.tabCrypto : t.cryptoCatalog.colCoin, 'left')}
+                  {!stacked && <th>{t.catalog.colPrice}</th>}
                   {sortHeader('change', isPhone ? t.catalog.colChange : t.cryptoCatalog.colChange)}
                   <th className="hide-mobile">{t.catalog.colCap}</th>
                   {sortHeader('volume', t.cryptoCatalog.colVolume, 'hide-mobile')}
@@ -164,10 +161,12 @@ export function CryptoCatalogPage() {
                         </span>
                       </Link>
                     </td>
-                    <td className="hide-narrow" title={formatLocal(r.close_local, 'USD')}>
-                      {formatEur(r.close)}
-                    </td>
-                    <td className={trendClass(r.change_percent)}>{formatPercent(r.change_percent)}</td>
+                    <CatalogQuote
+                      stacked={stacked}
+                      price={r.close}
+                      change={r.change_percent}
+                      local={formatLocal(r.close_local, 'USD')}
+                    />
                     <td className="muted hide-mobile">{formatCompactEur(r.market_cap)}</td>
                     <td className="muted hide-mobile">{formatCompactEur(r.volume)}</td>
                     <td className="actions-col">

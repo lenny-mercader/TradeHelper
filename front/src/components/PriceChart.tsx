@@ -309,7 +309,7 @@ export function PriceChart({ symbol, currency, history, live, advancedTo, theme,
     [range, series, line.rate, t],
   )
   const curves = useMemo(
-    () => [{ id: 'price', values: line.values, color, width: 2 as const, area: true, showLast: theme === 'estampe' }],
+    () => [{ id: 'price', values: line.values, color, width: 2 as const, area: true, showLast: theme === 'estampe' || theme === 'night' }],
     [line, color, theme],
   )
 

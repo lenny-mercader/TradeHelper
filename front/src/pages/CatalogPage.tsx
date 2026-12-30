@@ -5,10 +5,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api, type CatalogSort } from '../api'
 import { CompareToggle, FollowToggle, QuickActionsLegend } from '../components/QuickActions'
+import { CatalogFiltersButton, CatalogIntro, CatalogQuote } from '../components/CatalogControls'
 import { Status } from '../components/Status'
 import { CONTINENTS, countryLabel } from '../countryGroups'
 import { sectorLabel } from '../sectors'
-import { formatCompactEur, formatDate, formatEur, formatPercent, mostCommonDate, trendClass } from '../format'
+import { formatCompactEur, formatDate, formatPercent, mostCommonDate } from '../format'
 import { useApi } from '../hooks/useApi'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useT } from '../i18n/context'
@@ -126,7 +127,7 @@ export function CatalogPage() {
   const isMobile = useMediaQuery('(max-width: 1100px)')
   const [filtersOpen, setFiltersOpen] = useState(false)
   const showMoreFilters = !isMobile || filtersOpen
-  const moreFilterCount = countries.length + (sector ? 1 : 0)
+  const moreFilterCount = countries.length + (sector ? 1 : 0) + Object.keys(activeScreen).length
   function toggleExpanded(name: string) {
     setExpanded((prev) => {
       const next = new Set(prev)
@@ -176,8 +177,7 @@ export function CatalogPage() {
     )
   }
 
-  const hasFilters =
-    q !== '' || countries.length > 0 || sector !== '' || Object.keys(activeScreen).length > 0
+  const hasFilters = q !== '' || moreFilterCount > 0
 
   const pageCount = result.data ? Math.ceil(result.data.total / result.data.page_size) : 0
   // The session most rows of the page describe; a row from another one (another market, or not
@@ -186,13 +186,7 @@ export function CatalogPage() {
 
   return (
     <>
-      <header className="page-intro">
-        <span className="eyebrow">{t.catalog.eyebrow}</span>
-        <h1>{t.catalog.title}</h1>
-        <p className="muted">
-          {t.catalog.intro}
-        </p>
-      </header>
+      <CatalogIntro copy={t.catalog} />
 
       <div className="catalog-layout">
         <aside className="catalog-filters panel" aria-labelledby="filtres">
@@ -210,16 +204,12 @@ export function CatalogPage() {
           </div>
 
           {isMobile && (
-            <button
-              type="button"
-              className="secondary filters-toggle"
-              aria-expanded={filtersOpen}
-              aria-controls="filtres-detail"
-              onClick={() => setFiltersOpen((open) => !open)}
-            >
-              {filtersOpen ? t.catalog.hideMoreFilters : t.catalog.showMoreFilters}
-              {moreFilterCount > 0 && t.catalog.activeFilters(moreFilterCount)}
-            </button>
+            <CatalogFiltersButton
+              label={filtersOpen ? t.catalog.hideMoreFilters : t.catalog.showMoreFilters}
+              open={filtersOpen}
+              count={moreFilterCount}
+              toggle={() => setFiltersOpen((open) => !open)}
+            />
           )}
 
           <div id="filtres-detail" hidden={!showMoreFilters}>
@@ -401,7 +391,7 @@ export function CatalogPage() {
                   <tr>
                     {sortHeader('name', t.catalog.colStock, 'left')}
                     <th className="left hide-mobile">{t.catalog.colPlace}</th>
-                    <th className="hide-narrow">{t.catalog.colPrice}</th>
+                    {!isMobile && <th>{t.catalog.colPrice}</th>}
                     {sortHeader('change', t.catalog.colChange)}
                     {sortHeader('market_cap', t.catalog.colCap, 'hide-mobile')}
                     {pro && <th className="hide-mobile">{t.catalog.colPe}</th>}
@@ -432,19 +422,16 @@ export function CatalogPage() {
                         <span>{r.country ? countryLabel(r.country) : '—'}</span>
                         <span className="muted">{r.sector ? sectorLabel(r.sector) : t.catalog.unknownSector}</span>
                       </td>
-                      <td className="hide-narrow">
-                        {formatEur(r.close)}
-                        {r.date && r.date !== mainDate && (
-                          <span className="row-date muted">
-                            {sessionInProgress(r.country, r.date)
-                              ? t.session.live(formatDate(r.date))
-                              : t.session.closeOf(formatDate(r.date))}
-                          </span>
-                        )}
-                      </td>
-                      <td className={trendClass(r.change_percent)}>
-                        {formatPercent(r.change_percent)}
-                      </td>
+                      <CatalogQuote
+                        stacked={isMobile}
+                        price={r.close}
+                        change={r.change_percent}
+                        date={r.date && r.date !== mainDate
+                          ? sessionInProgress(r.country, r.date)
+                            ? t.session.live(formatDate(r.date))
+                            : t.session.closeOf(formatDate(r.date))
+                          : null}
+                      />
                       <td className="muted hide-mobile">{formatCompactEur(r.market_cap)}</td>
                       {pro && (
                         <td className="muted hide-mobile">

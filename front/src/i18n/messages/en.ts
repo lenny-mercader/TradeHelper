@@ -66,6 +66,7 @@ export const en: Messages = {
     placeholder: 'Search for a stock',
     searching: 'Searching…',
     noResult: 'No results',
+    failed: 'Search is unavailable. Try again in a moment.',
   },
   quick: {
     follow: (x: string) => `Add ${x} to My list`,

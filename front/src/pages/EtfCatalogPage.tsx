@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api, type EtfSort } from '../api'
 import { CompareToggle, FollowToggle, QuickActionsLegend } from '../components/QuickActions'
+import { CatalogFiltersButton, CatalogIntro, CatalogQuote } from '../components/CatalogControls'
 import { Status } from '../components/Status'
 import { Term } from '../components/Term'
 import { EUROPE_EXCHANGES, US_EXCHANGES, exchangeLabel } from '../etfExchanges'
 import {
   formatCompactEur,
   formatDate,
-  formatEur,
   formatLocal,
   formatPercent,
   formatRatio,
@@ -151,11 +151,7 @@ export function EtfCatalogPage() {
 
   return (
     <>
-      <header className="page-intro">
-        <span className="eyebrow">{t.etfCatalog.eyebrow}</span>
-        <h1>{t.etfCatalog.title}</h1>
-        <p className="muted">{t.etfCatalog.intro}</p>
-      </header>
+      <CatalogIntro copy={t.etfCatalog} />
 
       <div className="catalog-layout etf-catalog">
         <aside className="catalog-filters panel" aria-labelledby="filtres">
@@ -173,16 +169,12 @@ export function EtfCatalogPage() {
           </div>
 
           {isMobile && (
-            <button
-              type="button"
-              className="secondary filters-toggle"
-              aria-expanded={filtersOpen}
-              aria-controls="filtres-detail"
-              onClick={() => setFiltersOpen((open) => !open)}
-            >
-              {filtersOpen ? t.etfCatalog.hideMoreFilters : t.etfCatalog.showMoreFilters}
-              {activeCount > 0 && t.catalog.activeFilters(activeCount)}
-            </button>
+            <CatalogFiltersButton
+              label={filtersOpen ? t.etfCatalog.hideMoreFilters : t.etfCatalog.showMoreFilters}
+              open={filtersOpen}
+              count={activeCount}
+              toggle={() => setFiltersOpen((open) => !open)}
+            />
           )}
 
           <div id="filtres-detail" hidden={isMobile && !filtersOpen}>
@@ -296,7 +288,7 @@ export function EtfCatalogPage() {
                   <tr>
                     {sortHeader('name', t.etfCatalog.colFund, 'left')}
                     <th className="left hide-mobile">{t.etfCatalog.exchange}</th>
-                    <th className="hide-narrow">{t.catalog.colPrice}</th>
+                    {!isMobile && <th>{t.catalog.colPrice}</th>}
                     {sortHeader('change', t.catalog.colChange)}
                     {sortHeader('fee', t.etfCatalog.colFee, 'hide-mobile')}
                     {pro && sortHeader('year', t.etfCatalog.colYear, 'hide-mobile')}
@@ -335,13 +327,13 @@ export function EtfCatalogPage() {
                         <span>{exchangeLabel(r.exchange)}</span>
                         <span className="muted">{r.currency ?? ''}</span>
                       </td>
-                      <td className="hide-narrow" title={formatLocal(r.close_local, r.currency)}>
-                        {formatEur(r.close)}
-                        {r.date !== mainDate && (
-                          <span className="row-date muted">{t.session.closeOf(formatDate(r.date))}</span>
-                        )}
-                      </td>
-                      <td className={trendClass(r.change_percent)}>{formatPercent(r.change_percent)}</td>
+                      <CatalogQuote
+                        stacked={isMobile}
+                        price={r.close}
+                        change={r.change_percent}
+                        local={formatLocal(r.close_local, r.currency)}
+                        date={r.date !== mainDate ? t.session.closeOf(formatDate(r.date)) : null}
+                      />
                       <td className="hide-mobile">{formatRatio(r.expense_ratio)}</td>
                       {pro && (
                         <td className={`hide-mobile ${trendClass(r.change_1y)}`}>{formatPercent(r.change_1y)}</td>
