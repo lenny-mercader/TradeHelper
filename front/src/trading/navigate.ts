@@ -79,6 +79,7 @@ type Options = {
   more: () => boolean
   onMore: () => void
   onMoved: (moved: boolean) => void
+  onReset?: () => void
   /** A drawing tool is in hand: clicks and drags are its own. */
   busy?: () => boolean
 }
@@ -132,9 +133,10 @@ export function navigate(chart: IChartApi, el: HTMLElement, options: Options): N
   const freePrices = () => chart.panes().length > 0 && !chart.priceScale('right').options().autoScale
 
   const check = () => {
-    // Dates cut by the left edge fade out; with bars far apart they fit.
-    el.toggleAttribute('data-fade', scale.options().barSpacing < EDGE)
     const v = scale.getVisibleLogicalRange()
+    // At a fixed edge the chart already aligns its first label inside the canvas.
+    const { barSpacing, fixLeftEdge } = scale.options()
+    el.toggleAttribute('data-fade', barSpacing < EDGE && !(fixLeftEdge && v && v.from <= 0.5))
     if (!v || !touched || !options.length()) return
     setMoved(freePrices() || !sameView(v, options.home()))
     if (v.from < NEAR_START && moved) askMore()
@@ -175,6 +177,7 @@ export function navigate(chart: IChartApi, el: HTMLElement, options: Options): N
     waiting = null
     setMoved(false)
     goHome()
+    options.onReset?.()
   }
 
   function onWheel(e: WheelEvent) {
@@ -219,15 +222,32 @@ export function navigate(chart: IChartApi, el: HTMLElement, options: Options): N
     e.preventDefault()
     act()
   }
-  const onPointerDown = () => {
+  // A fixed left edge cannot move until older data arrives. Remember the initial
+  // swipe so it can use the same deferred pan as the keyboard and trackpad.
+  let edgeDrag: PointerEvent | null = null
+  const onPointerDown = (event: PointerEvent | TouchEvent) => {
     waiting = null
-    if (!options.busy?.()) touched = true
+    if (options.busy?.()) return
+    touched = true
+    if ('pointerId' in event) {
+      edgeDrag = event.isPrimary && event.button === 0 && scale.options().fixLeftEdge && options.more()
+        && (view()?.from ?? Infinity) <= 0.5 && event.clientX - el.getBoundingClientRect().left < scale.width()
+        ? event : null
+    }
   }
   const onDoubleClick = () => {
     if (!options.busy?.()) reset()
   }
   // Stretching the price axis moves no bar: looked at once the button is up.
-  const onPointerUp = () => requestAnimationFrame(check)
+  const onPointerUp = (event: PointerEvent) => {
+    if (edgeDrag && event.pointerId === edgeDrag.pointerId) {
+      const dx = event.clientX - edgeDrag.clientX
+      const dy = event.clientY - edgeDrag.clientY
+      edgeDrag = null
+      if (dx > Math.max(12, Math.abs(dy)) && scale.width() > 0) panBy(-dx / scale.width())
+    }
+    requestAnimationFrame(check)
+  }
 
   if (!watching++) window.addEventListener('wheel', onPageWheel, { capture: true, passive: true })
   el.setAttribute('data-chart-nav', '')

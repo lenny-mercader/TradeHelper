@@ -25,6 +25,7 @@ export function ModeSwitch() {
       type="button"
       role="switch"
       aria-checked={pro}
+      aria-label={t.site.modePro}
       className={unlocked ? 'mode-switch' : 'mode-switch locked'}
       title={!unlocked ? t.site.modeLockedHint : pro ? t.site.modeProHint : t.site.modeBeginnerHint}
       onClick={() => (unlocked ? setProMode(!pro) : navigate('/profile'))}
@@ -32,7 +33,8 @@ export function ModeSwitch() {
       <span className="mode-track" aria-hidden="true">
         <span className="mode-thumb" />
       </span>
-      {t.site.modePro}
+      <span className="mode-label">{t.site.modePro}</span>
+      <span className="mode-compact">{t.site.modeCompact}</span>
       {!unlocked && (
         <svg className="mode-lock" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
           <rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" />

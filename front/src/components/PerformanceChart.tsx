@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 import { api, type Performance, type Period } from '../api'
 import { useApi } from '../hooks/useApi'
 import { dateTime } from '../trading/bars'
@@ -23,6 +23,7 @@ type Props = {
   together?: boolean
   /** The curve to bring forward (its stock is pointed at elsewhere on the page). */
   active?: string | null
+  controls?: ReactNode
 }
 
 /** Where every curve starts. */
@@ -32,7 +33,7 @@ const ZERO: Level[] = [{ value: 0 }]
  * Cumulative change (EUR, %) of several instruments over a period, on one shared axis.
  * Reusable: the watchlist chart today, the comparator later.
  */
-export function PerformanceChart({ symbols, data, period, onPeriodChange, colorOf, together = false, active: brought = null }: Props) {
+export function PerformanceChart({ symbols, data, period, onPeriodChange, colorOf, together = false, active: brought = null, controls }: Props) {
   const t = useT()
   const key = `${symbols.join(',')}|${period}`
   // Counts the clicks on a period: the one shown comes back to its starting view.
@@ -84,6 +85,7 @@ export function PerformanceChart({ symbols, data, period, onPeriodChange, colorO
             </button>
           ))}
         </div>
+        {controls}
         <span className="muted">{t.perfChart.axis}</span>
       </div>
 
@@ -117,6 +119,7 @@ export function PerformanceChart({ symbols, data, period, onPeriodChange, colorO
           marks={percentMarks}
           more={!whole && !past.error}
           onMore={() => setWanted(key)}
+          onReset={() => setWanted(null)}
           tooltip={(i, near) => {
             const date = perf!.dates[i]
             if (together) {

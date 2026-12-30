@@ -39,25 +39,12 @@ export function CompareTray() {
   }
   if ((count === 0 && !withIndex) || pathname.startsWith('/compare')) return null
 
-  if (folded) {
-    return (
-      <button
-        type="button"
-        className="compare-tray-pill"
-        aria-label={t.tray.unfold}
-        title={t.tray.unfold}
-        onClick={() => fold(false)}
-      >
-        ⇄ {count > 0 ? count : ''}
-      </button>
-    )
-  }
-
+  const foldLabel = folded ? t.tray.unfold : t.tray.fold
   return (
-    <aside className="compare-tray" aria-label={t.tray.label}>
-      {withIndex && <BenchmarkPicker value={benchmark} onChange={pickBenchmark} className="tray-benchmark" />}
-      {withIndex && count > 0 && <span className="nav-divider" aria-hidden="true" />}
-      {count > 0 && (
+    <aside className={folded ? 'compare-tray-collapsed' : 'compare-tray'} aria-label={t.tray.label}>
+      {!folded && withIndex && <BenchmarkPicker value={benchmark} onChange={pickBenchmark} className="tray-benchmark" />}
+      {!folded && withIndex && count > 0 && <span className="nav-divider" aria-hidden="true" />}
+      {!folded && count > 0 && (
         <>
           <span className="eyebrow">
             {t.tray.eyebrow} · {compare.symbols.length}/{COMPARE_MAX}
@@ -77,22 +64,26 @@ export function CompareTray() {
               {t.tray.clear}
             </button>
             <Link className="button" to={compareUrl(compare.symbols)}>
-              {compare.symbols.length > 1 ? t.tray.compare : t.tray.open}
-              </Link>
+              <span className="tray-wide-label">{count > 1 ? t.tray.compare : t.tray.open}</span>
+              <span className="tray-short-label">{t.site.nav.compare} ({count})</span>
+            </Link>
           </div>
         </>
       )}
-      <div className="compare-tray-actions">
-        <button
-          type="button"
-          className="link compare-tray-fold"
-          aria-label={t.tray.fold}
-          title={t.tray.fold}
-          onClick={() => fold(true)}
-        >
-          ▾
-        </button>
-      </div>
+      <button
+        type="button"
+        className={folded ? 'compare-tray-pill' : 'link compare-tray-fold'}
+        aria-label={foldLabel}
+        aria-expanded={!folded}
+        title={foldLabel}
+        onClick={() => fold(!folded)}
+      >
+        {folded ? <>⇄ {count || ''}</> : (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+            <path d="m5 9 7 7 7-7" />
+          </svg>
+        )}
+      </button>
     </aside>
   )
 }

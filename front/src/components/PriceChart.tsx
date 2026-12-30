@@ -437,6 +437,7 @@ export function PriceChart({ symbol, currency, history, live, advancedTo, theme,
           onLog={setLog}
           more={more}
           onMore={() => setWanted(olderKey)}
+          onReset={() => setWanted(null)}
           tooltip={(i) => {
             const p = line.kept[i]
             return (

@@ -56,6 +56,7 @@ type Props = {
   /** Points older than the first one can be loaded. */
   more?: boolean
   onMore?: () => void
+  onReset?: () => void
   /** Content of the tooltip at a point; `near`: the curve under the pointer, if any. */
   tooltip: (index: number, near: string | null) => ReactNode
   onNear?: (id: string | null) => void
@@ -74,6 +75,7 @@ type Hover = { index: number; x: number; width: number; near: string | null }
 export function CurveChart(props: Props) {
   const { times, curves, levels, start = 0, viewKey, intraday = false, log, onLog, tooltip, className, busy } = props
   const t = useT()
+  const locale = intlTag()
   const boxRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const navRef = useRef<Navigation | null>(null)
@@ -113,7 +115,8 @@ export function CurveChart(props: Props) {
       },
       rightPriceScale: { visible: false },
       leftPriceScale: { visible: false },
-      timeScale: { ...TIME_SCALE, borderVisible: false, secondsVisible: false },
+      // Align the first and last date labels inside the plot, even with years of daily points.
+      timeScale: { ...TIME_SCALE, borderVisible: false, secondsVisible: false, fixLeftEdge: true, fixRightEdge: true },
       ...GESTURES,
     })
     chart.priceScale('right').applyOptions({ visible: true, borderVisible: false, entireTextOnly: true, scaleMargins: { top: 0.06, bottom: 0.06 } })
@@ -123,6 +126,7 @@ export function CurveChart(props: Props) {
       length: () => latest.current.times.length,
       more: () => latest.current.more ?? false,
       onMore: () => latest.current.onMore?.(),
+      onReset: () => latest.current.onReset?.(),
       onMoved: setMoved,
     })
     navRef.current = nav
@@ -157,6 +161,10 @@ export function CurveChart(props: Props) {
       navRef.current = null
     }
   }, [])
+
+  useEffect(() => {
+    chartRef.current?.applyOptions({ localization: { locale } })
+  }, [locale])
 
   // The curves: added, removed, redrawn. Those that stay keep the view the visitor chose.
   useEffect(() => {

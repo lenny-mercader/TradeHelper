@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { api, type SearchResult } from '../api'
 import { useT } from '../i18n/context'
 
 type Props = {
   placeholder?: string
+  label?: string
   onSelect: (result: SearchResult) => void
   /** Focus the field when it appears (e.g. right after clicking "add"). */
   autoFocus?: boolean
@@ -15,6 +16,7 @@ const DEBOUNCE_MS = 300
 
 export function SearchBox({
   placeholder: placeholderProp,
+  label,
   onSelect,
   autoFocus = false,
   shortcut = false,
@@ -22,6 +24,8 @@ export function SearchBox({
   const t = useT()
   const placeholder = placeholderProp ?? t.search.placeholder
   const inputRef = useRef<HTMLInputElement>(null)
+  const listId = useId()
+  const listRef = useRef<HTMLUListElement>(null)
   const [active, setActive] = useState(0)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<{ query: string; items: SearchResult[]; failed?: boolean } | null>(null)
@@ -64,6 +68,13 @@ export function SearchBox({
   // During the debounce, Enter must never open the previous query's first result.
   const items = trimmed && results?.query === trimmed ? results.items : []
   const searching = trimmed !== '' && results?.query !== trimmed
+  const expanded = open && trimmed !== ''
+
+  function move(next: number) {
+    setOpen(true)
+    setActive(next)
+    listRef.current?.children[next]?.scrollIntoView({ block: 'nearest' })
+  }
 
   function choose(result: SearchResult) {
     onSelect(result)
@@ -82,7 +93,12 @@ export function SearchBox({
       <input
         ref={inputRef}
         type="search"
-        aria-label={placeholder}
+        role="combobox"
+        aria-label={label ?? placeholder}
+        aria-autocomplete="list"
+        aria-expanded={expanded}
+        aria-controls={expanded ? listId : undefined}
+        aria-activedescendant={expanded && items[active] ? `${listId}-${active}` : undefined}
         aria-keyshortcuts={shortcut ? '/' : undefined}
         // oxlint-disable-next-line jsx-a11y/no-autofocus -- only when the user just asked to add one
         autoFocus={autoFocus}
@@ -98,30 +114,38 @@ export function SearchBox({
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown' && items.length) {
             e.preventDefault()
-            setOpen(true)
-            setActive((i) => (i + 1) % items.length)
+            move(open ? (active + 1) % items.length : 0)
           }
           if (e.key === 'ArrowUp' && items.length) {
             e.preventDefault()
-            setActive((i) => (i - 1 + items.length) % items.length)
+            move(open ? (active - 1 + items.length) % items.length : items.length - 1)
           }
-          if (e.key === 'Enter' && items[active]) choose(items[active])
+          if (e.key === 'Enter' && expanded && items[active] && !e.nativeEvent.isComposing) {
+            e.preventDefault()
+            choose(items[active])
+          }
           if (e.key === 'Escape') {
+            e.preventDefault()
             setOpen(false)
-            inputRef.current?.blur()
+            if (!expanded) inputRef.current?.blur()
           }
         }}
       />
-      {open && trimmed && (
-        <ul className="search-results">
-          {searching && <li className="muted">{t.search.searching}</li>}
-          {!searching && items.length === 0 && (
-            <li className="muted">{results?.failed ? t.search.failed : t.search.noResult}</li>
+      {expanded && (
+        <ul className="search-results" id={listId} ref={listRef} role="listbox" aria-label={label ?? placeholder} aria-busy={searching}>
+          {items.length === 0 && (
+            <li className="muted" role="presentation">
+              <span role="status">{searching ? t.search.searching : results?.failed ? t.search.failed : t.search.noResult}</span>
+            </li>
           )}
           {items.map((r, i) => (
-            <li key={r.symbol}>
+            <li key={r.symbol} role="presentation">
               <button
                 type="button"
+                id={`${listId}-${i}`}
+                role="option"
+                aria-selected={i === active}
+                tabIndex={-1}
                 className={i === active ? 'active' : undefined}
                 onMouseEnter={() => setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(r)}>
                 <span className="symbol">{r.symbol}</span>

@@ -15,7 +15,7 @@ export function BenchmarkPicker({
   return (
     <label className={className}>
       <span className="muted">{t.real.riskCompareWith}</span>{' '}
-      <select value={value} onChange={(e) => onChange(e.target.value as Benchmark)}>
+      <select aria-label={t.real.riskCompareWith} value={value} onChange={(e) => onChange(e.target.value as Benchmark)}>
         {(Object.keys(BENCHMARKS) as Benchmark[]).map((b) => (
           <option key={b} value={b}>
             {BENCHMARKS[b]}

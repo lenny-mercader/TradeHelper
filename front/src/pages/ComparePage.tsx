@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { api, type Period } from '../api'
+import { api } from '../api'
 import { resolveSlots, seriesColor } from '../chartColors'
 import { CompareBar } from '../components/CompareBar'
 import { CompareSheet } from '../components/CompareSheet'
@@ -8,7 +8,7 @@ import { CompareTable } from '../components/CompareTable'
 import { PerformanceChart } from '../components/PerformanceChart'
 import { Status } from '../components/Status'
 import { useApi } from '../hooks/useApi'
-import { COMPARE_MAX, useCompareList } from '../hooks/useCompareList'
+import { comparisonParams, readComparison, useCompareList } from '../hooks/useCompareList'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import { useProMode } from '../hooks/useProMode'
 import { useT } from '../i18n/context'
@@ -18,26 +18,13 @@ import { loadFresh } from '../loadFresh'
 const loadGrid = () => import('../components/trading/ChartGrid')
 const ChartGrid = lazy(() => loadFresh(loadGrid).then((m) => ({ default: m.ChartGrid })))
 
-const MAX = COMPARE_MAX
-
-/** One-click examples for a first visit: rivals people often weigh against each other. */
-const SUGGESTIONS = [
-  { label: 'Apple · Microsoft · Nvidia', symbols: ['AAPL', 'MSFT', 'NVDA'] },
-  { label: 'LVMH · Hermès · Kering', symbols: ['MC.PA', 'RMS.PA', 'KER.PA'] },
-  { label: 'Toyota · Tesla · BYD', symbols: ['TM', 'TSLA', '1211.HK'] },
-]
-
 export function ComparePage() {
   const t = useT()
   useDocumentTitle(t.compare.title)
   const [params, setParams] = useSearchParams()
   const compare = useCompareList()
   // A shared link (?s=...) wins; otherwise the selection picked on other pages.
-  const fromUrl = (params.get('s') ?? '')
-    .split(',')
-    .map((s) => s.trim().toUpperCase())
-    .filter(Boolean)
-    .slice(0, MAX)
+  const { symbols: fromUrl, period, view } = readComparison(params)
   const symbols = fromUrl.length ? fromUrl : compare.symbols
   const urlKey = fromUrl.join(',')
   // A close-up of one stock, opened full screen from its page (?full=1): it leaves the
@@ -51,16 +38,14 @@ export function ComparePage() {
   useEffect(() => {
     if (!focus && urlKey && urlKey !== compare.symbols.join(',')) compare.set(urlKey.split(','))
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urlKey])
+  }, [urlKey, focus])
   // Downloaded once the page has settled: the tab opens at once, even if the site is updated meanwhile.
   useEffect(() => {
     const timer = setTimeout(() => void loadGrid().catch(() => {}), 1500)
     return () => clearTimeout(timer)
   }, [])
   const key = symbols.join(',')
-  const view = params.get('view') === 'charts' ? 'charts' : 'table'
   const pro = useProMode()
-  const [period, setPeriod] = useState<Period>('1Y')
   const [pointed, setPointed] = useState<string | null>(null)
   // A stock keeps its color while others come and go.
   const [stored, setStored] = useState<Record<string, number>>({})
@@ -81,19 +66,12 @@ export function ComparePage() {
   const ready = pro && rows.length === symbols.length && !data.loading
   const figures = useApi(overview && ready ? `figures|${key}` : null, () => api.compareFigures(symbols), { keepPrevious: true })
 
+  // Keep the overview's period through tab changes, refreshes and copied links.
   const setSymbols = (next: string[]) => {
     compare.set(next)
-    const p: Record<string, string> = {}
-    if (next.length) p.s = next.join(',')
-    if (view === 'charts') p.view = 'charts'
-    setParams(p)
+    setParams(comparisonParams(next, view, period))
   }
-  const setView = (next: 'table' | 'charts') => {
-    const p: Record<string, string> = {}
-    if (symbols.length) p.s = symbols.join(',')
-    if (next === 'charts') p.view = 'charts'
-    setParams(p)
-  }
+  const setView = (next: 'table' | 'charts') => setParams(comparisonParams(symbols, next, period))
 
   const tabs = (
     <div className="segmented compare-tabs" role="group" aria-label={t.compare.viewLabel}>
@@ -137,31 +115,15 @@ export function ComparePage() {
         onPoint={setPointed}
       />
 
-      {symbols.length === 0 && (
-        <div className="empty-state">
-          <span className="welcome-mark" aria-hidden="true">
-            ◆
-          </span>
-          <p className="empty-title">{t.compare.emptyTitle}</p>
-          <p className="muted">{t.compare.emptyText(MAX)}</p>
-          <div className="suggestions">
-            <span className="eyebrow">{t.compare.start}</span>
-            {SUGGESTIONS.map((s) => (
-              <button key={s.label} type="button" className="secondary" onClick={() => setSymbols(s.symbols)}>
-                {s.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
       {symbols.length > 0 && (
         <>
           <PerformanceChart
             symbols={symbols}
             data={{ data: shown, loading: curves.loading, error: curves.error }}
             period={period}
-            onPeriodChange={setPeriod}
+            onPeriodChange={(next) => {
+              if (next !== period) setParams(comparisonParams(symbols, view, next))
+            }}
             colorOf={colorOf}
             together
             active={pointed}

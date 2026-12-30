@@ -2,6 +2,7 @@ import { useAuth } from '@clerk/react'
 import { type FormEvent, type ReactNode, useState } from 'react'
 import { Link } from 'react-router'
 import { realApi, type AccountKind, type RealAccount, type ImportResult, type RealSummary, type RealTrade, type TaxYear, type PortfolioRisk, BENCHMARKS, type TradePlan } from '../api'
+import { AccountPicker } from '../components/AccountPicker'
 import { Figures, Positions, Section } from '../components/Book'
 import { PortfolioChart } from '../components/PortfolioChart'
 import { RealTradeForm } from '../components/RealTradeForm'
@@ -101,20 +102,18 @@ export function RealPortfolio({ userId }: { userId: string }) {
         {single ? (
           <strong className="book-account">{list[0].name}</strong>
         ) : (
-          <div className="segmented account-tabs" role="group" aria-label={t.real.account}>
-            <button type="button" aria-pressed={selected == null} onClick={() => setSelected(null)}>
-              {t.real.all}
-            </button>
-            {list.map((a) => (
-              <button type="button" key={a.id} aria-pressed={selected === a.id} onClick={() => setSelected(a.id)}>
-                {a.name}
-                {/* The kind only when the name does not already say it. */}
-                {!a.name.toLowerCase().includes(t.real.kinds[a.kind].toLowerCase()) && (
-                  <span className="muted small"> {t.real.kinds[a.kind]}</span>
-                )}
-              </button>
-            ))}
-          </div>
+          <AccountPicker
+            label={t.real.account}
+            current={selected}
+            onChoose={setSelected}
+            accounts={[
+              { id: null, name: t.real.all },
+              ...list.map(({ id, name, kind }) => {
+                const title = t.real.kinds[kind]
+                return { id, name, kind: name.toLowerCase().includes(title.toLowerCase()) ? undefined : title }
+              }),
+            ]}
+          />
         )}
         <button type="button" className="link book-add" aria-expanded={open === 'account'} onClick={() => toggle('account')}>
           <span aria-hidden="true">{open === 'account' ? '×' : '+'}</span>{' '}

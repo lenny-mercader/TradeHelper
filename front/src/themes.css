@@ -321,9 +321,13 @@
   margin-right: 12px;
 }
 
-:root[data-theme='night'] h2:not(.eyebrow) {
+:root[data-theme='night'] h2:not(.eyebrow):where(:not(.cmp-start h2)) {
   font-size: 1.52rem;
   letter-spacing: -0.015em;
+}
+
+:root[data-theme='night'] .cmp-examples button.secondary {
+  border-color: var(--line-strong);
 }
 
 :root[data-theme='night'] :is(h1, .empty-title, .wake-title) {
@@ -588,21 +592,9 @@
     flex-wrap: wrap;
   }
 
-  :root:is([data-theme='night'], [data-theme='estampe']) .topbar nav {
-    grid-template-columns: 1fr 1.16fr 1fr 1.32fr 0.9fr;
-  }
-
-  :root:is([data-theme='night'], [data-theme='estampe']) .topbar nav a {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
 }
 
 @media (max-width: 379px) {
-  :root:is([data-theme='night'], [data-theme='estampe']) .topbar nav {
-    grid-template-columns: 1fr 1.26fr 0.95fr 1.36fr 0.87fr;
-  }
-
   .topbar .account button:has(img) {
     padding-inline: 4px;
     min-width: 44px;
@@ -614,7 +606,7 @@
   }
 
   :root:is([data-theme='night'], [data-theme='estampe']) .topbar nav a {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
   }
 
   :root:is([data-theme='night'], [data-theme='estampe']) .brand {
@@ -623,7 +615,8 @@
 
   :root:is([data-theme='night'], [data-theme='estampe']) .mode-switch {
     gap: 5px;
+    min-height: 44px;
     padding-inline: 0;
-    font-size: 0.72rem;
+    font-size: 0.8rem;
   }
 }

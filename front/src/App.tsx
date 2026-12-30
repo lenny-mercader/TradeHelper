@@ -1,5 +1,5 @@
 import { useProMode } from './hooks/useProMode'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { Show, SignInButton, SignUpButton, UserButton } from '@clerk/react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { CompareTray } from './components/CompareTray'
@@ -10,6 +10,7 @@ import { MacroBar } from './components/MacroBar'
 import { ModeSwitch } from './components/ModeSwitch'
 import { SearchBox } from './components/SearchBox'
 import { ServerWakeNotice } from './components/ServerWakeNotice'
+import { SiteNav } from './components/SiteNav'
 import { useCompareList } from './hooks/useCompareList'
 import { useDocumentTitle } from './hooks/useDocumentTitle'
 import { useRouteFocus } from './hooks/useRouteFocus'
@@ -41,13 +42,6 @@ function App() {
   const compare = useCompareList()
   const mainRef = useRef<HTMLElement>(null)
   useRouteFocus(mainRef)
-  // Phones: the secondary sections behind "Plus", folded again on every page change.
-  const [navOpen, setNavOpen] = useState(false)
-  const [navPath, setNavPath] = useState(pathname)
-  if (navPath !== pathname) {
-    setNavPath(pathname)
-    setNavOpen(false)
-  }
 
   return (
     <>
@@ -60,39 +54,7 @@ function App() {
             Trade<em>Helper</em>
           </Link>
           <ModeSwitch />
-          <nav aria-label={t.site.sections} className={navOpen ? 'open' : undefined}>
-            <NavLink to="/" end>
-              {t.site.nav.market}
-            </NavLink>
-            {/* No tab on a stock page: it is reached from every section (watchlist, map, search). */}
-            <NavLink to="/catalog">
-              {t.site.nav.catalog}
-            </NavLink>
-            <NavLink to="/compare" className="nav-more">
-              {t.site.nav.compare}
-              {compare.symbols.length > 0 && (
-                <span className="nav-count">
-                  {compare.symbols.length}
-                  <span className="sr-only"> {t.site.selectedCount}</span>
-                </span>
-              )}
-            </NavLink>
-            <NavLink to="/news" className="nav-more">{t.site.nav.news}</NavLink>
-            <NavLink to="/glossary" className="nav-more">{t.site.nav.glossary}</NavLink>
-            {pro && <NavLink to="/calendar" className="nav-more">{t.calendar.nav}</NavLink>}
-            <span className="nav-divider" aria-hidden="true" />
-            <NavLink to="/watchlist">{t.site.nav.watchlist}</NavLink>
-            <NavLink to="/portfolio">{t.site.nav.portfolio}</NavLink>
-            <NavLink to="/simulator" className="nav-more">{t.site.nav.simulator}</NavLink>
-            <button
-              type="button"
-              className="nav-more-toggle"
-              aria-expanded={navOpen}
-              onClick={() => setNavOpen((o) => !o)}
-            >
-              {navOpen ? t.site.navLess : t.site.navMore}
-            </button>
-          </nav>
+          <SiteNav key={pathname} pro={pro} count={compare.symbols.length} />
           <SearchBox shortcut onSelect={(r) => navigate(`/stock/${encodeURIComponent(r.symbol)}`)} />
           <Link
             to="/profile?tab=display"

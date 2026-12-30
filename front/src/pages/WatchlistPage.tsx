@@ -1,5 +1,5 @@
 import { useAuth } from '@clerk/react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { api, type Period, type Quote } from '../api'
 import { assignSlot, resolveSlots, SERIES_SLOTS, seriesColor } from '../chartColors'
@@ -13,9 +13,10 @@ import { Status } from '../components/Status'
 import { WatchFilters } from '../components/WatchFilters'
 import { WatchTable } from '../components/WatchTable'
 import { useApi } from '../hooks/useApi'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { usePolling } from '../hooks/usePolling'
 import { useProMode } from '../hooks/useProMode'
-import { compareUrl } from '../hooks/useCompareList'
+import { compareUrl, comparisonSymbols } from '../hooks/useCompareList'
 import { markFollowed } from '../hooks/useFollowed'
 import { useStoredState } from '../hooks/useStoredState'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
@@ -61,19 +62,18 @@ const DEFAULT_VIEW: ViewState = { selected: null, period: '1Y', slots: {} }
 
 function ChartView({
   quotes,
+  selected,
   state,
   update,
 }: {
   quotes: Quote[]
+  selected: string[]
   state: ViewState
   update: (patch: Partial<ViewState>) => void
 }) {
   const t = useT()
-  const [panelOpen, setPanelOpen] = useState(false)
-  const symbols = quotes.map((q) => q.symbol)
-  const selected = (state.selected ?? symbols.slice(0, DEFAULT_CHECKED)).filter((s) =>
-    symbols.includes(s),
-  )
+  const phone = useMediaQuery('(max-width: 767px)')
+  const panel = useRef<HTMLDialogElement>(null)
   const key = selected.join(',')
   const slots = resolveSlots(selected, state.slots)
   const colorOf = (symbol: string) => seriesColor(slots[symbol] ?? 0)
@@ -120,48 +120,46 @@ function ChartView({
   return (
     <div className="perf-layout">
       <div className="perf-main">
-        <button
-          type="button"
-          className="secondary panel-toggle"
-          aria-label={t.watchlist.chooseShown}
-          aria-expanded={panelOpen}
-          onClick={() => setPanelOpen(true)}
-        >
-          {t.watchlist.shownButton(selected.length, SERIES_SLOTS)}
-        </button>
         <PerformanceChart
           symbols={selected}
           data={{ data: shown, loading: performance.loading, error: performance.error }}
           period={state.period}
           onPeriodChange={(period) => update({ period })}
           colorOf={colorOf}
+          controls={phone && (
+            <button
+              type="button"
+              className="secondary panel-toggle"
+              aria-label={t.watchlist.chooseShown}
+              aria-haspopup="dialog"
+              onClick={() => panel.current?.showModal()}
+            >
+              {t.watchlist.shownButton(selected.length, SERIES_SLOTS)}
+            </button>
+          )}
         />
       </div>
 
-      {/* Desktop: fixed column on the right. */}
-      <aside className="perf-side">{list}</aside>
-
-      {/* Phone: the same list in a panel sliding from the right. */}
-      {panelOpen && (
-        <div className="drawer-backdrop" onClick={() => setPanelOpen(false)}>
-          <aside
-            className="drawer"
-            role="dialog"
-            aria-label={t.watchlist.shown}
-            onClick={(e) => e.stopPropagation()}
-          >
+      {phone ? (
+        <dialog
+          ref={panel}
+          className="drawer-backdrop"
+          aria-label={t.watchlist.shown}
+          onClick={(e) => { if (e.target === e.currentTarget) panel.current?.close() }}
+        >
+          <div className="drawer">
             <button
               type="button"
               className="link drawer-close"
               aria-label={t.watchlist.close}
-              onClick={() => setPanelOpen(false)}
+              onClick={() => panel.current?.close()}
             >
               ✕
             </button>
             {list}
-          </aside>
-        </div>
-      )}
+          </div>
+        </dialog>
+      ) : <aside className="perf-side">{list}</aside>}
     </div>
   )
 }
@@ -271,7 +269,9 @@ export function Watchlist({ userId }: { userId: string }) {
   const session = mostCommonDate(shownRows.map((r) => r.quote.date))
   const onSort = (by: SortKey) => updateTable({ sort: nextSort(sort, by) })
   // The comparison takes the stocks on screen: filtering is a way to choose them.
-  const compared = (view === 'list' ? shownRows.map((r) => r.quote.symbol) : symbols).slice(0, 10)
+  const selected = (viewState.selected ?? symbols.slice(0, DEFAULT_CHECKED)).filter((s) => symbols.includes(s))
+  const candidates = view === 'list' ? shownRows.map((r) => r.quote.symbol) : selected
+  const compared = comparisonSymbols(candidates)
   const actions = {
     favoriteCount: quotes.filter((q) => q.favorite).length,
     onToggleFavorite: toggleFavorite,
@@ -325,8 +325,8 @@ export function Watchlist({ userId }: { userId: string }) {
           </>
         )}
         {compared.length > 1 && (
-          <Link className="button secondary" to={compareUrl(compared)}>
-            {t.watchlist.compare(compared.length)}
+          <Link className="button secondary" to={compareUrl(compared, 'table', view === 'chart' ? viewState.period : undefined)}>
+            {candidates.length > compared.length ? t.watchlist.compareFirst(compared.length) : t.watchlist.compare(compared.length)}
           </Link>
         )}
       </div>
@@ -409,7 +409,7 @@ export function Watchlist({ userId }: { userId: string }) {
         </>
       )}
       {quotes.length > 0 && view === 'chart' && (
-        <ChartView quotes={quotes} state={viewState} update={updateView} />
+        <ChartView quotes={quotes} selected={selected} state={viewState} update={updateView} />
       )}
       {quotes.length > 0 && (
         <p className="muted small follow-note">

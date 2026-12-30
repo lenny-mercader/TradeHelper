@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { Quote } from '../api'
 import { formatDate, formatEur, formatPercent, trendClass } from '../format'
+import { useMediaQuery } from '../hooks/useMediaQuery'
 import { useT } from '../i18n/context'
 import { ariaSort, type Sort, type SortKey } from '../watchTable'
 import { CompareToggle } from './QuickActions'
@@ -16,13 +17,19 @@ type Props = {
 /** "Ma liste" in simple mode: the company, its price and its change. See WatchTable for the other. */
 export function QuoteTable({ quotes, sort, onSort, ...actions }: Props) {
   const t = useT()
-  // The same session for all: said once in the header rather than on every line.
+  const phone = useMediaQuery('(max-width: 767px)')
+  // The session has its own line so the name and price columns stay sortable at any width.
   const sessions = new Set(quotes.map((q) => q.date))
   const session = sessions.size === 1 ? quotes[0]?.date : null
 
   return (
     <div className="table-wrap">
-      <table className="data follow-table">
+      <table className="data follow-table quote-table">
+        {session && (
+          <caption className="follow-session">
+            {t.quoteTable.session} · <time dateTime={session}>{formatDate(session)}</time>
+          </caption>
+        )}
         <thead>
           <tr>
             <th>
@@ -30,15 +37,10 @@ export function QuoteTable({ quotes, sort, onSort, ...actions }: Props) {
             </th>
             <th className="left" aria-sort={ariaSort(sort, 'name')}>
               <SortHeader by="name" label={t.quoteTable.stock} sort={sort} onSort={onSort} />
-              {session && (
-                <span className="follow-session">
-                  {t.quoteTable.session} : {formatDate(session)}
-                </span>
-              )}
             </th>
-            <th aria-sort={ariaSort(sort, 'price')}>
+            <th aria-sort={ariaSort(sort, phone && sort.by === 'change' ? 'change' : 'price')}>
               <SortHeader by="price" label={t.quoteTable.price} sort={sort} onSort={onSort} />
-              <span className="mobile-only">{t.quoteTable.andChange}</span>
+              {phone && <SortHeader by="change" label={t.quoteTable.change} sort={sort} onSort={onSort} />}
             </th>
             <th className="hide-mobile" aria-sort={ariaSort(sort, 'change')}>
               <SortHeader by="change" label={t.quoteTable.change} sort={sort} onSort={onSort} />
@@ -63,6 +65,9 @@ export function QuoteTable({ quotes, sort, onSort, ...actions }: Props) {
                   {/* The company first, its code below. */}
                   <span className="symbol">{q.name ?? q.symbol}</span>
                   <span className="name muted">{q.name && q.symbol}</span>
+                  {phone && sessions.size > 1 && q.date && (
+                    <time className="muted" dateTime={q.date}>{formatDate(q.date)}</time>
+                  )}
                 </Link>
               </td>
               <td>

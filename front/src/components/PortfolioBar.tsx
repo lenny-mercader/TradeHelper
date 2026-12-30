@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { api, type PortfolioItem } from '../api'
 import { useT } from '../i18n/context'
+import { AccountPicker } from './AccountPicker'
 
 const DEFAULT_CASH = '10000'
 
@@ -27,13 +28,13 @@ export function PortfolioBar({
     <>
       <div className="account-bar">
         {all.length > 1 ? (
-          <div className="segmented account-tabs" role="group" aria-label={t.portfolio.which}>
-            {all.map((p) => (
-              <button type="button" key={p.id} aria-pressed={!comparing && p.id === current?.id} onClick={() => onChoose(p.id)}>
-                {p.name ?? t.portfolio.mainName}
-              </button>
-            ))}
-          </div>
+          <AccountPicker
+            label={t.portfolio.which}
+            accounts={all.map((p) => ({ id: p.id, name: p.name ?? t.portfolio.mainName }))}
+            current={current?.id ?? null}
+            comparingLabel={comparing ? t.portfolio.compareTitle : undefined}
+            onChoose={(id) => { if (id != null) onChoose(id) }}
+          />
         ) : (
           <strong className="book-account">{current?.name ?? t.portfolio.mainName}</strong>
         )}
